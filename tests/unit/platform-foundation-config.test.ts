@@ -10,6 +10,7 @@ describe('loadPlatformRuntimeConfig', () => {
       isVercel: false,
       appUrl: undefined,
       allowedOrigins: [],
+      trustProxy: 'loopback',
     });
   });
 

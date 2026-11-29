@@ -10,6 +10,7 @@ import {
   ChevronDown,
   Tag,
   Search,
+  Loader2,
 } from 'lucide-react';
 import {
   EventItem,
@@ -43,6 +44,8 @@ import { locationMatches } from '../../shared/bissauLocations';
 
 interface EventsViewProps {
   events: EventItem[];
+  /** Verdadeiro enquanto os dados do marketplace ainda estão a chegar. */
+  loading?: boolean;
   /** Empresas do directório, usadas para pesquisar eventos pelo nome do negócio. */
   businesses?: Business[];
   currentLang: Language;
@@ -92,6 +95,7 @@ const normaliseEventCategory = (value?: string) => (value || '').trim().toLowerC
 
 export const EventsView: React.FC<EventsViewProps> = ({
   events,
+  loading = false,
   businesses = [],
   currentLang,
   currentUser,
@@ -760,11 +764,38 @@ export const EventsView: React.FC<EventsViewProps> = ({
 
       {/* TAB 1: ALL EVENTS GRID */}
       {activeTab === 'all' && (
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {eventsPagination.pageItems.map((event) => (
-            <EventCard key={event.id} event={event} currentLang={currentLang} onOpen={setDetailEvent} canBuy={Boolean(currentUser)} />
-          ))}
-        </div>
+        loading ? (
+          <div
+            role="status"
+            className="flex flex-col items-center justify-center gap-3 rounded-3xl border border-[var(--color-border-subtle)] bg-white py-16 dark:border-slate-700 dark:bg-slate-900"
+          >
+            <Loader2 className="h-6 w-6 animate-spin text-[var(--color-green-700)]" aria-hidden="true" />
+            <p className="text-sm font-bold text-slate-600 dark:text-slate-300">A carregar os eventos da agenda...</p>
+          </div>
+        ) : agendaEvents.length === 0 ? (
+          <EmptyState
+            title="Sem eventos para mostrar"
+            description={
+              eventSearch.trim() || selectedNeighborhood
+                ? 'Nenhum evento corresponde aos filtros activos. Limpe a pesquisa e a localização para ver toda a agenda.'
+                : 'Ainda não há eventos publicados nesta janela da agenda.'
+            }
+            actionLabel="Ver todos os eventos"
+            onAction={() => {
+              setEventSearch('');
+              setSelectedNeighborhood(null);
+              setSelectedCategory('all');
+              setAgendaTab('all');
+            }}
+            actionVariant="primary"
+          />
+        ) : (
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {eventsPagination.pageItems.map((event) => (
+              <EventCard key={event.id} event={event} currentLang={currentLang} onOpen={setDetailEvent} canBuy={Boolean(currentUser)} />
+            ))}
+          </div>
+        )
       )}
 
       {activeTab === 'all' && agendaEvents.length > 0 && (
@@ -840,8 +871,8 @@ export const EventsView: React.FC<EventsViewProps> = ({
                     </div>
 
                     {currentUser && (
-                      <div className="pt-2 border-t border-[var(--color-border-subtle)] dark:border-slate-700 flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-1">
+                      <div className="pt-2 border-t border-[var(--color-border-subtle)] dark:border-slate-700 flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex min-w-0 flex-1 items-center gap-1 sm:flex-none">
                           <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400">Avisar:</span>
                           <select
                             value={r.timeframe}
@@ -850,7 +881,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
                                 onToggleReminder(ev, e.target.value as ReminderTimeframe);
                               }
                             }}
-                            className="bg-white dark:bg-slate-900 border border-[var(--color-border-subtle)] dark:border-slate-700 text-slate-800 dark:text-slate-100 text-[11px] font-bold rounded-lg px-2 py-1 outline-none"
+                            className="min-w-0 bg-white dark:bg-slate-900 border border-[var(--color-border-subtle)] dark:border-slate-700 text-slate-800 dark:text-slate-100 text-[11px] font-bold rounded-lg px-2 py-1 outline-none"
                           >
                             <option value="at_start">No próprio dia</option>
                             <option value="1h_before">1 hora antes</option>
@@ -859,11 +890,11 @@ export const EventsView: React.FC<EventsViewProps> = ({
                           </select>
                         </div>
 
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex shrink-0 items-center gap-1.5">
                           {ev && (
                             <button type="button"
                               onClick={(clickEvent) => handleOpenBuyModal(ev, clickEvent.currentTarget)}
-                              className="px-3 py-1 rounded-lg bg-emerald-600 text-white font-bold text-[11px] hover:bg-emerald-700 transition"
+                              className="min-h-9 whitespace-nowrap rounded-lg bg-emerald-600 px-3 py-1 text-[11px] font-bold text-white transition hover:bg-emerald-700"
                             >
                               Comprar Bilhete
                             </button>

@@ -61,14 +61,16 @@ export const EventCard: React.FC<EventCardProps> = ({ event, currentLang, onOpen
   const date = splitEventDate(event, currentLang);
   const price = lowestTicketPrice(event);
   const soldOut = (event.ticketTypes || []).every((type) => type.availableQuantity <= 0);
+  const cancelled = event.status === 'cancelled';
+  const suspended = !cancelled && event.salesOpen === false;
 
   return (
     <article className="guigui-event-card group flex h-full flex-col overflow-hidden rounded-[22px] border border-[var(--color-neutral-200)] bg-[var(--color-bg-surface)] dark:bg-slate-800 shadow-[0_1px_2px_rgba(16,41,35,0.06)] transition hover:shadow-[0_10px_30px_rgba(16,41,35,0.12)]">
       <button type="button" onClick={() => onOpen(event)} className="relative block h-56 w-full overflow-hidden bg-[var(--color-neutral-100)] text-left">
         {event.mediaType === 'video' ? (
-          <video src={event.coverImage} muted playsInline className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]" aria-label={event.title} />
+          <video src={event.coverImage} muted playsInline preload="none" className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]" aria-label={event.title} />
         ) : (
-          <img src={event.coverImage} alt={event.title} className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]" />
+          <img src={event.coverImage} alt={event.title} loading="lazy" decoding="async" className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]" />
         )}
 
         <div className="absolute left-4 top-4 flex w-[68px] flex-col items-center gap-0.5 rounded-2xl bg-white dark:bg-slate-900 px-2 py-2.5 text-center shadow-[0_6px_18px_rgba(8,26,22,0.18)]">
@@ -80,6 +82,15 @@ export const EventCard: React.FC<EventCardProps> = ({ event, currentLang, onOpen
         <span className="absolute right-4 top-4 rounded-full bg-[var(--color-green-800)] px-3.5 py-1.5 text-xs font-semibold text-white capitalize">
           {event.category}
         </span>
+        {cancelled ? (
+          <span className="absolute bottom-4 left-4 rounded-full bg-[var(--color-red-600)] px-3 py-1 text-[10px] font-black uppercase tracking-wide text-white">
+            Cancelado
+          </span>
+        ) : suspended ? (
+          <span className="absolute bottom-4 left-4 rounded-full bg-[var(--tone-warning-text)] px-3 py-1 text-[10px] font-black uppercase tracking-wide text-white">
+            Vendas suspensas
+          </span>
+        ) : null}
       </button>
 
       <div className="flex flex-1 flex-col gap-3 p-5">
@@ -98,12 +109,12 @@ export const EventCard: React.FC<EventCardProps> = ({ event, currentLang, onOpen
           </p>
         </div>
 
-        <div className="mt-auto flex items-center justify-between gap-3 pt-2">
+        <div className="mt-auto flex flex-col gap-3 pt-2 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
             {price === null ? (
-              <span className="text-sm font-black text-[var(--color-green-800)]">Preço sob consulta</span>
+              <span className="whitespace-nowrap text-sm font-black text-[var(--color-green-800)]">Preço sob consulta</span>
             ) : (
-              <span className="text-sm font-black text-[var(--color-green-800)]">
+              <span className="whitespace-nowrap text-sm font-black text-[var(--color-green-800)]">
                 desde {price.toLocaleString(currentLang === 'pt' ? 'pt-PT' : currentLang)} XOF
               </span>
             )}
@@ -111,13 +122,13 @@ export const EventCard: React.FC<EventCardProps> = ({ event, currentLang, onOpen
           <button
             type="button"
             onClick={() => onOpen(event)}
-            className={`shrink-0 rounded-full px-5 py-3 text-sm font-bold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-green-700)] ${
+            className={`w-full shrink-0 whitespace-nowrap rounded-full px-5 py-3 text-sm font-bold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-green-700)] sm:w-auto ${
               canBuy
                 ? 'bg-[var(--color-coral-700)] text-white hover:bg-[var(--color-coral-800)]'
                 : 'border border-[var(--color-green-700)] text-[var(--color-green-800)] hover:bg-[var(--color-green-50)]'
             }`}
           >
-            {!canBuy ? 'Ver detalhes' : soldOut ? 'Esgotado' : 'Comprar bilhete'}
+            {cancelled ? 'Ver detalhes' : suspended ? 'Vendas suspensas' : !canBuy ? 'Ver detalhes' : soldOut ? 'Esgotado' : 'Comprar bilhete'}
           </button>
         </div>
       </div>

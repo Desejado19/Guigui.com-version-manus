@@ -43,3 +43,9 @@ services:
         sync: false
       - key: ENABLE_DEMO_ACCOUNTS
         value: "false"    # em produção pública, desligue as contas demo
+      # Imagens de seed: public/uploads não vai no git, por isso o servidor
+      # redirecciona para o bucket S3-compatível quando o ficheiro não existe
+      # localmente. Preencha com a URL pública que termina em /uploads.
+      # Sincronize o bucket com `npm run uploads:sync` (ver docs/DEPLOY.md).
+      - key: UPLOADS_CDN_BASE_URL
+        sync: false

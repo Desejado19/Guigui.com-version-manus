@@ -227,14 +227,14 @@ describe('PATCH /api/businesses/:id/profile', () => {
     });
   });
 
-  it('allows administrators to update a business profile', async () => {
+  it('keeps administrator access to the profile read-only', async () => {
     const cookie = await login('perfil-admin@test.guigui');
     const response = await patchProfile('profile-biz-2', cookie, { neighborhood: 'Santa Luzia' });
 
-    expect(response.status).toBe(200);
-    await expect(response.json()).resolves.toMatchObject({
-      business: { id: 'profile-biz-2', neighborhood: 'Santa Luzia' },
-    });
+    // A ficha da empresa pertence à empresa; o Super Admin consulta mas não
+    // grava por esta via.
+    expect(response.status).toBe(403);
+    await expect(response.json()).resolves.toMatchObject({ code: 'PERMISSION_DENIED' });
   });
 
   it('rejects invalid profile field values without writing them', async () => {

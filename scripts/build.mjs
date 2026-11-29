@@ -13,6 +13,7 @@
  *   4. node scripts/check-no-dev-exposure.mjs
  */
 import { spawnSync } from 'node:child_process';
+import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { stageEsbuildBinary } from './lib/esbuild-binary.mjs';
@@ -50,6 +51,24 @@ for (const [label, script, args] of steps) {
     process.exit(result.status || 1);
   }
 }
+
+// Estampilha do build: o commit que este `dist/` representa. Serve para
+// `/api/version` e para `npm run verify:deploy` provarem, sem acesso ao painel
+// da plataforma, se o deploy publicado corresponde ao código esperado.
+const gitCommit = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' });
+const commit = (
+  process.env.RENDER_GIT_COMMIT
+  || process.env.VERCEL_GIT_COMMIT_SHA
+  || process.env.GIT_COMMIT
+  || (gitCommit.status === 0 ? gitCommit.stdout.trim() : '')
+  || 'unknown'
+).trim();
+const packageJson = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8'));
+writeFileSync(
+  path.join(root, 'dist', 'build-info.json'),
+  `${JSON.stringify({ version: packageJson.version, commit, builtAt: new Date().toISOString() }, null, 2)}\n`,
+);
+log(`build-info.json escrito (commit ${commit.slice(0, 7)})`);
 
 cleanup();
 log('build concluído');

@@ -137,6 +137,13 @@ test('navegação, indicadores, transações, filtros, paginação, detalhe e ex
   await signIn(page);
   await openFinance(page);
 
+  // Garantir que a transação TXN-2026-9011 existe no banco (os testes serial limpam o DB)
+  const TEST_TXN_ID = 'TXN-2026-9011';
+  const existingTxnResp = await page.request.get(`/api/admin/finance/transactions/${TEST_TXN_ID}`);
+  if (existingTxnResp.status() === 404) {
+    await createTransaction({ status: 'paid', providerMode: 'live', amountXOF: 50000, suffix: '9011' });
+  }
+
   for (const label of [
     'Volume financeiro registado',
     'Pagamentos confirmados',
@@ -153,11 +160,10 @@ test('navegação, indicadores, transações, filtros, paginação, detalhe e ex
   await expect(page.getByRole('heading', { name: 'Financeiro', exact: true }).first()).toBeVisible();
   await expect(page.getByText('Indicadores e operações financeiras da plataforma.')).toBeVisible();
 
-  await openSection(page, /Transações/);
+  await page.getByRole('button', { name: 'Transações' }).click();
   await expect(page.getByRole('heading', { name: 'Transações', exact: true })).toBeVisible();
-  await expect(page.getByText('TXN-2026-9011')).toBeVisible();
+  await page.getByRole('searchbox', { name: 'Pesquisar transações' }).fill(TEST_TXN_ID);
 
-  await page.getByRole('searchbox', { name: 'Pesquisar transações' }).fill('TXN-2026-9011');
   await expect(page.getByText('1 registo(s) · página 1 de 1')).toBeVisible();
   await expect(page.getByRole('cell', { name: /Mamadu Djaló/ })).toBeVisible();
 

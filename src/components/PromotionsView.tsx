@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Tag, Clock, MapPin, Sparkles, MessageCircle, Copy, Check, QrCode, X } from 'lucide-react';
+import { Tag, Clock, MapPin, Sparkles, MessageCircle, Copy, Check, QrCode } from 'lucide-react';
 import { Promotion, Language, UserProfile, PurchaseOrder } from '../types';
 import { getTranslation } from '../utils/i18n';
 import { QRCodeDisplay } from './QRCodeDisplay';
@@ -144,6 +144,28 @@ export const PromotionsView: React.FC<PromotionsViewProps> = ({
       </div>
 
       {/* Promotions List Grid */}
+      {filteredPromos.length === 0 && (
+        <div className="guigui-panel p-8 text-center">
+          <Tag className="mx-auto h-8 w-8 text-[#C9852A]" />
+          <p className="mt-3 text-sm font-bold text-slate-900 dark:text-white">
+            {selectedNeighborhood
+              ? `Sem ofertas ativas em ${selectedNeighborhood} neste momento.`
+              : 'Sem ofertas ativas neste momento.'}
+          </p>
+          <p className="mt-1 text-xs text-slate-600">
+            Novas campanhas das empresas de Bissau aparecem aqui assim que forem publicadas.
+          </p>
+          {selectedNeighborhood && (
+            <button
+              type="button"
+              onClick={() => setSelectedNeighborhood(null)}
+              className="mt-4 rounded-xl bg-slate-900 px-4 py-2 text-xs font-bold text-white hover:bg-slate-800"
+            >
+              Ver todas as localizações
+            </button>
+          )}
+        </div>
+      )}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {filteredPromos.map((promo) => {
           const timer = getTimeRemaining(promo.validUntil);
@@ -217,44 +239,53 @@ export const PromotionsView: React.FC<PromotionsViewProps> = ({
               </div>
 
               {/* Promo Code & Action Button */}
-              <div className="mt-5 pt-3 border-t border-slate-100 flex items-center gap-2">
+              <div className="mt-5 pt-3 border-t border-slate-100 flex flex-col gap-2 sm:flex-row sm:items-center">
                 {promo.code && (
                   <button type="button"
-                    onClick={() => copyToClipboard(promo.code!)}
-                    className="flex-1 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 border border-[var(--color-border-subtle)] text-slate-800 dark:text-slate-300 px-3 py-2.5 rounded-xl text-xs font-mono font-bold flex items-center justify-between transition min-h-[40px]"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      copyToClipboard(promo.code!);
+                    }}
+                    className="w-full min-w-0 sm:flex-1 inline-flex items-center justify-between gap-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 border border-[var(--color-border-subtle)] text-slate-800 dark:text-slate-300 px-3 py-2.5 rounded-xl text-xs font-mono font-bold transition min-h-[44px]"
                   >
-                    <span>{promo.code}</span>
+                    <span className="truncate">{promo.code}</span>
                     {copiedCode === promo.code ? (
-                      <Check className="w-4 h-4 text-emerald-600" />
+                      <Check className="h-4 w-4 shrink-0 text-emerald-600" />
                     ) : (
-                      <Copy className="w-4 h-4 text-slate-500" />
+                      <Copy className="h-4 w-4 shrink-0 text-slate-500" />
                     )}
                   </button>
                 )}
 
-                <button type="button"
-                  onClick={() => handleClaimPromo(promo)}
-                  className="bg-slate-900 hover:bg-slate-800 text-emerald-400 font-bold px-3 py-2.5 rounded-xl text-xs flex items-center gap-1.5 transition shadow-sm min-h-[40px]"
-                  title="Gerar código QR de levantamento para esta promoção"
-                >
-                  <QrCode className="w-4 h-4 text-emerald-400" />
-                  <span>Obter QR Code</span>
-                </button>
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                  <button type="button"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      handleClaimPromo(promo);
+                    }}
+                    className="inline-flex w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-bold text-emerald-400 shadow-sm transition hover:bg-slate-800 min-h-[44px] sm:w-auto"
+                    title="Gerar código QR de levantamento para esta promoção"
+                  >
+                    <QrCode className="h-4 w-4 shrink-0 text-emerald-400" />
+                    <span>Obter QR Code</span>
+                  </button>
 
-                <button type="button"
-                  onClick={() => {
-                    if (!currentUser) {
-                      onRequireLogin?.('Inicie sessão ou crie a sua conta para enviar uma mensagem sobre esta promoção.');
-                      return;
-                    }
-                    onPromotionMessage?.(promo);
-                  }}
-                  className="bg-blue-600 hover:bg-blue-700 text-white font-bold px-3 py-2.5 rounded-xl text-xs flex items-center gap-1.5 transition shadow-sm min-h-[40px]"
-                  title="Enviar esta promoção para a área de mensagens"
-                >
-                  <MessageCircle className="w-4 h-4" />
-                  <span>Enviar mensagem</span>
-                </button>
+                  <button type="button"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      if (!currentUser) {
+                        onRequireLogin?.('Inicie sessão ou crie a sua conta para enviar uma mensagem sobre esta promoção.');
+                        return;
+                      }
+                      onPromotionMessage?.(promo);
+                    }}
+                    className="inline-flex w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-blue-700 min-h-[44px] sm:w-auto"
+                    title="Enviar esta promoção para a área de mensagens"
+                  >
+                    <MessageCircle className="h-4 w-4 shrink-0" />
+                    <span>Enviar mensagem</span>
+                  </button>
+                </div>
               </div>
             </div>
           );
@@ -263,18 +294,12 @@ export const PromotionsView: React.FC<PromotionsViewProps> = ({
 
       {/* QR Code Voucher Modal */}
       {activeClaimPromo && generatedOrder && (
-        <div className="fixed inset-0 z-50 bg-slate-900/70 flex items-center justify-center p-3 overflow-y-auto">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 text-slate-900 dark:text-slate-300 relative shadow-2xl space-y-4 my-auto">
-            <button type="button"
-              onClick={() => {
-                setActiveClaimPromo(null);
-                setGeneratedOrder(null);
-              }}
-              className="absolute top-4 right-4 bg-slate-100 hover:bg-slate-200 text-slate-600 p-2 rounded-full transition"
-            >
-              <X className="w-5 h-5" />
-            </button>
-
+        <div
+          className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-950/80 p-3 backdrop-blur-sm sm:items-center"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className="my-auto w-full max-w-md">
             <QRCodeDisplay
               code={generatedOrder.orderCode}
               qrToken={generatedOrder.qrToken}
@@ -285,13 +310,15 @@ export const PromotionsView: React.FC<PromotionsViewProps> = ({
               amountXOF={0}
               status="pending"
               currentLang={currentLang}
+              onClose={() => {
+                setActiveClaimPromo(null);
+                setGeneratedOrder(null);
+              }}
             />
 
-            <div className="text-center pt-2">
-              <p className="text-[11px] text-slate-500">
-                Apresente este código ou QR na <strong>{activeClaimPromo.businessName}</strong> para aplicar o seu desconto em Bissau.
-              </p>
-            </div>
+            <p className="mt-3 px-2 text-center text-[11px] leading-snug text-white/70">
+              Apresente este código ou QR na <strong className="font-semibold text-white">{activeClaimPromo.businessName}</strong> para aplicar o seu desconto em Bissau.
+            </p>
           </div>
         </div>
       )}

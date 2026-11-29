@@ -150,7 +150,7 @@ import { buildOfflineManifest, syncOfflineValidations, type OfflineValidationRec
 import { listPostgresPayments, persistPostgresPayment, recordPostgresPaymentEvent } from './server/postgresPaymentService';
 import { persistPostgresAudit } from './server/postgresAuditService';
 import { findPostgresModeration, listPostgresModeration, persistPostgresModeration, persistPostgresModerationReview } from './server/postgresModerationService';
-import { decideModerationSubmission, getModerationSubmission, listModerationSubmissions, ModerationSubmissionError, resubmitModerationSubmission, type DecisionAction } from './server/postgresModerationSubmissionService';
+import { createModerationSubmission, decideModerationSubmission, getModerationSubmission, listModerationSubmissions, ModerationSubmissionError, resubmitModerationSubmission, type DecisionAction } from './server/postgresModerationSubmissionService';
 import { canAccessSupportTicket, createPostgresConversation, createPostgresConversationMessage, createPostgresSupportReply, getConversationParticipants, getSupportTicketParticipants, listPostgresConversations, listPostgresNotifications, listPostgresSupportTickets, markPostgresConversationRead, markPostgresNotificationRead, persistPostgresNotification, persistPostgresSupportTicket, updatePostgresSupportStatus } from './server/postgresCommunicationService';
 import { markPostgresMonetizationRefunded, persistPostgresMonetization } from './server/postgresMonetizationService';
 import { persistPostgresCatalog } from './server/postgresCatalogService';
@@ -307,7 +307,12 @@ const isProduction = runtimeConfig.isProduction;
 const configuredScannerDoorCode = process.env.SCANNER_DOOR_CODE?.trim() || 'PORTA2026';
 const ticketSigningSecret = process.env.TICKET_SIGNING_SECRET?.trim() || (!isProduction ? 'guigui-ticket-development-secret' : undefined);
 const paymentWebhookSecret = process.env.PAYMENT_WEBHOOK_SECRET?.trim() || (!isProduction ? 'guigui-payment-webhook-development-secret' : undefined);
-const demoAccountsEnabled = process.env.ENABLE_DEMO_ACCOUNTS !== 'false';
+// Contas de demonstração apenas por opt-in em produção. O antigo padrão
+// (`!== 'false'`) ligava-as em qualquer deploy que não definisse a variável,
+// incluindo produção, expondo credenciais conhecidas.
+const demoAccountsEnabled = process.env.ENABLE_DEMO_ACCOUNTS
+  ? process.env.ENABLE_DEMO_ACCOUNTS === 'true'
+  : !isProduction;
 if (isProduction) {
   const missingSecrets = [
     !process.env.SESSION_COOKIE_SECRET?.trim() && 'SESSION_COOKIE_SECRET',
@@ -319,9 +324,14 @@ if (isProduction) {
     throw new Error(`Configuração de produção incompleta. Variáveis obrigatórias em falta: ${missingSecrets.join(', ')}`);
   }
 }
+// Em produção um pagamento nunca deve ser confirmado automaticamente sem uma
+// decisão explícita: isso emitia bilhetes "pagos" sem cobrança real.
+const autoConfirmSandbox = process.env.PAYMENT_SANDBOX_AUTOCONFIRM
+  ? process.env.PAYMENT_SANDBOX_AUTOCONFIRM === 'true'
+  : !isProduction;
 const paymentAdapters = createPaymentAdapters({
   webhookSecret: paymentWebhookSecret,
-  autoConfirmSandbox: process.env.PAYMENT_SANDBOX_AUTOCONFIRM !== 'false',
+  autoConfirmSandbox,
 });
 
 const httpMetricsRegistry = new HttpMetricsRegistry();
@@ -1015,6 +1025,28 @@ app.get('/api/health', createHealthHandler({
   logger: console,
   now: () => new Date(),
 }));
+
+// Identidade do build servido. O build escreve `dist/build-info.json`; aqui só
+// se lê e expõe commit/hora (nunca variáveis de ambiente nem credenciais),
+// para que a versão publicada possa ser comparada com o git sem acesso ao
+// painel da plataforma de hospedagem.
+let buildInfoPromise: Promise<Record<string, unknown> | null> | null = null;
+const readBuildInfo = (): Promise<Record<string, unknown> | null> => {
+  buildInfoPromise ??= readFile(path.join(process.cwd(), 'dist', 'build-info.json'), 'utf8')
+    .then((raw) => JSON.parse(raw) as Record<string, unknown>)
+    .catch(() => null);
+  return buildInfoPromise;
+};
+app.get('/api/version', async (_req, res) => {
+  const info = await readBuildInfo();
+  res.setHeader('Cache-Control', 'no-store');
+  res.json({
+    service: 'guigui.com',
+    commit: info?.commit ?? null,
+    builtAt: info?.builtAt ?? null,
+    packageVersion: info?.version ?? null,
+  });
+});
 
 app.get('/api/marketing/scheduled-items', requireRole('business', 'admin'), async (req, res) => {
     const context = await sessionContext(req);
@@ -3085,6 +3117,17 @@ app.patch('/api/admin/users/:userId', requireRole('admin'), async (req, res) => 
     const current = await findAdminUser(userId);
     if (!current) return res.status(404).json({ error: 'Conta não encontrada.', code: 'USER_NOT_FOUND' });
 
+    // O Super Admin consulta os dados, mas não os altera: o perfil (nome,
+    // fotografia, data de nascimento e localização) pertence ao cidadão.
+    // Só o estado da conta continua sob moderação administrativa.
+    const readOnlyProfileFields = ['name', 'neighborhood', 'avatarUrl', 'birthDate'];
+    if (readOnlyProfileFields.some((field) => req.body?.[field] !== undefined)) {
+      return res.status(403).json({
+        error: 'O Super Admin só pode consultar os dados do cidadão. A edição do perfil é feita pelo próprio cidadão.',
+        code: 'ADMIN_PROFILE_READ_ONLY',
+      });
+    }
+
     const updates: string[] = [];
     const params: any[] = [];
     const before: Record<string, unknown> = {};
@@ -3569,7 +3612,7 @@ function validateBusinessProfileUpdate(
         return { ok: false, error: { code: 'INVALID_BUSINESS_PROFILE', message: 'As redes sociais devem ser um objeto válido.' } };
       }
       const socialLinks = value as Record<string, unknown>;
-      if (Object.keys(socialLinks).some((network) => !['facebook', 'instagram'].includes(network))
+      if (Object.keys(socialLinks).some((network) => !['facebook', 'instagram', 'tiktok', 'youtube'].includes(network))
         || Object.values(socialLinks).some((url) => typeof url !== 'string')) {
         return { ok: false, error: { code: 'INVALID_BUSINESS_PROFILE', message: 'As redes sociais contêm valores inválidos.' } };
       }
@@ -3610,7 +3653,7 @@ function validateBusinessProfileUpdate(
   return { ok: true, profile };
 }
 
-app.patch('/api/businesses/:id/profile', requireRole('business', 'admin'), async (req, res) => {
+app.patch('/api/businesses/:id/profile', requireRole('business'), async (req, res) => {
   const requestId = requestIdFrom(req);
   const context = await sessionContext(req);
   if (!context) return res.status(401).json({ error: 'Sessão autenticada necessária.', code: 'AUTHENTICATION_REQUIRED' });
@@ -3661,10 +3704,19 @@ app.post('/api/businesses', requireSession, async (req, res) => {
   const context = await sessionContext(req);
   if (!context) return res.status(401).json({ error: 'Sessão autenticada necessária.', code: 'AUTHENTICATION_REQUIRED' });
 
+  // Dados da empresa são editados pela própria empresa. O Super Admin tem
+  // acesso de leitura à ficha, mas não pode gravar o perfil por esta via.
+  if (context.role === 'admin') {
+    return res.status(403).json({
+      error: 'O Super Admin só pode consultar os dados da empresa.',
+      code: 'ADMIN_COMPANY_READ_ONLY',
+    });
+  }
+
   const business = req.body || {};
   // A posse é decidida antes de validar o corpo: um pedido para uma ficha
   // alheia responde 403 mesmo que os restantes campos estejam incompletos.
-  const targetBusinessId = String(context.role === 'admin' ? business.id : (business.businessId || business.id || ''));
+  const targetBusinessId = String(business.businessId || business.id || '');
   const storedBusinessUser = context.role === 'business'
     ? (await identityAccess.findById(context.userId) || undefined)
     : null;
@@ -3766,7 +3818,43 @@ app.post('/api/events', requireSession, async (req, res) => {
   }
 
   try {
-    const previousEvent = eventSnapshots.get(event.id);
+    let previousEvent = eventSnapshots.get(event.id);
+    // O snapshot em memória pode ainda não ter o evento (arranque recente);
+    // nesse caso a versão persistida é a referência para validar alterações.
+    if (!previousEvent && databaseConfigured) {
+      const persisted = (await listPostgresEvents()).find((candidate) => candidate.id === event.id);
+      if (persisted) {
+        previousEvent = persisted;
+        eventSnapshots.set(persisted.id, persisted);
+      }
+    }
+    if (previousEvent && context.role === 'business') {
+      const currentStatus = String(previousEvent.status || '');
+      const live = currentStatus === 'published' || currentStatus === 'active';
+      const dateChanged = event.date !== undefined && String(event.date) !== String(previousEvent.date || '');
+      const timeChanged = event.time !== undefined && String(event.time) !== String(previousEvent.time || '');
+      if (live && (dateChanged || timeChanged)) {
+        return res.status(409).json({
+          error: 'A data e o horário de um evento publicado só podem ser alterados através de um pedido de remarcação.',
+          code: 'RESCHEDULE_REQUIRES_APPROVAL',
+          requestId,
+        });
+      }
+      if (live && event.status === 'cancelled') {
+        return res.status(409).json({
+          error: 'O cancelamento de um evento publicado exige um pedido de cancelamento aprovado pela administração.',
+          code: 'CANCELLATION_REQUIRES_APPROVAL',
+          requestId,
+        });
+      }
+      if (event.salesOpen !== undefined || event.ticketSalesOpen !== undefined || event.salesSuspended !== undefined) {
+        return res.status(409).json({
+          error: 'A comercialização é alterada no módulo próprio do Centro de Controlo.',
+          code: 'SALES_STATE_REQUIRES_ENDPOINT',
+          requestId,
+        });
+      }
+    }
     // Limite do plano aplicado no servidor: a quota de eventos deixa de existir
     // apenas na interface. Só a criação é limitada; editar um evento existente
     // (incluindo publicar ou corrigir) continua permitido.
@@ -3803,7 +3891,9 @@ app.post('/api/events', requireSession, async (req, res) => {
       ...previousEvent,
       ...event,
       ...(Array.isArray(event.ticketTypes) ? { ticketTypes: event.ticketTypes } : previousEvent?.ticketTypes ? { ticketTypes: previousEvent.ticketTypes } : {}),
-      businessId: resolvedBusinessId,
+      // Uma edição administrativa sem businessId não pode desligar o evento da
+      // empresa organizadora: mantém-se a associação já persistida.
+      businessId: resolvedBusinessId || previousEvent?.businessId,
     };
     await persistPostgresEvent(storedEvent);
     eventSnapshots.set(storedEvent.id, storedEvent);
@@ -3856,6 +3946,403 @@ async function resolveEventViewer(req: express.Request): Promise<{ viewer: Event
   }
   return { viewer: { role: 'business', userId: context.userId, companyId: stored.businessId } };
 }
+
+/**
+ * Catálogo de tipos de bilhete do evento.
+ *
+ * A empresa define nome, preço (incluindo zero), descrição, benefícios,
+ * condições, limite por comprador, janela de vendas e visibilidade. O servidor
+ * é a autoridade: valida tudo, recalcula as quantidades vendidas a partir dos
+ * bilhetes emitidos e sincroniza o snapshot do evento com `ticket_types`.
+ */
+app.put('/api/events/:eventId/ticket-types', requireRole('business', 'admin'), async (req, res) => {
+  const requestId = requestIdFrom(req);
+  const resolved = await resolveEventViewer(req);
+  if (!resolved.viewer) {
+    return res.status(resolved.status || 403).json({ error: resolved.error, code: resolved.code, requestId });
+  }
+  const eventId = String(req.params.eventId || '');
+  const collection = databaseConfigured ? await listPostgresEvents() : Array.from(eventSnapshots.values()) as Array<{ id: string; businessId?: string } & Record<string, unknown>>;
+  const storedEvent = collection.find((candidate) => candidate.id === eventId) as (Record<string, unknown> & { id: string; businessId?: string }) | undefined;
+  if (!storedEvent) {
+    return res.status(404).json({ error: 'Evento não encontrado.', code: 'EVENT_NOT_FOUND', requestId });
+  }
+  if (resolved.viewer.role === 'business' && String(storedEvent.businessId || '') !== resolved.viewer.companyId) {
+    return res.status(403).json({ error: 'Este evento não pertence à sua empresa.', code: 'EVENT_SCOPE_REQUIRED', requestId });
+  }
+  const rawTypes = Array.isArray(req.body?.ticketTypes) ? req.body.ticketTypes : null;
+  if (!rawTypes) {
+    return res.status(400).json({ error: 'Indique a lista de tipos de bilhete.', code: 'INVALID_TICKET_TYPES', requestId });
+  }
+  if (rawTypes.length > 50) {
+    return res.status(400).json({ error: 'Um evento pode ter no máximo 50 tipos de bilhete.', code: 'TOO_MANY_TICKET_TYPES', requestId });
+  }
+
+  const normalizeText = (value: unknown, max: number) =>
+    typeof value === 'string' ? value.trim().slice(0, max) : '';
+  const seenNames = new Set<string>();
+  const seenIds = new Set<string>();
+  const ticketTypes: Array<Record<string, unknown>> = [];
+
+  for (let index = 0; index < rawTypes.length; index += 1) {
+    const raw = rawTypes[index] as Record<string, unknown>;
+    const name = normalizeText(raw?.name, 80);
+    const priceXOF = Number(raw?.priceXOF);
+    const availableQuantity = Number(raw?.availableQuantity);
+    if (!name) return res.status(400).json({ error: 'Cada tipo de bilhete precisa de um nome.', code: 'INVALID_TICKET_TYPE_NAME', requestId });
+    if (seenNames.has(name.toLowerCase())) {
+      return res.status(400).json({ error: `Já existe um tipo de bilhete com o nome ${name}.`, code: 'DUPLICATE_TICKET_TYPE_NAME', requestId });
+    }
+    seenNames.add(name.toLowerCase());
+    if (!Number.isSafeInteger(priceXOF) || priceXOF < 0 || priceXOF > 100_000_000) {
+      return res.status(400).json({ error: `Preço inválido para ${name}. Use XOF inteiro entre 0 e 100.000.000.`, code: 'INVALID_TICKET_PRICE', requestId });
+    }
+    if (!Number.isSafeInteger(availableQuantity) || availableQuantity < 0 || availableQuantity > 1_000_000) {
+      return res.status(400).json({ error: `Quantidade inválida para ${name}.`, code: 'INVALID_TICKET_QUANTITY', requestId });
+    }
+    const status = ['active', 'paused', 'closed', 'archived'].includes(String(raw?.status))
+      ? String(raw?.status)
+      : 'active';
+    const minAgeRaw = raw?.minAge;
+    const minAge = minAgeRaw === null || minAgeRaw === undefined || minAgeRaw === '' ? null : Number(minAgeRaw);
+    if (minAge !== null && (!Number.isSafeInteger(minAge) || minAge < 0 || minAge > 120)) {
+      return res.status(400).json({ error: `Idade mínima inválida para ${name}.`, code: 'INVALID_TICKET_MIN_AGE', requestId });
+    }
+    const maxPerBuyerRaw = raw?.maxPerBuyer;
+    const maxPerBuyer = maxPerBuyerRaw === null || maxPerBuyerRaw === undefined || maxPerBuyerRaw === '' ? null : Number(maxPerBuyerRaw);
+    if (maxPerBuyer !== null && (!Number.isSafeInteger(maxPerBuyer) || maxPerBuyer < 1 || maxPerBuyer > 100)) {
+      return res.status(400).json({ error: `Limite por comprador inválido para ${name}.`, code: 'INVALID_TICKET_LIMIT', requestId });
+    }
+    const parseDate = (value: unknown) => {
+      if (typeof value !== 'string' || !value.trim()) return null;
+      const time = Date.parse(value);
+      return Number.isFinite(time) ? new Date(time).toISOString() : undefined;
+    };
+    const salesStartAt = parseDate(raw?.salesStartAt);
+    const salesEndAt = parseDate(raw?.salesEndAt);
+    if (salesStartAt === undefined || salesEndAt === undefined) {
+      return res.status(400).json({ error: `Datas de venda inválidas para ${name}.`, code: 'INVALID_TICKET_SALES_WINDOW', requestId });
+    }
+    if (salesStartAt && salesEndAt && Date.parse(salesEndAt) <= Date.parse(salesStartAt)) {
+      return res.status(400).json({ error: `O fim das vendas de ${name} tem de ser depois do início.`, code: 'INVALID_TICKET_SALES_WINDOW', requestId });
+    }
+    let id = typeof raw?.id === 'string' ? raw.id.trim() : '';
+    if (!id || !/^[A-Za-z0-9._:-]{1,120}$/.test(id) || seenIds.has(id)) {
+      id = `type-${eventId}-${Date.now()}-${index}`.slice(0, 120);
+    }
+    seenIds.add(id);
+    const benefits = Array.isArray(raw?.benefits)
+      ? (raw.benefits as unknown[])
+        .map((item) => normalizeText(item, 200))
+        .filter((item) => item.length > 0)
+        .slice(0, 200)
+      : [];
+
+    // Quantidade vendida vem sempre dos bilhetes reais; o cliente não a define.
+    let soldQuantity = 0;
+    if (databaseConfigured && databasePool) {
+      const sold = await databasePool.query<{ sold: number }>(
+        `SELECT COUNT(*)::integer AS sold FROM tickets
+          WHERE event_id=$1 AND (ticket_type_id=$2 OR ticket_type_name=$3)
+            AND status IN ('valid','used','pending')`,
+        [eventId, id, name],
+      );
+      soldQuantity = Number(sold.rows[0]?.sold || 0);
+    } else {
+      soldQuantity = Array.from(new Set(ticketsDb.values())).filter((ticket) =>
+        ticket.eventId === eventId
+        && (ticket.ticketTypeId === id || ticket.ticketTypeName === name)
+        && ['valid', 'used', 'pending'].includes(ticket.status),
+      ).length;
+    }
+
+    // No snapshot do evento `availableQuantity` é a capacidade total (o público
+    // mostra total - vendidos). O editor envia a quantidade restante.
+    const totalQuantity = availableQuantity + soldQuantity;
+    if (totalQuantity > 1_000_000) {
+      return res.status(400).json({ error: `A capacidade total de ${name} é demasiado alta.`, code: 'INVALID_TICKET_QUANTITY', requestId });
+    }
+
+    ticketTypes.push({
+      id,
+      name,
+      priceXOF,
+      availableQuantity: totalQuantity,
+      soldQuantity,
+      description: normalizeText(raw?.description, 2000) || undefined,
+      benefits,
+      conditions: normalizeText(raw?.conditions, 2000) || undefined,
+      minAge,
+      maxPerBuyer,
+      salesStartAt,
+      salesEndAt,
+      status,
+      highlighted: raw?.highlighted === true,
+      hidden: raw?.hidden === true || status === 'archived',
+      sortOrder: Number.isSafeInteger(Number(raw?.sortOrder)) ? Number(raw?.sortOrder) : index,
+    });
+  }
+
+  try {
+    const mergedEvent = { ...storedEvent, ticketTypes } as unknown as Parameters<typeof persistPostgresEvent>[0];
+    await persistPostgresEvent(mergedEvent);
+    eventSnapshots.set(eventId, mergedEvent);
+    persistEventSnapshots();
+    recordAudit({
+      action: 'ticket_types_updated',
+      resource: 'event',
+      resourceId: eventId,
+      actorRole: resolved.viewer.role === 'admin' ? 'admin' : 'business',
+      actorId: resolved.viewer.userId,
+      requestId,
+      success: true,
+      metadata: { types: ticketTypes.length, free: ticketTypes.filter((type) => Number(type.priceXOF) === 0).length },
+    });
+    res.json({ ticketTypes, requestId });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Não foi possível guardar os tipos de bilhete.';
+    const blocked = /já tem bilhetes emitidos|nome/i.test(message);
+    return res.status(blocked ? 409 : 500).json({
+      error: message,
+      code: blocked ? 'TICKET_TYPE_IN_USE' : 'TICKET_TYPES_SAVE_FAILED',
+      requestId,
+    });
+  }
+});
+
+/**
+ * Pedidos de remarcação/cancelamento de um evento publicado.
+ *
+ * A empresa não altera a data nem cancela diretamente: o pedido entra na fila
+ * de moderação existente (`moderation_submissions`) e só é aplicado ao evento
+ * quando a administração aprova. Os bilhetes já emitidos nunca são reescritos.
+ */
+app.post('/api/events/:eventId/change-requests', requireRole('business', 'admin'), async (req, res) => {
+  const requestId = requestIdFrom(req);
+  const resolved = await resolveEventViewer(req);
+  if (!resolved.viewer) {
+    return res.status(resolved.status || 403).json({ error: resolved.error, code: resolved.code, requestId });
+  }
+  if (!databaseConfigured || !databasePool) {
+    return res.status(503).json({ error: 'A base de dados PostgreSQL é necessária para registar pedidos.', code: 'DATABASE_REQUIRED', requestId });
+  }
+  const eventId = String(req.params.eventId || '');
+  const storedEvent = (await listPostgresEvents()).find((candidate) => candidate.id === eventId);
+  if (!storedEvent) {
+    return res.status(404).json({ error: 'Evento não encontrado.', code: 'EVENT_NOT_FOUND', requestId });
+  }
+  if (resolved.viewer.role === 'business' && String(storedEvent.businessId || '') !== resolved.viewer.companyId) {
+    return res.status(403).json({ error: 'Este evento não pertence à sua empresa.', code: 'EVENT_SCOPE_REQUIRED', requestId });
+  }
+  const eventStatus = String(storedEvent.status || '');
+  if (['cancelled', 'rejected'].includes(eventStatus)) {
+    return res.status(409).json({ error: 'Este evento já não aceita pedidos de alteração.', code: 'EVENT_NOT_EDITABLE', requestId });
+  }
+
+  const kind = req.body?.kind === 'cancel' ? 'cancel' : req.body?.kind === 'reschedule' ? 'reschedule' : null;
+  if (!kind) {
+    return res.status(400).json({ error: 'Indique o tipo de pedido: remarcação ou cancelamento.', code: 'INVALID_CHANGE_KIND', requestId });
+  }
+  const normalizeText = (value: unknown, max: number) => (typeof value === 'string' ? value.trim().slice(0, max) : '');
+  const reason = normalizeText(req.body?.reason, 1000);
+  if (reason.length < 10) {
+    return res.status(400).json({ error: 'O motivo deve ter pelo menos 10 caracteres.', code: 'CHANGE_REASON_REQUIRED', requestId });
+  }
+
+  const originalDate = String(storedEvent.date || '');
+  const originalTime = String(storedEvent.time || '');
+  let payload: Record<string, unknown>;
+  if (kind === 'reschedule') {
+    const proposedDate = normalizeText(req.body?.proposedDate, 10);
+    const proposedTime = normalizeText(req.body?.proposedTime, 5);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(proposedDate) || !/^\d{2}:\d{2}$/.test(proposedTime)) {
+      return res.status(400).json({ error: 'Indique a nova data (AAAA-MM-DD) e o novo horário (HH:MM).', code: 'INVALID_RESCHEDULE_DATE', requestId });
+    }
+    if (proposedDate < new Date().toISOString().slice(0, 10)) {
+      return res.status(400).json({ error: 'A nova data não pode estar no passado.', code: 'RESCHEDULE_DATE_IN_PAST', requestId });
+    }
+    if (proposedDate === originalDate && proposedTime === originalTime) {
+      return res.status(400).json({ error: 'A nova data e horário são iguais aos atuais.', code: 'RESCHEDULE_UNCHANGED', requestId });
+    }
+    payload = {
+      changeKind: 'reschedule',
+      eventTitle: String(storedEvent.title || ''),
+      originalDate,
+      originalTime,
+      proposedDate,
+      proposedTime,
+      reason,
+      notes: normalizeText(req.body?.notes, 1000),
+      requestedAt: new Date().toISOString(),
+    };
+  } else {
+    if (req.body?.confirm !== true) {
+      return res.status(400).json({ error: 'Confirme a intenção de cancelar o evento.', code: 'CANCELLATION_NOT_CONFIRMED', requestId });
+    }
+    payload = {
+      changeKind: 'cancel',
+      eventTitle: String(storedEvent.title || ''),
+      originalDate,
+      originalTime,
+      reason,
+      message: normalizeText(req.body?.message, 1000),
+      requestedAt: new Date().toISOString(),
+    };
+  }
+
+  const active = await databasePool.query<{ id: string }>(
+    `SELECT id FROM moderation_submissions
+      WHERE type='event' AND reference_id=$1
+        AND status = ANY($2::text[]) LIMIT 1`,
+    [eventId, ['pending', 'in_review', 'changes_requested', 'resubmitted']],
+  );
+  if (active.rows[0]) {
+    return res.status(409).json({
+      error: 'Já existe um pedido de alteração em análise para este evento.',
+      code: 'CHANGE_REQUEST_PENDING',
+      submissionId: active.rows[0].id,
+      requestId,
+    });
+  }
+
+  try {
+    const stored = await identityAccess.findById(resolved.viewer.userId) || undefined;
+    const label = kind === 'reschedule' ? 'Remarcação' : 'Cancelamento';
+    const summary = kind === 'reschedule'
+      ? `De ${originalDate} ${originalTime} para ${String(payload.proposedDate)} ${String(payload.proposedTime)} — ${reason}`
+      : `Cancelamento de ${originalDate} ${originalTime} — ${reason}`;
+    const { submission } = await createModerationSubmission({
+      type: 'event',
+      title: `${label} — ${String(storedEvent.title || eventId)}`,
+      summary,
+      referenceId: eventId,
+      companyId: resolved.viewer.companyId || (storedEvent.businessId ? String(storedEvent.businessId) : null),
+      submittedBy: resolved.viewer.userId,
+      actorName: stored?.name || `user:${resolved.viewer.userId}`,
+      payload,
+    });
+    recordAudit({
+      action: kind === 'reschedule' ? 'event_reschedule_requested' : 'event_cancellation_requested',
+      resource: 'event',
+      resourceId: eventId,
+      actorRole: resolved.viewer.role === 'admin' ? 'admin' : 'business',
+      actorId: resolved.viewer.userId,
+      requestId,
+      success: true,
+      metadata: { submissionId: submission.id, ...(kind === 'reschedule' ? { proposedDate: payload.proposedDate, proposedTime: payload.proposedTime } : {}) },
+    });
+    res.status(201).json({ submission, requestId });
+  } catch (error) {
+    submissionErrorResponse(error, res, 'Não foi possível registar o pedido de alteração.');
+  }
+});
+
+/** A empresa desiste de um pedido ainda em análise; o evento não é alterado. */
+app.post('/api/events/:eventId/change-requests/:requestId/cancel', requireRole('business', 'admin'), async (req, res) => {
+  const requestId = requestIdFrom(req);
+  const resolved = await resolveEventViewer(req);
+  if (!resolved.viewer) {
+    return res.status(resolved.status || 403).json({ error: resolved.error, code: resolved.code, requestId });
+  }
+  if (!databasePool) {
+    return res.status(503).json({ error: 'A base de dados é necessária.', code: 'DATABASE_REQUIRED', requestId });
+  }
+  const eventId = String(req.params.eventId || '');
+  const request = await databasePool.query<{ id: string; status: string; company_id: string | null; submitted_by: string | null; title: string }>(
+    `SELECT id, status, company_id, submitted_by, title FROM moderation_submissions
+      WHERE id=$1 AND type='event' AND reference_id=$2 LIMIT 1`,
+    [req.params.requestId, eventId],
+  );
+  const submission = request.rows[0];
+  if (!submission) {
+    return res.status(404).json({ error: 'Pedido não encontrado.', code: 'SUBMISSION_NOT_FOUND', requestId });
+  }
+  if (resolved.viewer.role === 'business' && String(submission.company_id || '') !== String(resolved.viewer.companyId || '')) {
+    return res.status(403).json({ error: 'Este pedido não pertence à sua empresa.', code: 'EVENT_SCOPE_REQUIRED', requestId });
+  }
+  if (!['pending', 'in_review', 'changes_requested', 'resubmitted'].includes(submission.status)) {
+    return res.status(409).json({ error: 'Este pedido já tem uma decisão e não pode ser cancelado.', code: 'SUBMISSION_ALREADY_DECIDED', requestId });
+  }
+  await databasePool.query(
+    `UPDATE moderation_submissions
+        SET status='cancelled', decided_at=NOW(), decision_reason=$2, updated_at=NOW()
+      WHERE id=$1`,
+    [submission.id, 'Cancelado pela empresa.'],
+  );
+  await databasePool.query(
+    `INSERT INTO moderation_submission_events (id, submission_id, action, from_status, to_status, actor_user_id, notes)
+     VALUES ($1,$2,'cancelled',$3,'cancelled',$4,'Pedido retirado pela empresa.')`,
+    [`MSU-${randomUUID()}`, submission.id, submission.status, resolved.viewer.userId],
+  );
+  recordAudit({
+    action: 'event_change_request_cancelled',
+    resource: 'moderation_submission',
+    resourceId: submission.id,
+    actorRole: resolved.viewer.role === 'admin' ? 'admin' : 'business',
+    actorId: resolved.viewer.userId,
+    requestId,
+    success: true,
+    metadata: { eventId },
+  });
+  res.json({ success: true, submissionId: submission.id, requestId });
+});
+
+/** Suspende/reativa a venda de bilhetes sem cancelar o evento nem os bilhetes vendidos. */
+app.post('/api/events/:eventId/sales-suspension', requireRole('business', 'admin'), async (req, res) => {
+  const requestId = requestIdFrom(req);
+  const resolved = await resolveEventViewer(req);
+  if (!resolved.viewer) {
+    return res.status(resolved.status || 403).json({ error: resolved.error, code: resolved.code, requestId });
+  }
+  if (typeof req.body?.suspended !== 'boolean') {
+    return res.status(400).json({ error: 'Indique suspended=true ou false.', code: 'INVALID_SALES_STATE', requestId });
+  }
+  const eventId = String(req.params.eventId || '');
+  const storedEvent = (await listPostgresEvents()).find((candidate) => candidate.id === eventId);
+  if (!storedEvent) {
+    return res.status(404).json({ error: 'Evento não encontrado.', code: 'EVENT_NOT_FOUND', requestId });
+  }
+  if (resolved.viewer.role === 'business' && String(storedEvent.businessId || '') !== resolved.viewer.companyId) {
+    return res.status(403).json({ error: 'Este evento não pertence à sua empresa.', code: 'EVENT_SCOPE_REQUIRED', requestId });
+  }
+  if (['cancelled', 'rejected'].includes(String(storedEvent.status || ''))) {
+    return res.status(409).json({ error: 'Um evento cancelado ou rejeitado não pode reabrir vendas.', code: 'EVENT_NOT_SELLABLE', requestId });
+  }
+  const suspended = req.body.suspended === true;
+  const reason = typeof req.body?.reason === 'string' ? req.body.reason.trim().slice(0, 500) : '';
+  if (suspended && reason.length < 5) {
+    return res.status(400).json({ error: 'Indique o motivo da suspensão (mínimo 5 caracteres).', code: 'SUSPENSION_REASON_REQUIRED', requestId });
+  }
+  const now = new Date().toISOString();
+  const updatedEvent = {
+    ...storedEvent,
+    salesOpen: !suspended,
+    ticketSalesOpen: !suspended,
+    salesSuspended: suspended,
+    salesSuspensionReason: suspended ? reason : '',
+    salesSuspendedAt: suspended ? now : null,
+    salesSuspendedBy: suspended ? resolved.viewer.userId : null,
+    salesResumedAt: suspended ? null : now,
+  };
+  try {
+    await persistPostgresEvent(updatedEvent as Parameters<typeof persistPostgresEvent>[0]);
+    eventSnapshots.set(eventId, updatedEvent);
+    persistEventSnapshots();
+    recordAudit({
+      action: suspended ? 'event_sales_suspended' : 'event_sales_resumed',
+      resource: 'event',
+      resourceId: eventId,
+      actorRole: resolved.viewer.role === 'admin' ? 'admin' : 'business',
+      actorId: resolved.viewer.userId,
+      requestId,
+      success: true,
+      metadata: suspended ? { reason } : {},
+    });
+    res.json({ success: true, salesOpen: !suspended, requestId });
+  } catch (error) {
+    res.status(500).json({ error: error instanceof Error ? error.message : 'Não foi possível alterar a comercialização.', code: 'SALES_STATE_UPDATE_FAILED', requestId });
+  }
+});
 
 app.get('/api/events/:eventId/control-center', requireRole('business', 'admin'), async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
@@ -4207,6 +4694,14 @@ app.post('/api/auth/login', async (req, res) => {
 app.use('/api/auth/google', createGoogleOAuthRouter({
   authenticate: (input) => identityAccess.authenticate(input),
 }));
+
+app.get('/api/auth/mfa/status', requireRole('admin'), async (req, res) => {
+  const context = await sessionContext(req);
+  if (!context) return res.status(401).json({ error: 'Sessão autenticada necessária.', code: 'AUTHENTICATION_REQUIRED' });
+  const enabled = await identityAccess.hasEnabledMfa(context.userId);
+  res.setHeader('Cache-Control', 'no-store');
+  res.json({ enabled });
+});
 
 app.post('/api/auth/mfa/setup', requireRole('admin'), async (req, res) => {
   const context = await sessionContext(req);
@@ -4946,6 +5441,30 @@ app.post('/api/auth/change-password', requireSession, async (req, res) => {
     return res.status(401).json({ error: 'A palavra-passe atual não corresponde à conta.', code: 'INVALID_CURRENT_PASSWORD' });
   }
   res.json({ success: true, message: 'Palavra-passe atualizada com sucesso.' });
+});
+
+app.get('/api/account/profile', requireSession, async (req, res) => {
+  const context = await sessionContext(req);
+  if (!context) return res.status(401).json({ error: 'Sessão autenticada necessária.', code: 'AUTHENTICATION_REQUIRED' });
+  if (!databasePool) {
+    res.setHeader('Cache-Control', 'no-store');
+    return res.json({ account: null });
+  }
+  const result = await databasePool.query(
+    'SELECT created_at, updated_at, account_status FROM users WHERE id=$1',
+    [context.userId],
+  );
+  const row = result.rows[0];
+  res.setHeader('Cache-Control', 'no-store');
+  res.json({
+    account: row
+      ? {
+        createdAt: new Date(row.created_at).toISOString(),
+        updatedAt: new Date(row.updated_at).toISOString(),
+        accountStatus: String(row.account_status || 'active'),
+      }
+      : null,
+  });
 });
 
 app.patch('/api/account/profile', requireSession, async (req, res) => {
@@ -6119,6 +6638,16 @@ app.post('/api/moderation/submissions/:id/decision', requireRole('admin'), async
       actorName: stored?.name || `admin:${context.userId}`,
       reason: typeof req.body?.reason === 'string' ? req.body.reason : '',
     });
+    // A decisão pode ter alterado a data, o estado ou a comercialização do
+    // evento na base de dados; o snapshot em memória tem de refletir isso
+    // antes da próxima gravação feita pela empresa.
+    if (submission.type === 'event' && submission.referenceId) {
+      const refreshed = (await listPostgresEvents()).find((candidate) => candidate.id === submission.referenceId);
+      if (refreshed) {
+        eventSnapshots.set(refreshed.id, refreshed);
+        persistEventSnapshots();
+      }
+    }
     recordAudit({
       action: `moderation_submission_${action}`,
       resource: 'moderation_submission',
@@ -6646,6 +7175,39 @@ app.post('/api/tickets/purchase', async (req, res) => {
       return res.status(404).json({ error: 'O evento ou tipo de bilhete já não está disponível.', code: 'TICKET_OFFER_NOT_FOUND', requestId });
     }
 
+    // Limite por comprador definido pelo organizador. A contagem inclui
+    // bilhetes válidos, usados e reservas pendentes recentes deste comprador.
+    if (offer.maxPerBuyer) {
+      let alreadyOwned = 0;
+      if (databaseConfigured && databasePool) {
+        const owned = await databasePool.query<{ owned: number }>(
+          `SELECT COUNT(*)::integer AS owned
+             FROM tickets
+            WHERE event_id=$1 AND buyer_user_id=$2
+              AND (ticket_type_id=$3 OR ticket_type_name=$4)
+              AND status IN ('valid','used','pending')`,
+          [offer.eventId, purchaseSession.userId, offer.ticketTypeId, offer.ticketTypeName],
+        );
+        alreadyOwned = Number(owned.rows[0]?.owned || 0);
+      } else {
+        alreadyOwned = Array.from(new Set(ticketsDb.values())).filter((ticket) =>
+          ticket.eventId === offer.eventId
+          && ticket.buyerUserId === purchaseSession.userId
+          && (ticket.ticketTypeId === offer.ticketTypeId || ticket.ticketTypeName === offer.ticketTypeName)
+          && ['valid', 'used', 'pending'].includes(ticket.status),
+        ).length;
+      }
+      if (alreadyOwned + ticketQuantity > offer.maxPerBuyer) {
+        return res.status(409).json({
+          error: `Este tipo de bilhete permite no máximo ${offer.maxPerBuyer} por comprador.`,
+          code: 'PURCHASE_LIMIT_EXCEEDED',
+          maxPerBuyer: offer.maxPerBuyer,
+          alreadyOwned,
+          requestId,
+        });
+      }
+    }
+
     let monetizationCatalog = normaliseMonetizationCatalog(monetizationCatalogStore);
     try {
       const databaseTicketPolicy = await getLegacyTicketFeePolicy();
@@ -6751,6 +7313,9 @@ app.post('/api/tickets/purchase', async (req, res) => {
             eventTitle: purchaseOffer.eventTitle,
             ticketTypeName: purchaseOffer.ticketTypeName,
             priceXOF: purchaseOffer.unitPriceXOF,
+            ...(purchaseOffer.ticketDescription ? { ticketDescription: purchaseOffer.ticketDescription } : {}),
+            ...(purchaseOffer.ticketBenefits?.length ? { ticketBenefits: [...purchaseOffer.ticketBenefits] } : {}),
+            ...(purchaseOffer.ticketConditions ? { ticketConditions: purchaseOffer.ticketConditions } : {}),
             buyerName: buyer.name,
             buyerPhone: buyer.phone,
             ...(purchaseHolderName && purchaseHolderPhone
@@ -7222,7 +7787,7 @@ app.post('/api/tickets/validate-batch', requireRole('business'), async (req, res
     recordAudit({ action: 'scanner_batch_denied', resource: 'scanner', actorRole: 'scanner', actorId: context?.userId, requestId, success: false, metadata: { reason: 'missing_business' } });
     return res.status(403).json({ error: 'A conta não está associada a uma empresa.', code: 'BUSINESS_ACCOUNT_REQUIRED' });
   }
-  const outcomes = await syncOfflineValidations(records as OfflineValidationRecord[], stored.businessId);
+  const outcomes = await syncOfflineValidations(records as OfflineValidationRecord[], stored.businessId, context?.userId);
   const duplicates = outcomes.filter((outcome) => outcome.result !== 'accepted').length;
   recordAudit({ action: 'scanner_batch_synced', resource: 'scanner', actorRole: 'scanner', requestId, success: true, metadata: { total: outcomes.length, duplicates } });
   res.json({ outcomes, duplicates, requestId });
@@ -7280,6 +7845,13 @@ app.post('/api/tickets/validate', requireRole('business'), async (req, res) => {
       return res.status(403).json({ valid: false, status: 'scope_mismatch', code: 'TICKET_SCOPE_MISMATCH', message: 'Este bilhete não pertence ao evento ou à empresa seleccionada.', requestId });
     }
 
+    // Evento cancelado: o bilhete mantém-se no histórico, mas a entrada é
+    // recusada mesmo que o QR Code ainda esteja dentro do prazo.
+    if (foundTicket.eventStatus === 'cancelled') {
+      recordAudit({ action: 'cancelled_event_scan_blocked', resource: 'ticket', resourceId: foundTicket.id, actorRole: 'scanner', requestId, success: false, metadata: { eventId } });
+      return res.status(409).json({ valid: false, status: 'invalid', code: 'EVENT_CANCELLED', message: 'EVENTO CANCELADO — ENTRADA NÃO PERMITIDA', ticket: foundTicket, requestId });
+    }
+
     const ticketValidation = validateTicketForEntry(foundTicket as TicketForValidation, {
       production: isProduction,
       signingSecret: ticketSigningSecret,
@@ -7316,7 +7888,7 @@ app.post('/api/tickets/validate', requireRole('business'), async (req, res) => {
 
     // Mark as used instantly after all validations pass.
     if (databaseConfigured) {
-      if (!(await markPostgresTicketUsed(foundTicket.id))) {
+      if (!(await markPostgresTicketUsed(foundTicket.id, { userId: context?.userId, companyId: foundTicket.businessId }))) {
         return res.status(409).json({ valid: false, status: 'already_used', code: 'TICKET_ALREADY_USED', message: 'Este bilhete já foi utilizado ou expirou.', requestId });
       }
     }
@@ -8171,6 +8743,7 @@ app.get('/sitemap.xml', (_req, res) => {
 
 // Servir Service Worker vazio ANTES do Vite para substituir qualquer SW antigo
 app.get('/sw.js', (_req, res) => {
+  res.setHeader('Cache-Control', 'no-cache');
   res.type('application/javascript').sendFile(path.join(process.cwd(), 'sw.js'));
 });
 
@@ -8179,6 +8752,30 @@ app.use('/uploads', express.static(path.join(process.cwd(), 'public', 'uploads')
   maxAge: '7d',
   fallthrough: true,
 }));
+
+// Em produção o disco do serviço é efémero e public/uploads está no .gitignore,
+// pelo que as imagens de seed não chegam ao deploy. `npm run uploads:sync`
+// copia-as para object storage e este fallback serve-as de lá quando o ficheiro
+// não existe localmente. Os ficheiros locais mantêm prioridade, para que o
+// desenvolvimento e uploads recentes continuem a funcionar sem o CDN.
+const uploadsCdnBase = process.env.UPLOADS_CDN_BASE_URL?.trim().replace(/\/+$/, '');
+if (uploadsCdnBase) {
+  app.use('/uploads', (req, res) => {
+    if (req.method !== 'GET' && req.method !== 'HEAD') return res.status(405).end();
+    const relativePath = req.path.replace(/^\/+/, '');
+    let decodedPath = relativePath;
+    try {
+      decodedPath = decodeURIComponent(relativePath);
+    } catch {
+      return res.status(404).end();
+    }
+    if (!relativePath || decodedPath.includes('\\') || decodedPath.split('/').includes('..')) {
+      return res.status(404).end();
+    }
+    res.set('Cache-Control', 'public, max-age=300');
+    res.redirect(302, `${uploadsCdnBase}/${relativePath}`);
+  });
+}
 
 // Guard de API: qualquer /api/* que não tenha sido tratado acima responde 404
 // JSON. Sem isto o catch-all do SPA devolvia index.html com 200 e os clientes
@@ -8228,8 +8825,22 @@ async function startServer() {
       }
       next();
     });
-    app.use(express.static(distPath));
+    // Caching explícito: os ficheiros de `assets/` têm hash no nome e podem ser
+    // imutáveis; o HTML e o service worker têm de ser revalidados, senão um
+    // browser/CDN antigo pede chunks que já não existem e a página falha.
+    app.use(express.static(distPath, {
+      setHeaders: (res, filePath) => {
+        if (filePath.endsWith('.html')) {
+          res.setHeader('Cache-Control', 'no-cache');
+        } else if (/[\\/]assets[\\/]/.test(filePath)) {
+          res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+        } else {
+          res.setHeader('Cache-Control', 'public, max-age=3600');
+        }
+      },
+    }));
     app.get('*', (req, res) => {
+      res.setHeader('Cache-Control', 'no-cache');
       res.sendFile(path.join(distPath, 'index.html'));
     });
   }

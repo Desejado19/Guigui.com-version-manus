@@ -17,6 +17,10 @@ process.env.SESSION_COOKIE_SECRET = 'security-route-test-session-secret';
 process.env.TICKET_SIGNING_SECRET = 'security-route-ticket-secret';
 process.env.PAYMENT_WEBHOOK_SECRET = 'security-route-payment-secret';
 process.env.SCANNER_DOOR_CODE = 'TEST-DOOR';
+// Este ficheiro usa o modo de simulação local, onde o pagamento é confirmado
+// logo após a compra. Em produção o autoconfirm é opt-in, por isso o teste
+// tem de o pedir explicitamente (sem alterar o padrão da aplicação).
+process.env.PAYMENT_SANDBOX_AUTOCONFIRM = 'true';
 
 let server: Server;
 let baseUrl: string;

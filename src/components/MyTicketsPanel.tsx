@@ -49,6 +49,9 @@ interface RealTicket {
   eventTime?: string;
   eventLocation?: string;
   ticketTypeName?: string;
+  ticketDescription?: string;
+  ticketBenefits?: string[];
+  ticketConditions?: string;
   status: string;
   priceXOF?: number;
   purchasedAt?: string;
@@ -372,7 +375,7 @@ export const MyTicketsPanel: React.FC<{
             type="button"
             onClick={togglePage}
             disabled={tickets.length === 0}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2 text-[11px] font-black text-[var(--color-text-strong)] transition enabled:hover:bg-[var(--color-bg-surface)] disabled:opacity-40"
+            className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-lg px-2 text-[11px] font-black text-[var(--color-text-strong)] transition enabled:hover:bg-[var(--color-bg-surface)] disabled:opacity-40"
           >
             {allOnPageSelected ? <CheckSquare className="h-4 w-4 text-[var(--color-green-600)]" aria-hidden="true" /> : <Square className="h-4 w-4" aria-hidden="true" />}
             {allOnPageSelected ? 'Desmarcar página' : 'Selecionar página'}
@@ -381,7 +384,7 @@ export const MyTicketsPanel: React.FC<{
             type="button"
             onClick={() => void selectAllEligible()}
             disabled={total === 0}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2 text-[11px] font-black text-[var(--color-text-muted)] transition enabled:hover:bg-[var(--color-bg-surface)] enabled:hover:text-[var(--color-text-strong)] disabled:opacity-40"
+            className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-lg px-2 text-[11px] font-black text-[var(--color-text-muted)] transition enabled:hover:bg-[var(--color-bg-surface)] enabled:hover:text-[var(--color-text-strong)] disabled:opacity-40"
           >
             <Check className="h-3.5 w-3.5" aria-hidden="true" />
             Selecionar todos os elegíveis
@@ -400,7 +403,7 @@ export const MyTicketsPanel: React.FC<{
             type="button"
             onClick={() => void downloadSelected()}
             disabled={selected.size === 0 || Boolean(downloadProgress)}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-[var(--color-green-600)] px-3 text-[11px] font-black text-white transition enabled:hover:bg-[var(--color-green-700)] disabled:cursor-not-allowed disabled:opacity-40"
+            className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-lg bg-[var(--color-green-600)] px-3 text-[11px] font-black text-white transition enabled:hover:bg-[var(--color-green-700)] disabled:cursor-not-allowed disabled:opacity-40"
           >
             <Download className="h-3.5 w-3.5" aria-hidden="true" />
             {downloadProgress ? 'A preparar…' : 'Descarregar selecionados'}
@@ -476,6 +479,19 @@ export const MyTicketsPanel: React.FC<{
                     <span className="font-mono text-[10.5px] font-black tracking-wide text-[var(--color-green-700)]">{ticket.ticketCode}</span>
                     <span className="font-bold text-[var(--color-text-strong)]">{formatPrice(ticket.priceXOF, currentLang)}</span>
                   </div>
+                  {!!ticket.ticketBenefits?.length && (
+                    <ul className="mt-1 space-y-0.5 border-t border-[var(--color-border-subtle)] pt-1.5">
+                      {ticket.ticketBenefits.slice(0, 3).map((benefit) => (
+                        <li key={benefit} className="flex items-start gap-1.5 text-[10px] leading-snug">
+                          <CheckSquare className="mt-0.5 h-2.5 w-2.5 shrink-0 text-[var(--color-green-600)]" aria-hidden="true" />
+                          <span className="line-clamp-2">{benefit}</span>
+                        </li>
+                      ))}
+                      {ticket.ticketBenefits.length > 3 && (
+                        <li className="pl-4 text-[9.5px] font-semibold text-[var(--color-text-muted)]">+{ticket.ticketBenefits.length - 3}</li>
+                      )}
+                    </ul>
+                  )}
                 </dl>
 
                 {ticket.archived && (
@@ -490,7 +506,7 @@ export const MyTicketsPanel: React.FC<{
                       type="button"
                       onClick={() => setOpenTicketId(isOpen ? null : ticket.id)}
                       aria-expanded={isOpen}
-                      className="inline-flex min-h-8 flex-1 items-center justify-center gap-1.5 rounded-lg bg-[var(--color-green-100)] px-2 text-[10.5px] font-black text-[var(--color-green-700)] transition hover:bg-[var(--color-green-200)] dark:bg-[var(--color-green-900)]/40 dark:text-[var(--color-green-100)]"
+                      className="inline-flex min-h-9 min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-[var(--color-green-100)] px-2 text-[10.5px] font-black text-[var(--color-green-700)] transition hover:bg-[var(--color-green-200)] dark:bg-[var(--color-green-900)]/40 dark:text-[var(--color-green-100)]"
                     >
                       <QrCode className="h-3 w-3" aria-hidden="true" /> {isOpen ? t('hideTicket') : t('openTicket')}
                     </button>
@@ -499,7 +515,7 @@ export const MyTicketsPanel: React.FC<{
                     type="button"
                     onClick={() => void downloadSinglePdf(ticket)}
                     disabled={downloadingId === ticket.id}
-                    className="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-[var(--color-border-subtle)] px-2 text-[10.5px] font-black text-[var(--color-text-strong)] transition enabled:hover:border-[var(--color-green-400)] disabled:opacity-50"
+                    className="inline-flex min-h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[var(--color-border-subtle)] px-2 text-[10.5px] font-black text-[var(--color-text-strong)] transition enabled:hover:border-[var(--color-green-400)] disabled:opacity-50"
                     title="Descarregar este bilhete em PDF"
                   >
                     <FileText className="h-3 w-3" aria-hidden="true" /> PDF

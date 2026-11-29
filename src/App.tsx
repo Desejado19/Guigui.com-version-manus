@@ -66,6 +66,7 @@ import { Navbar } from './components/Navbar';
 import { LocationFilter, Panel, PanelHeader } from './components/ui';
 import { PostEngagementProvider } from './components/PostEngagementProvider';
 import { useLocationCatalog } from './hooks/useLocationCatalog';
+import { useInstitutionalPublic } from './hooks/useInstitutionalPublic';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { LoginModal } from './components/LoginModal';
 import { StoriesBar } from './components/StoriesBar';
@@ -258,8 +259,15 @@ INITIAL_PURCHASE_ORDERS.push(...Array.from({ length: 13 }, (_, index): PurchaseO
   status: index % 3 === 0 ? 'pending' : 'redeemed',
 })));
 
+const DEFAULT_HOME_HERO_IMAGE = '/images/guigui-hero-bissau.jpg';
+
 export default function App() {
   const [currentLang, setCurrentLang] = usePersistentState<Language>('guigui_current_lang', detectLanguage());
+  const { data: institutionalPublic } = useInstitutionalPublic();
+  const publishedHeroAsset = institutionalPublic?.assets.find(
+    (asset) => (asset.assetKind ?? asset.asset_kind) === 'hero' && String(asset.url || '').trim(),
+  );
+  const homeHeroImage = publishedHeroAsset?.url?.trim() || DEFAULT_HOME_HERO_IMAGE;
   // A área pública pode ser consultada sem autenticação; o login é pedido apenas para ações privadas.
   const [currentUser, setCurrentUser] = usePersistentState<UserProfile | null>('guigui_current_user', null);
   // Isola a cache IndexedDB por conta: cidadão, empresa e admin nunca partilham
@@ -1380,6 +1388,36 @@ export default function App() {
     status: marketplaceStatus,
     error: marketplaceError,
   } = useMarketplaceData();
+  // Uma remarcação aprovada (ou uma alteração de local) tem de chegar também
+  // aos lembretes guardados pelo cidadão, que são um snapshot local do evento.
+  React.useEffect(() => {
+    if (reminders.length === 0 || events.length === 0) return;
+    let changed = false;
+    const synced = reminders.map((reminder) => {
+      const event = events.find((candidate) => candidate.id === reminder.eventId);
+      if (!event) return reminder;
+      if (event.date === reminder.eventDate
+        && event.time === reminder.eventTime
+        && event.title === reminder.eventTitle
+        && event.location === reminder.eventLocation
+        && event.neighborhood === reminder.eventNeighborhood) {
+        return reminder;
+      }
+      changed = true;
+      return {
+        ...reminder,
+        eventTitle: event.title,
+        eventDate: event.date,
+        eventTime: event.time,
+        eventLocation: event.location,
+        eventNeighborhood: event.neighborhood,
+        eventCover: event.coverImage,
+        organizerName: event.organizerName,
+      };
+    });
+    if (changed) setReminders(synced);
+  }, [events, reminders, setReminders]);
+
   React.useEffect(() => {
     let cancelled = false;
     const syncPublishedMarketing = async () => {
@@ -1421,6 +1459,35 @@ export default function App() {
   const { locations: bissauLocations } = useLocationCatalog();
   const [userPosts, setUserPosts] = usePersistentState<BusinessPost[]>('guigui_user_posts', []);
   const [promotions, setPromotions] = usePersistentState<Promotion[]>('guigui_promotions', []);
+  // As ofertas publicadas pelas empresas vivem em businesses[].promotions. Esta
+  // lista junta-as às promoções criadas pela própria plataforma para que a
+  // página de Ofertas nunca apareça vazia quando existem campanhas ativas.
+  const marketplacePromotions = React.useMemo(() => {
+    const now = new Date();
+    // Empresas suspensas ou com assinatura expirada não podem divulgar ofertas
+    // na página pública: o acesso é avaliado pela mesma regra do painel.
+    const blockedBusinessIds = new Set(
+      businesses
+        .filter((business) => getSubscriptionAccessState(business, now) !== 'active')
+        .map((business) => business.id)
+    );
+    const byId = new Map<string, Promotion>();
+    businesses.forEach((business) => {
+      if (blockedBusinessIds.has(business.id)) return;
+      (business.promotions || []).forEach((promotion) => {
+        byId.set(promotion.id, {
+          ...promotion,
+          businessName: promotion.businessName || business.name,
+          neighborhood: promotion.neighborhood || business.neighborhood,
+        });
+      });
+    });
+    promotions.forEach((promotion) => {
+      if (promotion.businessId && blockedBusinessIds.has(promotion.businessId)) return;
+      byId.set(promotion.id, promotion);
+    });
+    return Array.from(byId.values());
+  }, [businesses, promotions]);
   const [stories, setStories] = usePersistentState<Story[]>('guigui_stories', INITIAL_STORIES as Story[]);
   const [subscriptionPlans] = usePersistentState<SubscriptionPlan[]>('guigui_subscription_plans', DEFAULT_SUBSCRIPTION_PLANS);
 
@@ -1781,7 +1848,7 @@ export default function App() {
   );
 
   const normalizedSearch = foldForSearch(searchQuery);
-  const filteredSearchPromotions = promotions.filter((promotion) => {
+  const filteredSearchPromotions = marketplacePromotions.filter((promotion) => {
     if (!promotion.isActive) return false;
     if (!normalizedSearch) return true;
     return [promotion.title, promotion.description, promotion.businessName, promotion.discountBadge, promotion.neighborhood].some((value) => matchesSearch(value, normalizedSearch));
@@ -2290,6 +2357,8 @@ export default function App() {
       socialLinks: {
         facebook: updatedBusiness.socialLinks?.facebook?.trim() || '',
         instagram: updatedBusiness.socialLinks?.instagram?.trim() || '',
+        tiktok: updatedBusiness.socialLinks?.tiktok?.trim() || '',
+        youtube: updatedBusiness.socialLinks?.youtube?.trim() || '',
       },
       serviceLanguages: updatedBusiness.serviceLanguages || [],
       notApplicableFields: updatedBusiness.notApplicableFields || [],
@@ -2580,7 +2649,10 @@ export default function App() {
                   </div>
                 )}
               {/* Concept-led portal hero */}
-              <section className="guigui-hero guigui-home-hero">
+              <section
+                className="guigui-hero guigui-home-hero has-banner"
+                style={{ '--guigui-hero-banner': `url("${homeHeroImage}")` } as React.CSSProperties}
+              >
                 <div className="guigui-hero-inner">
                   <div className="guigui-eyebrow">Diretório & agenda cultural de Bissau</div>
                   <h1 className="guigui-hero-title">{getTranslation(currentLang, 'heroTitle')}</h1>
@@ -3059,7 +3131,7 @@ export default function App() {
           {/* TAB 3: Promoções & Ofertas */}
           {currentTab === 'promotions' && (
             <PromotionsView
-              promotions={promotions}
+              promotions={marketplacePromotions}
               currentLang={currentLang}
               currentUser={currentUser}
               onRequireLogin={handleRequireLogin}
@@ -3073,6 +3145,7 @@ export default function App() {
           {currentTab === 'events' && (
             <EventsView
               events={events}
+              loading={marketplaceStatus === 'loading'}
               businesses={businesses}
               currentLang={currentLang}
               currentUser={currentUser}
@@ -3359,6 +3432,24 @@ export default function App() {
                 focusSupportId={focusedSupportId}
                 initialTab={adminDashboardStartTab}
                 currentUser={currentUser}
+                onProfileChange={async (profile) => {
+                  const response = await fetch('/api/account/profile', {
+                    method: 'PATCH',
+                    credentials: 'include',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                      name: profile.name,
+                      phone: profile.phone,
+                      neighborhood: profile.neighborhood,
+                      avatarUrl: profile.avatarUrl,
+                    }),
+                  });
+                  const payload = await response.json().catch(() => ({}));
+                  if (!response.ok || !payload.user) {
+                    throw new Error(payload.error || 'Não foi possível guardar o perfil.');
+                  }
+                  setCurrentUser((previous) => previous ? { ...previous, ...payload.user } : payload.user);
+                }}
                 sidebarCollapsed={adminSidebarCollapsed}
                 onSidebarCollapsedChange={setAdminSidebarCollapsed}
               />
@@ -3518,21 +3609,18 @@ export default function App() {
         </div>
       )}
 
-      {/* Global Footer */}
-      <Footer
-        currentLang={currentLang}
-        currentRole={currentRole}
-        onTabChange={handleTabChange}
-        sidebarOffset={
-          currentTab === 'client'
-            ? currentRole === 'user'
-              ? (clientSidebarCollapsed ? 72 : 248)
-              : (businessSidebarCollapsed ? 72 : 248)
-            : currentTab === 'admin'
-              ? (adminSidebarCollapsed ? 72 : 260)
-              : 0
-        }
-      />
+      {/* Rodapé apenas no Feed: as áreas de perfil e de gestão não o repetem. */}
+      {currentTab === 'feed' && (
+        <Footer
+          currentLang={currentLang}
+          currentRole={currentRole}
+          onTabChange={handleTabChange}
+          onZoneSelect={(zone) => {
+            setSelectedNeighborhood(zone);
+            handleTabChange('directory');
+          }}
+        />
+      )}
       </div>
 
       </PostEngagementProvider>

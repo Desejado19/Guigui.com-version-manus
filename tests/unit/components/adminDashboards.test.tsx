@@ -169,11 +169,14 @@ describe('BusinessDashboard', () => {
     expect(document.querySelector('.guigui-profile-dashboard')).toBeTruthy();
   });
 
-  it('navigates to the promotions tab from the sidebar', async () => {
+  it('navigates between sidebar tabs and keeps the dashboard shell', async () => {
     const user = userEvent.setup();
     await renderBusiness();
-    const marketingNav = screen.getAllByText('Marketing')[0];
-    await user.click(marketingNav);
+    // O módulo Marketing foi retirado do painel da empresa; a navegação a
+    // testar é a que existe no sidebar atual.
+    expect(screen.queryByText('Marketing')).toBeNull();
+    const profileNav = screen.getAllByText('Perfil')[0];
+    await user.click(profileNav);
     await waitFor(() => {
       expect(document.querySelector('.guigui-profile-dashboard')).toBeTruthy();
     });

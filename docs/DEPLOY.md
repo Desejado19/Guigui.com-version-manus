@@ -7,6 +7,66 @@ A Vercel funciona em modo serverless e é uma alternativa possível, mas menos i
 
 ---
 
+## «Publiquei e o site continua na versão antiga» — diagnóstico
+
+O código só chega ao servidor através do Git. Um deploy reflete uma alteração
+**apenas** se as três condições seguintes forem verdadeiras, por esta ordem:
+
+1. a alteração está **commitada**;
+2. o commit está **na branch que a plataforma constrói** (o `render.yaml` define
+   `branch: main`);
+3. o commit foi **enviado** (`git push`) para o repositório ligado ao serviço.
+
+Se qualquer uma falhar, a plataforma reconstrói o último commit que conhece —
+com sucesso — e o resultado continua a ser o código antigo. Um deploy verde não
+prova que o código novo foi publicado.
+
+**Forma objetiva de confirmar o que está publicado** (não depende do painel da
+plataforma):
+
+```bash
+# o build grava o commit em dist/build-info.json e /api/version expõe-o
+curl -s https://SEU-DOMINIO/api/version
+# {"service":"guigui.com","commit":"<sha>","builtAt":"..."}
+
+# compara com o commit local e valida cache do HTML/assets
+BASE_URL=https://SEU-DOMINIO EXPECTED_COMMIT=$(git rev-parse HEAD) npm run verify:deploy
+```
+
+O comando sai com código 1 se o commit publicado for diferente do esperado, se
+`/api/version` não existir (build antigo) ou se o HTML estiver a ser cacheado.
+
+### Procedimento de publicação
+
+```bash
+git status --short                 # nada de trabalho por publicar?
+npm run db:check                   # schema de produção atualizado? (ver passo 4)
+npm run check && npm run build     # validação local
+npm run verify:deploy              # build local (BASE_URL=http://127.0.0.1:3000)
+git add -A && git commit -m "..."
+# a produção constrói `main`: integre a branch de trabalho em main
+git checkout main && git merge --no-ff <branch> && git push origin main
+```
+
+Depois do deploy, repetir `npm run verify:deploy` com `BASE_URL` e
+`EXPECTED_COMMIT` do commit publicado. Se o commit devolvido não for o esperado,
+o deploy falhou (ver «Logs» no painel) ou está a servir uma instância antiga.
+
+### Causas de deploy «verde» mas desatualizado neste projeto
+
+- **Branch errada**: o blueprint constrói `main`; trabalho feito numa branch de
+  feature não é publicado até ser integrado em `main`.
+- **Alterações não commitadas**: `git status` com ficheiros modificados significa
+  que o build remoto não os vê, mesmo que localmente estejam a funcionar.
+- **Arranque falhado**: `npm start` corre `prestart` → `db:migrate`; sem
+  `DATABASE_URL` acessível, ou com migrações pendentes (`SchemaOutOfDateError`),
+  o processo termina e a plataforma mantém a versão anterior no ar.
+- **Cache do shell**: o HTML e o `sw.js` têm de ser servidos com `no-cache`
+  (o servidor já o faz); um CDN à frente do serviço tem de respeitar esses
+  cabeçalhos e não cachear `/` nem `/index.html`.
+
+---
+
 ## Opção A — Render (recomendado)
 
 O repositório já contém o blueprint `render.yaml`, que define o serviço web
@@ -102,6 +162,35 @@ e rotas sem estado.
 
 ---
 
+## Imagens de seed (`public/uploads`)
+
+`public/uploads` está no `.gitignore`: as fotos das empresas — nomeadamente o
+lote africano, com cerca de 130 MB — não vão no repositório nem no build do
+Render, cujo disco é efémero. A solução é guardá-las em object storage e
+servi-las de lá.
+
+1. Crie um bucket com leitura pública — Cloudflare R2 (recomendado: sem custo
+   de egress), Backblaze B2, S3 ou MinIO — e um par de chaves S3.
+2. Exponha o bucket por HTTP (R2: custom domain ou `r2.dev`; B2/S3: endpoint
+   público), mantendo o prefixo `uploads/`.
+3. No `.env` local (nunca commitado) defina `S3_ENDPOINT`, `S3_REGION`,
+   `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` e `S3_PREFIX=uploads`.
+4. Corra `npm run uploads:sync` — idempotente, compara o tamanho remoto e só
+   envia o que mudou. `-- --dry-run` apenas lista; `-- --only=` envia todo o
+   `public/uploads`. Reexecute quando o seed ou as fotos mudarem.
+5. No Render defina `UPLOADS_CDN_BASE_URL` com a URL pública que termina em
+   `/uploads`, por exemplo `https://cdn.guigui.gw/uploads`.
+
+O servidor serve primeiro os ficheiros locais e só redirecciona (302) para o
+CDN quando o ficheiro não existe no disco, pelo que o desenvolvimento e os
+uploads recentes continuam a funcionar sem bucket. As credenciais S3 não são
+necessárias no runtime: só `UPLOADS_CDN_BASE_URL` é lida pelo servidor.
+
+Sem estes passos, as imagens do lote africano aparecem quebradas em produção
+(404); os dados na base continuam corretos, falta apenas o binário.
+
+---
+
 ## Checklist de produção
 
 - [ ] `NODE_ENV=production`
@@ -113,3 +202,5 @@ e rotas sem estado.
 - [ ] `APP_URL` e `CORS_ALLOWED_ORIGINS` apontando para o domínio final
 - [ ] Health check: `https://SEU-DOMINIO/api/health` deve responder com JSON
 - [ ] Correr `npm run db:migrate` contra a base de dados de produção
+- [ ] `public/uploads` sincronizado (`npm run uploads:sync`) e
+      `UPLOADS_CDN_BASE_URL` definido (sem isto as imagens dão 404)
