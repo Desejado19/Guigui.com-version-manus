@@ -13,7 +13,7 @@
  *   4. node scripts/check-no-dev-exposure.mjs
  */
 import { spawnSync } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { stageEsbuildBinary } from './lib/esbuild-binary.mjs';
@@ -21,15 +21,57 @@ import { stageEsbuildBinary } from './lib/esbuild-binary.mjs';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const log = (message) => console.log(`[build] ${message}`);
 
-const { env, cleanup } = stageEsbuildBinary(root, { log });
+const { binaryPath, env, cleanup } = stageEsbuildBinary(root, { log });
 
-const esbuild = path.join(root, 'node_modules', 'esbuild', 'bin', 'esbuild');
+// CLI do esbuild, por ordem de preferência:
+//   1. cópia em caminho curto preparada pelo `stageEsbuildBinary` (Windows);
+//   2. pacote nativo `@esbuild/<plataforma>-<arch>`;
+//   3. `node_modules/esbuild/bin/esbuild` (instalações pnpm, onde o pacote
+//      nativo opcional pode não estar instalado ao lado do projeto).
+// O fallback 3 pode ser um shim JavaScript (Windows) ou o binário nativo
+// (Linux/macOS, onde o install do esbuild substitui o shim pelo binário):
+// o shebang diz qual dos dois, senão `node <binário ELF>` rebenta com
+// "SyntaxError: Invalid or unexpected token".
+const resolveEsbuildCli = () => {
+  if (binaryPath) return { command: binaryPath, viaNode: false };
+
+  const platformBinary = path.join(
+    root,
+    'node_modules',
+    `@esbuild/${process.platform}-${process.arch}`,
+    'bin',
+    process.platform === 'win32' ? 'esbuild.exe' : 'esbuild',
+  );
+  if (existsSync(platformBinary)) return { command: platformBinary, viaNode: false };
+
+  const fallback = path.join(root, 'node_modules', 'esbuild', 'bin', 'esbuild');
+  if (!existsSync(fallback)) return null;
+  const header = readFileSync(fallback).subarray(0, 2).toString('utf8');
+  return { command: fallback, viaNode: header === '#!' };
+};
+
+const esbuild = resolveEsbuildCli();
+if (!esbuild) {
+  cleanup();
+  console.error('[build] binário do esbuild não encontrado em node_modules.');
+  process.exit(1);
+}
+if (!esbuild.viaNode && process.platform !== 'win32') {
+  // O binário vem de um pacote npm: garante o bit de execução antes do spawn.
+  try {
+    chmodSync(esbuild.command, 0o755);
+  } catch {
+    // Sem permissão para alterar o modo: o spawn abaixo reporta se falhar.
+  }
+}
+
+// Cada passo corre com `node` (scripts JS) ou directamente (binários).
 const steps = [
-  ['vite build', path.join(root, 'node_modules', 'vite', 'bin', 'vite.js'), ['build']],
-  ['dist/server.mjs', esbuild, ['server.ts', '--bundle', '--platform=node', '--format=esm', '--packages=external', '--outfile=dist/server.mjs']],
+  ['vite build', path.join(root, 'node_modules', 'vite', 'bin', 'vite.js'), ['build'], true],
+  ['dist/server.mjs', esbuild.command, ['server.ts', '--bundle', '--platform=node', '--format=esm', '--packages=external', '--outfile=dist/server.mjs'], esbuild.viaNode],
   [
     'dist/platform-preflight.mjs',
-    esbuild,
+    esbuild.command,
     [
       'server/modules/platform-foundation/hosting/runPlatformEntrypoint.ts',
       '--bundle',
@@ -38,13 +80,15 @@ const steps = [
       '--packages=external',
       '--outfile=dist/platform-preflight.mjs',
     ],
+    esbuild.viaNode,
   ],
-  ['check-no-dev-exposure', path.join(root, 'scripts', 'check-no-dev-exposure.mjs'), []],
+  ['check-no-dev-exposure', path.join(root, 'scripts', 'check-no-dev-exposure.mjs'), [], true],
 ];
 
-for (const [label, script, args] of steps) {
+for (const [label, command, args, viaNode] of steps) {
   log(label);
-  const result = spawnSync(process.execPath, [script, ...args], { cwd: root, env, stdio: 'inherit' });
+  const [executable, argv] = viaNode ? [process.execPath, [command, ...args]] : [command, args];
+  const result = spawnSync(executable, argv, { cwd: root, env, stdio: 'inherit' });
   if (result.error || result.status !== 0) {
     cleanup();
     console.error(`[build] falhou em ${label}: ${result.error?.message ?? `código ${result.status}`}`);
