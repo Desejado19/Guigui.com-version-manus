@@ -199,18 +199,72 @@ async function main(): Promise<void> {
       }
     }
 
-    console.log('\n=== Papel de ligação ===');
-    const loginRole = await client.query<{ role: string; rolsuper: boolean; rolbypassrls: boolean }>(
-      `SELECT current_user AS role, r.rolsuper, r.rolbypassrls FROM pg_roles r WHERE r.rolname = current_user`,
+    console.log('\n=== Papel de ligação (DATABASE_URL) ===');
+    const loginRole = await client.query<{
+      session_user: string;
+      current_user: string;
+      rolsuper: boolean;
+      rolbypassrls: boolean;
+      rolcanlogin: boolean;
+      is_app_member: boolean;
+    }>(
+      // O RLS aplica-se ao papel EFECTIVO (`current_user`), que pode diferir do
+      // login quando a URL usa `options=-c role=...`.
+      `SELECT session_user, current_user, r.rolsuper, r.rolbypassrls, r.rolcanlogin,
+              EXISTS (
+                SELECT 1 FROM pg_auth_members m JOIN pg_roles g ON g.oid = m.roleid
+                 WHERE m.member = (SELECT oid FROM pg_roles WHERE rolname = current_user)
+                   AND g.rolname = 'guigui_app'
+              ) AS is_app_member
+         FROM pg_roles r WHERE r.rolname = current_user`,
     );
     const login = loginRole.rows[0];
-    if (login?.rolsuper || login?.rolbypassrls) {
-      pass(`\`${login.role}\` ignora RLS (superuser=${login.rolsuper}, bypassrls=${login.rolbypassrls}).`);
+    if (!login) {
+      fail('não foi possível ler o papel da ligação em pg_roles.');
     } else {
-      fail(
-        `\`${login?.role}\` não ignora RLS e nenhum caminho HTTP aplica identidade: login/escritas ficariam sem acesso. ` +
-          'Use um papel com BYPASSRLS ou conclua a identidade por pedido.',
+      console.log(
+        `  info  sessão=\`${login.session_user}\`, papel efectivo=\`${login.current_user}\`, ` +
+          `login=${login.rolcanlogin}, membro de guigui_app=${login.is_app_member}`,
       );
+      const rlsEnabledEnv = process.env.RLS_ENABLED === '1';
+      console.log(`  info  RLS_ENABLED=${rlsEnabledEnv ? '1' : 'ausente/0'}`);
+
+      // Efeito prático: com RLS a filtrar e sem identidade, as tabelas privadas
+      // devolvem zero linhas (ou nem são legíveis). Mede-se numa sessão normal,
+      // exactamente como o runtime liga.
+      const probes: string[] = [];
+      for (const table of ['users', 'orders', 'events']) {
+        try {
+          const seen = await client.query<{ n: number }>(`SELECT count(*)::int AS n FROM ${table}`);
+          probes.push(`${table}=${seen.rows[0]?.n ?? 0}`);
+        } catch (error) {
+          const code = (error as { code?: string }).code ?? 'erro';
+          probes.push(`${table}=recusado (${code})`);
+        }
+      }
+      console.log(`  info  visibilidade nesta ligação — ${probes.join(', ')}`);
+
+      if (login.rolsuper || login.rolbypassrls) {
+        pass(
+          `papel efectivo \`${login.current_user}\` ignora RLS (superuser=${login.rolsuper}, bypassrls=${login.rolbypassrls}); ` +
+            'as políticas não filtram estes pedidos.',
+        );
+        if (rlsEnabledEnv) {
+          warn('RLS_ENABLED=1 mas todos os withDbIdentity usam system:true — o RLS continua dormente.');
+        }
+      } else {
+        fail(
+          `papel efectivo \`${login.current_user}\` (login=\`${login.session_user}\`) está SUJEITO ao RLS (superuser=false, bypassrls=false) e nenhum caminho HTTP aplica identidade. ` +
+            'Com este papel, login e leituras privadas devolvem zero linhas e as escritas são recusadas. ' +
+            'Para hospedar: usar um papel com BYPASSRLS (ALTER ROLE … BYPASSRLS) ou concluir a identidade por pedido.',
+        );
+        if (!login.rolcanlogin) {
+          fail(`\`${login.current_user}\` não tem LOGIN: a DATABASE_URL não consegue autenticar-se com ele.`);
+        }
+        if (login.is_app_member) {
+          warn('o papel é membro de guigui_app: SET LOCAL ROLE funcionaria, mas só dentro de withDbIdentity.');
+        }
+      }
     }
 
     console.log('\n=== Registo de migrações ===');

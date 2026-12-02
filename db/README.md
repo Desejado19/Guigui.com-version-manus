@@ -68,6 +68,9 @@ O papel `guigui_app` (sem login, sem superuser, sem `BYPASSRLS`) é criado na
 - `043` — a leitura pública de `story_highlight_items` deixa de ser `USING
   (true)`: exige a story do item pública (active, aprovada, `public`, não
   expirada) e a capa do destaque público, quando existe.
+- `044` — a leitura pública de `story_highlights` deixa de ser `USING (true)`:
+  a story de capa, quando existe, tem de ser pública (active, aprovada,
+  `public`, não expirada).
 
 Estado actual do runtime: liga-se como `postgres` (superuser, `BYPASSRLS`) e só
 usa `withDbIdentity(..., { system: true })`, que não faz `SET ROLE`. As políticas

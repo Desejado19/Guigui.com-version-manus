@@ -379,7 +379,8 @@ async function main(): Promise<void> {
       await client.query(
         `INSERT INTO story_highlights (id, owner_user_id, title, cover_story_id) VALUES
            ('rls-probe-hl-pub', $1, 'probe pub', 'rls-probe-story-pub'),
-           ('rls-probe-hl-limited', $1, 'probe limited', 'rls-probe-story-limited')`,
+           ('rls-probe-hl-limited', $1, 'probe limited', 'rls-probe-story-limited'),
+           ('rls-probe-hl-nocover', $1, 'probe no cover', NULL)`,
         [citizen.id],
       );
       await client.query(
@@ -405,6 +406,20 @@ async function main(): Promise<void> {
         fail(`itens de destaques expostos indevidamente: ${visibleIds.join(', ') || '(nenhum)'}`);
       }
 
+      const highlightsVisible = await client.query<{ id: string }>(
+        `SELECT id FROM story_highlights WHERE id LIKE 'rls-probe-hl-%' ORDER BY 1`,
+      );
+      const highlightIds = highlightsVisible.rows.map((row) => row.id);
+      if (
+        highlightIds.length === 2 &&
+        highlightIds.includes('rls-probe-hl-pub') &&
+        highlightIds.includes('rls-probe-hl-nocover')
+      ) {
+        pass('destaques: anónimo vê o de capa pública e o sem capa; o de capa limited fica oculto.');
+      } else {
+        fail(`destaques expostos indevidamente: ${highlightIds.join(', ') || '(nenhum)'}`);
+      }
+
       await client.query(
         `SELECT set_config('app.user_id',$1,true), set_config('app.role','admin',true), set_config('app.business_id','',true)`,
         [admin.id],
@@ -412,10 +427,15 @@ async function main(): Promise<void> {
       const adminVisible = await client.query<{ n: number }>(
         `SELECT count(*)::int AS n FROM story_highlight_items WHERE story_id LIKE 'rls-probe-story-%'`,
       );
-      if ((adminVisible.rows[0]?.n ?? 0) === 5) {
-        pass('admin continua a ver os 5 itens de prova (a restrição não tira acesso a quem administra).');
+      const adminHighlights = await client.query<{ n: number }>(
+        `SELECT count(*)::int AS n FROM story_highlights WHERE id LIKE 'rls-probe-hl-%'`,
+      );
+      if ((adminVisible.rows[0]?.n ?? 0) === 5 && (adminHighlights.rows[0]?.n ?? 0) === 3) {
+        pass('admin continua a ver os 5 itens e 3 destaques de prova (a restrição não tira acesso a quem administra).');
       } else {
-        fail(`admin vê ${adminVisible.rows[0]?.n} de 5 itens de prova.`);
+        fail(
+          `admin vê ${adminVisible.rows[0]?.n} de 5 itens e ${adminHighlights.rows[0]?.n} de 3 destaques de prova.`,
+        );
       }
     } finally {
       await client.query('ROLLBACK');
