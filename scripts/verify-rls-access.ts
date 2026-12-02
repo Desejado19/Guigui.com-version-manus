@@ -392,6 +392,41 @@ async function main(): Promise<void> {
            ('rls-probe-hl-limited', 'rls-probe-story-pub', 0)`,
       );
 
+      // Engagement: a mesma linha numa story pública e numa `limited`.
+      await client.query(
+        `INSERT INTO story_views (story_id, user_id) VALUES
+           ('rls-probe-story-pub', $1), ('rls-probe-story-limited', $2)`,
+        [citizen.id, admin.id],
+      );
+      await client.query(
+        `INSERT INTO story_likes (story_id, user_id) VALUES
+           ('rls-probe-story-pub', $1), ('rls-probe-story-limited', $2)`,
+        [citizen.id, admin.id],
+      );
+      await client.query(
+        `INSERT INTO story_reactions (story_id, user_id, emoji) VALUES
+           ('rls-probe-story-pub', $1, '❤'), ('rls-probe-story-limited', $2, '🔥')`,
+        [citizen.id, admin.id],
+      );
+      await client.query(
+        `INSERT INTO story_elements (id, story_id, element_type) VALUES
+           ('rls-probe-el-pub', 'rls-probe-story-pub', 'poll'),
+           ('rls-probe-el-limited', 'rls-probe-story-limited', 'poll')`,
+      );
+      await client.query(
+        `INSERT INTO story_poll_votes (story_id, user_id, element_id, option_index) VALUES
+           ('rls-probe-story-pub', $1, 'rls-probe-el-pub', 0),
+           ('rls-probe-story-limited', $2, 'rls-probe-el-limited', 0)`,
+        [citizen.id, admin.id],
+      );
+      await client.query(
+        `INSERT INTO story_replies (id, story_id, user_id, text) VALUES
+           ('rls-probe-reply-pub', 'rls-probe-story-pub', $1, 'probe pub'),
+           ('rls-probe-reply-limited', 'rls-probe-story-limited', $2, 'probe limited')`,
+        [citizen.id, admin.id],
+      );
+      const engagementTables = ['story_views', 'story_likes', 'story_reactions', 'story_poll_votes', 'story_replies'];
+
       await client.query('SET LOCAL ROLE guigui_app');
       await client.query(
         `SELECT set_config('app.user_id','',true), set_config('app.role','anon',true), set_config('app.business_id','',true)`,
@@ -420,6 +455,24 @@ async function main(): Promise<void> {
         fail(`destaques expostos indevidamente: ${highlightIds.join(', ') || '(nenhum)'}`);
       }
 
+      const anonEngagement: Record<string, number> = {};
+      for (const table of engagementTables) {
+        const result = await client.query<{ n: number }>(
+          `SELECT count(*)::int AS n FROM ${table} WHERE story_id LIKE 'rls-probe-story-%'`,
+        );
+        anonEngagement[table] = result.rows[0]?.n ?? 0;
+      }
+      const leakedEngagement = engagementTables.filter((table) => anonEngagement[table] !== 1);
+      if (leakedEngagement.length === 0) {
+        pass('engagement (views, likes, reactions, votos e respostas): anónimo vê só as linhas da story pública.');
+      } else {
+        fail(
+          `engagement exposto indevidamente: ${leakedEngagement
+            .map((table) => `${table}=${anonEngagement[table]}`)
+            .join(', ')}`,
+        );
+      }
+
       await client.query(
         `SELECT set_config('app.user_id',$1,true), set_config('app.role','admin',true), set_config('app.business_id','',true)`,
         [admin.id],
@@ -435,6 +488,24 @@ async function main(): Promise<void> {
       } else {
         fail(
           `admin vê ${adminVisible.rows[0]?.n} de 5 itens e ${adminHighlights.rows[0]?.n} de 3 destaques de prova.`,
+        );
+      }
+
+      const adminEngagement: Record<string, number> = {};
+      for (const table of engagementTables) {
+        const result = await client.query<{ n: number }>(
+          `SELECT count(*)::int AS n FROM ${table} WHERE story_id LIKE 'rls-probe-story-%'`,
+        );
+        adminEngagement[table] = result.rows[0]?.n ?? 0;
+      }
+      const missingAdmin = engagementTables.filter((table) => adminEngagement[table] !== 2);
+      if (missingAdmin.length === 0) {
+        pass('admin vê as 2 linhas de engagement em cada tabela (a restrição não tira acesso a quem administra).');
+      } else {
+        fail(
+          `admin perde engagement: ${missingAdmin
+            .map((table) => `${table}=${adminEngagement[table]}`)
+            .join(', ')}`,
         );
       }
     } finally {
