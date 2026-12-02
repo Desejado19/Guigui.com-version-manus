@@ -1,8 +1,8 @@
 import { expect, test, type Page } from './fixtures';
+import { demoPasswordForEmail } from '../shared/demoCredentials.mjs';
 import type { Business } from '../src/types';
 import { DEFAULT_MONETIZATION_CATALOG } from '../src/data/monetizationCatalog';
 
-const DEMO_PASSWORD = 'Guigui@2026!';
 
 function createBusiness(overrides: Partial<Business> & Pick<Business, 'id' | 'name'>): Business {
   return {
@@ -61,7 +61,7 @@ async function mockBusinessData(page: Page, businesses: Business[]) {
 
 async function signInDemo(page: Page, email: string): Promise<Record<string, unknown>> {
   const response = await page.request.post('/api/auth/login', {
-    data: { email, password: DEMO_PASSWORD },
+    data: { email, password: demoPasswordForEmail(email) },
   });
   const payload = await response.json().catch(() => ({})) as { user?: Record<string, unknown>; error?: string };
   expect(response.ok(), `login de demonstração falhou: ${payload.error || response.status()}`).toBeTruthy();

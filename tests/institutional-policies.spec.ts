@@ -1,4 +1,5 @@
 import { expect, test } from './fixtures';
+import { DEMO_CREDENTIALS } from '../shared/demoCredentials.mjs';
 
 /**
  * Páginas públicas de políticas.
@@ -8,7 +9,7 @@ import { expect, test } from './fixtures';
  * e nunca o rascunho. No fim remove os documentos de teste e republica.
  */
 
-const ADMIN = { email: 'admin.teste@guigui.com', password: 'Guigui@2026!' };
+const ADMIN = DEMO_CREDENTIALS.admin;
 const SLUG = 'politica-teste-playwright';
 const DRAFT_SLUG = 'rascunho-teste-playwright';
 const TITLE = 'Política de Teste Playwright';

@@ -282,14 +282,15 @@ export const ManagementPagination: React.FC<{
   totalItems: number;
   onPageChange: (page: number) => void;
   onPageSizeChange: (size: number) => void;
-}> = ({ page, pageSize, totalItems, onPageChange, onPageSizeChange }) => (
+  pageSizeOptions?: readonly number[];
+}> = ({ page, pageSize, totalItems, onPageChange, onPageSizeChange, pageSizeOptions = MANAGEMENT_PAGE_SIZES }) => (
   <AdminPagination
     currentPage={page}
     pageSize={pageSize}
     totalItems={totalItems}
     onPageChange={onPageChange}
     onPageSizeChange={onPageSizeChange}
-    pageSizeOptions={MANAGEMENT_PAGE_SIZES}
+    pageSizeOptions={pageSizeOptions}
   />
 );
 

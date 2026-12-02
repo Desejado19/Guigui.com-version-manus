@@ -225,7 +225,7 @@ export const ENTITY_SPECS = {
     fields: {
       asset_kind: {
         type: 'enum',
-        values: ['logo', 'logo_dark', 'logo_light', 'favicon', 'icon', 'cover', 'institutional', 'about', 'other'],
+        values: ['logo', 'logo_dark', 'logo_light', 'favicon', 'icon', 'cover', 'hero', 'institutional', 'about', 'other'],
       },
       label: { type: 'text', max: 120 },
       url: { type: 'url' },

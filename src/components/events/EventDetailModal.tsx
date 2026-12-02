@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Bell, BellRing, Calendar, ChevronDown, Download, MapPin, Minus, MessageCircle, Plus, ShieldCheck, X } from 'lucide-react';
-import type { EventItem, Language, UserProfile } from '../../types';
+import { Bell, BellRing, Calendar, ChevronDown, Download, ExternalLink, Mail, MapPin, Minus, MessageCircle, Phone, Plus, ShieldCheck, X } from 'lucide-react';
+import type { EventItem, EventTicketType, Language, UserProfile } from '../../types';
 import { translatePublishedText } from '../../utils/contentTranslation';
 import {
   DEFAULT_MONETIZATION_CATALOG,
@@ -108,16 +108,36 @@ export const EventDetailModal: React.FC<EventDetailModalProps> = ({
     setValidationError(null);
   }, [event?.id, currentUser?.id, currentUser?.name, currentUser?.phone]);
 
-  const types = event?.ticketTypes || [];
+  const [detailTypeId, setDetailTypeId] = useState<string | null>(null);
+
+  // O catálogo público respeita o estado definido pela empresa: tipos ocultos,
+  // pausados/encerrados ou fora da janela de vendas não aparecem para compra.
+  const typeIsOnSale = (type: EventTicketType): boolean => {
+    if (type.hidden === true) return false;
+    const status = type.status || 'active';
+    if (status !== 'active') return false;
+    const now = Date.now();
+    if (type.salesStartAt) {
+      const start = Date.parse(type.salesStartAt);
+      if (Number.isFinite(start) && start > now) return false;
+    }
+    if (type.salesEndAt) {
+      const end = Date.parse(type.salesEndAt);
+      if (Number.isFinite(end) && end <= now) return false;
+    }
+    return true;
+  };
+  const types = (event?.ticketTypes || []).filter((type) => !type.hidden);
   const selectedType = useMemo(
-    () => types.find((type) => type.id === selectedTypeId) || types[0] || null,
+    () => types.find((type) => type.id === selectedTypeId) || types.find(typeIsOnSale) || types[0] || null,
     [types, selectedTypeId],
   );
 
   const available = selectedType
     ? Math.max(0, selectedType.availableQuantity - selectedType.soldQuantity)
     : 0;
-  const maxQuantity = Math.max(1, Math.min(10, available || 1));
+  const purchaseLimit = selectedType?.maxPerBuyer && selectedType.maxPerBuyer > 0 ? selectedType.maxPerBuyer : 10;
+  const maxQuantity = Math.max(1, Math.min(purchaseLimit, 10, available || 1));
   const safeQuantity = Math.min(quantity, maxQuantity);
   const feeBreakdown = useMemo(
     () =>
@@ -133,6 +153,7 @@ export const EventDetailModal: React.FC<EventDetailModalProps> = ({
   if (!event) return null;
 
   const fromPrice = lowestTicketPrice(event);
+  const eventSellable = event.status !== 'cancelled' && event.status !== 'ended' && event.salesOpen !== false;
   const mapsQuery = encodeURIComponent(`${event.location}, ${event.neighborhood}, Bissau`);
 
   // Só a organização do evento (ou a administração) pode descarregar a lista de
@@ -162,7 +183,13 @@ export const EventDetailModal: React.FC<EventDetailModalProps> = ({
       onRequireLogin?.('Inicie sessão ou crie uma conta para comprar bilhetes.');
       return;
     }
+    if (!eventSellable) {
+      return setValidationError(event.status === 'cancelled'
+        ? 'Este evento foi cancelado. Não é possível comprar bilhetes.'
+        : 'A venda de bilhetes está temporariamente suspensa.');
+    }
     if (!selectedType) return setValidationError('Selecione uma categoria de bilhete.');
+    if (!typeIsOnSale(selectedType)) return setValidationError('Este tipo de bilhete não está disponível para venda.');
     if (available === 0) return setValidationError('Esta categoria de bilhete está esgotada.');
     if (!buyerName.trim()) return setValidationError('Indique o nome do comprador.');
     if (!PHONE_PATTERN.test(buyerPhone.trim())) {
@@ -260,7 +287,58 @@ export const EventDetailModal: React.FC<EventDetailModalProps> = ({
               <p className="text-sm leading-relaxed text-[var(--color-neutral-600)] dark:text-slate-300">
                 {translatePublishedText(event.description, currentLang, 'description')}
               </p>
+              {event.entryConditions && (
+                <p className="rounded-xl border border-[var(--color-neutral-200)] bg-white px-3 py-2 text-xs leading-relaxed text-[var(--color-neutral-600)] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
+                  <strong>Condições de entrada:</strong> {event.entryConditions}
+                </p>
+              )}
             </section>
+
+            {!!event.gallery?.length && (
+              <section className="space-y-2">
+                <h3 className="text-base font-black text-[var(--color-neutral-900)] dark:text-white">Galeria</h3>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                  {event.gallery.slice(0, 9).map((url) => (
+                    <a key={url} href={url} target="_blank" rel="noopener noreferrer" className="block aspect-video overflow-hidden rounded-xl border border-[var(--color-neutral-200)] dark:border-slate-700">
+                      <img src={url} alt={event.title} loading="lazy" className="h-full w-full object-cover" />
+                    </a>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {(event.contactPhone || event.contactEmail || event.socialLinks?.facebook || event.socialLinks?.instagram || event.socialLinks?.whatsapp) && (
+              <section className="space-y-2 rounded-2xl border border-[var(--color-neutral-200)] bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
+                <h3 className="text-base font-black text-[var(--color-neutral-900)] dark:text-white">Contactos e redes sociais</h3>
+                <div className="flex flex-wrap gap-2 text-xs font-bold">
+                  {event.contactPhone && (
+                    <a href={`tel:${event.contactPhone}`} className="inline-flex items-center gap-1.5 rounded-full border border-[var(--color-neutral-200)] px-3 py-1.5 text-[var(--color-green-800)] dark:border-slate-600 dark:text-emerald-300">
+                      <Phone className="h-3.5 w-3.5" /> {event.contactPhone}
+                    </a>
+                  )}
+                  {event.contactEmail && (
+                    <a href={`mailto:${event.contactEmail}`} className="inline-flex items-center gap-1.5 rounded-full border border-[var(--color-neutral-200)] px-3 py-1.5 text-[var(--color-green-800)] dark:border-slate-600 dark:text-emerald-300">
+                      <Mail className="h-3.5 w-3.5" /> {event.contactEmail}
+                    </a>
+                  )}
+                  {event.socialLinks?.instagram && (
+                    <a href={event.socialLinks.instagram} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-full border border-[var(--color-neutral-200)] px-3 py-1.5 text-[var(--color-green-800)] dark:border-slate-600 dark:text-emerald-300">
+                      <ExternalLink className="h-3.5 w-3.5" /> Instagram
+                    </a>
+                  )}
+                  {event.socialLinks?.facebook && (
+                    <a href={event.socialLinks.facebook} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-full border border-[var(--color-neutral-200)] px-3 py-1.5 text-[var(--color-green-800)] dark:border-slate-600 dark:text-emerald-300">
+                      <ExternalLink className="h-3.5 w-3.5" /> Facebook
+                    </a>
+                  )}
+                  {event.socialLinks?.whatsapp && (
+                    <a href={event.socialLinks.whatsapp.startsWith('http') ? event.socialLinks.whatsapp : `https://wa.me/${event.socialLinks.whatsapp.replace(/\D/g, '')}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-full border border-[var(--color-neutral-200)] px-3 py-1.5 text-[var(--color-green-800)] dark:border-slate-600 dark:text-emerald-300">
+                      <ExternalLink className="h-3.5 w-3.5" /> WhatsApp
+                    </a>
+                  )}
+                </div>
+              </section>
+            )}
 
             {canExportBuyers && (
               <section className="space-y-3 rounded-2xl border border-[var(--color-neutral-200)] bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
@@ -332,6 +410,17 @@ export const EventDetailModal: React.FC<EventDetailModalProps> = ({
                 </span>
               </div>
 
+              {event.status === 'cancelled' ? (
+                <p className="rounded-xl border border-[var(--color-red-500)]/40 bg-[var(--color-red-500)]/10 px-3 py-2.5 text-[11px] font-bold text-[var(--color-red-600)] dark:text-red-300">
+                  Evento cancelado. As vendas estão encerradas e os bilhetes já adquiridos não permitem entrada. Contacte o organizador para informação sobre reembolso ou alternativas.
+                  {event.cancellationMessage ? ` ${event.cancellationMessage}` : ''}
+                </p>
+              ) : event.salesOpen === false ? (
+                <p className="rounded-xl border border-[var(--tone-warning-border)] bg-[var(--tone-warning-bg)] px-3 py-2.5 text-[11px] font-bold text-[var(--tone-warning-text)]">
+                  A venda de bilhetes está temporariamente suspensa. Os bilhetes já adquiridos mantêm-se válidos.
+                </p>
+              ) : null}
+
               <div className="space-y-2">
                 {types.length === 0 && (
                   <p className="rounded-xl bg-[var(--color-neutral-50)] dark:bg-slate-900 px-3 py-3 text-xs font-semibold text-[var(--color-neutral-600)] dark:text-slate-300">
@@ -341,32 +430,77 @@ export const EventDetailModal: React.FC<EventDetailModalProps> = ({
                 {types.map((type) => {
                   const typeAvailable = Math.max(0, type.availableQuantity - type.soldQuantity);
                   const active = selectedType?.id === type.id;
+                  const onSale = eventSellable && typeIsOnSale(type);
+                  const benefits = (type.benefits || []).slice(0, 3);
+                  const detailsOpen = detailTypeId === type.id;
                   return (
-                    <button
-                      key={type.id}
-                      type="button"
-                      onClick={() => {
-                        if (!currentUser) return;
-                        setSelectedTypeId(type.id);
-                        setQuantity(1);
-                        setValidationError(null);
-                      }}
-                      aria-disabled={!currentUser}
-                      className={`w-full rounded-xl border px-3.5 py-3 text-left transition ${ active ? 'border-[var(--color-green-700)] bg-[var(--color-green-50)] dark:border-emerald-400 dark:bg-emerald-950' : 'border-[var(--color-neutral-200)] dark:border-slate-600 dark:bg-slate-900 hover:border-[var(--color-neutral-300)]' }`}
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <p className="text-sm font-bold text-[var(--color-neutral-900)] dark:text-white">{type.name}</p>
-                          <p className="text-[11px] text-[var(--color-neutral-500)] dark:text-slate-400">Acesso à festa</p>
-                          <p className="mt-0.5 text-[11px] text-[var(--color-neutral-500)] dark:text-slate-400">
-                            {typeAvailable > 0 ? `${typeAvailable} disponíveis` : 'Esgotado'}
+                    <div key={type.id} className={`rounded-xl border transition ${active ? 'border-[var(--color-green-700)] bg-[var(--color-green-50)] dark:border-emerald-400 dark:bg-emerald-950' : 'border-[var(--color-neutral-200)] dark:border-slate-600 dark:bg-slate-900'}`}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (!currentUser || !onSale) return;
+                          setSelectedTypeId(type.id);
+                          setQuantity(1);
+                          setValidationError(null);
+                        }}
+                        aria-disabled={!currentUser || !onSale}
+                        className={`w-full px-3.5 pt-3 text-left ${onSale ? '' : 'cursor-not-allowed opacity-70'}`}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="flex flex-wrap items-center gap-1.5 text-sm font-bold text-[var(--color-neutral-900)] dark:text-white">
+                              {type.name}
+                              {type.highlighted && <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[8px] font-black uppercase text-amber-800 dark:bg-amber-950/50 dark:text-amber-200">Destaque</span>}
+                            </p>
+                            {type.description && <p className="mt-0.5 line-clamp-2 text-[11px] text-[var(--color-neutral-500)] dark:text-slate-400">{type.description}</p>}
+                            {benefits.length > 0 && (
+                              <ul className="mt-1 space-y-0.5 text-[10px] text-[var(--color-neutral-600)] dark:text-slate-300">
+                                {benefits.map((benefit, index) => <li key={`${type.id}-b-${index}`}>• {benefit}</li>)}
+                              </ul>
+                            )}
+                            <p className="mt-1 text-[10px] font-bold text-[var(--color-neutral-500)] dark:text-slate-400">
+                              {!onSale ? 'Vendas indisponíveis' : typeAvailable > 0 ? `${typeAvailable} disponíveis` : 'Esgotado'}
+                              {type.maxPerBuyer ? ` · máximo ${type.maxPerBuyer} por comprador` : ''}
+                            </p>
+                          </div>
+                          <span className="shrink-0 text-sm font-black text-[var(--color-coral-600)]">
+                            {money(type.priceXOF, currentLang)}
+                          </span>
+                        </div>
+                      </button>
+                      <div className="flex items-center justify-between gap-2 px-3.5 pb-2.5">
+                        <span className="text-[10px] font-bold text-[var(--color-neutral-400)] dark:text-slate-500">
+                          {type.minAge ? `Idade mínima ${type.minAge}+` : ''}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setDetailTypeId(detailsOpen ? null : type.id)}
+                          aria-expanded={detailsOpen}
+                          className="inline-flex items-center gap-0.5 text-[10px] font-black text-[var(--color-green-700)] dark:text-emerald-300"
+                        >
+                          {detailsOpen ? 'Ver menos' : 'Ver detalhes'}
+                          <ChevronDown className={`h-3 w-3 transition ${detailsOpen ? 'rotate-180' : ''}`} />
+                        </button>
+                      </div>
+                      {detailsOpen && (
+                        <div className="space-y-1.5 border-t border-[var(--color-neutral-200)] px-3.5 py-2.5 text-[11px] text-[var(--color-neutral-700)] dark:border-slate-700 dark:text-slate-300">
+                          {type.description && <p>{type.description}</p>}
+                          {(type.benefits || []).length > 0 && (
+                            <div>
+                              <p className="text-[9px] font-black uppercase tracking-wide text-[var(--color-neutral-500)]">Benefícios</p>
+                              <ul className="mt-0.5 space-y-0.5">{(type.benefits || []).map((benefit, index) => <li key={`${type.id}-d-${index}`}>• {benefit}</li>)}</ul>
+                            </div>
+                          )}
+                          {type.conditions && <p><strong>Condições:</strong> {type.conditions}</p>}
+                          <p>
+                            {type.maxPerBuyer ? `Limite de ${type.maxPerBuyer} por comprador. ` : ''}
+                            {type.salesStartAt || type.salesEndAt
+                              ? `Vendas ${type.salesStartAt ? `a partir de ${new Date(type.salesStartAt).toLocaleString('pt-PT')}` : 'em curso'}${type.salesEndAt ? ` até ${new Date(type.salesEndAt).toLocaleString('pt-PT')}` : ''}.`
+                              : ''}
                           </p>
                         </div>
-                        <span className="shrink-0 text-sm font-black text-[var(--color-coral-600)]">
-                          {money(type.priceXOF, currentLang)}
-                        </span>
-                      </div>
-                    </button>
+                      )}
+                    </div>
                   );
                 })}
               </div>
@@ -534,12 +668,16 @@ export const EventDetailModal: React.FC<EventDetailModalProps> = ({
 
                   <button
                     type="button"
-                    disabled={!selectedType || available === 0 || isSubmitting}
+                    disabled={!selectedType || available === 0 || isSubmitting || !eventSellable}
                     aria-busy={isSubmitting}
                     onClick={handleSubmit}
                     className="w-full rounded-xl bg-[var(--color-coral-500)] px-4 py-3 text-sm font-black text-white transition hover:bg-[var(--color-coral-600)] disabled:cursor-not-allowed disabled:bg-[var(--color-neutral-300)] dark:disabled:bg-slate-700 dark:disabled:text-slate-300"
                   >
-                    {available === 0 ? 'Esgotado' : isSubmitting ? 'A processar...' : `Comprar bilhete · ${subtotalLabel(total, currentLang)}`}
+                    {event.status === 'cancelled'
+                      ? 'Evento cancelado'
+                      : event.salesOpen === false
+                        ? 'Vendas suspensas'
+                        : available === 0 ? 'Esgotado' : isSubmitting ? 'A processar...' : `Comprar bilhete · ${subtotalLabel(total, currentLang)}`}
                   </button>
 
                   <p className="text-center text-[11px] text-[var(--color-neutral-500)] dark:text-slate-400">

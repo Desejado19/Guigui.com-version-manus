@@ -6,6 +6,8 @@ import { QRCodeDisplay } from './QRCodeDisplay';
 import { translatePublishedText } from '../utils/contentTranslation';
 import { LocationFilter } from './ui';
 import { useLocationCatalog } from '../hooks/useLocationCatalog';
+import { usePaginatedList } from '../hooks/usePaginatedList';
+import { AdminPagination } from './admin/AdminPagination';
 import { locationMatches } from '../../shared/bissauLocations';
 
 interface PromotionsViewProps {
@@ -114,6 +116,11 @@ export const PromotionsView: React.FC<PromotionsViewProps> = ({
     return true;
   });
 
+  const promotionsPagination = usePaginatedList(filteredPromos, {
+    persist: false,
+    resetKey: `${selectedNeighborhood || 'all'}|${searchQuery}`,
+  });
+
   return (
     <div className="w-full px-1 py-8 space-y-8 guigui-secondary-page">
       {/* Page Header */}
@@ -167,7 +174,7 @@ export const PromotionsView: React.FC<PromotionsViewProps> = ({
         </div>
       )}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {filteredPromos.map((promo) => {
+        {promotionsPagination.pageItems.map((promo) => {
           const timer = getTimeRemaining(promo.validUntil);
 
           return (
@@ -291,6 +298,17 @@ export const PromotionsView: React.FC<PromotionsViewProps> = ({
           );
         })}
       </div>
+
+      {filteredPromos.length > promotionsPagination.pageSize && (
+        <AdminPagination
+          currentLang={currentLang}
+          currentPage={promotionsPagination.page}
+          pageSize={promotionsPagination.pageSize}
+          totalItems={promotionsPagination.totalItems}
+          onPageChange={promotionsPagination.setPage}
+          onPageSizeChange={promotionsPagination.setPageSize}
+        />
+      )}
 
       {/* QR Code Voucher Modal */}
       {activeClaimPromo && generatedOrder && (

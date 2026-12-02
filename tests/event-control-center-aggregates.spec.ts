@@ -2,6 +2,7 @@ import 'dotenv/config';
 import { Pool } from 'pg';
 import { expect, test } from './fixtures';
 import { loadEventControlCenter, type EventViewer } from '../server/eventControlCenter';
+import { DEMO_CREDENTIALS } from '../shared/demoCredentials.mjs';
 
 // Os testes desta especificação escrevem pedidos no mesmo evento e o teste de
 // /api/admin/stats lê totais globais: correm em série para não se contaminarem.
@@ -104,7 +105,7 @@ test('/api/admin/stats usa a comissão dos pedidos pagos, a mesma fonte do centr
   expect(truth.fee).toBeGreaterThan(0);
 
   const login = await request.post('/api/auth/login', {
-    data: { email: 'admin.teste@guigui.com', password: 'Guigui@2026!' },
+    data: DEMO_CREDENTIALS.admin,
   });
   expect(login.ok(), await login.text()).toBeTruthy();
 
@@ -178,7 +179,7 @@ test('evento, empresa e plataforma usam a mesma comissão e o mesmo líquido', a
   expect(companyView).toEqual(truth.company);
 
   const login = await request.post('/api/auth/login', {
-    data: { email: 'admin.teste@guigui.com', password: 'Guigui@2026!' },
+    data: DEMO_CREDENTIALS.admin,
   });
   expect(login.ok(), await login.text()).toBeTruthy();
 

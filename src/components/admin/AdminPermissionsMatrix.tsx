@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { Check, Lock, Save, ShieldCheck, Ticket } from 'lucide-react';
+import { Check, Save } from 'lucide-react';
 import { AdminPermissionKey, AdminStaffMember, AuditLogEntry, Language } from '../../types';
 import { getTranslation } from '../../utils/i18n';
 
@@ -8,12 +8,13 @@ interface AdminPermissionsMatrixProps {
   staffList: AdminStaffMember[];
   onUpdateStaff: (updatedStaff: AdminStaffMember[]) => void;
   onLogAuditAction?: (action: Partial<AuditLogEntry>) => void;
+  roleDefaults?: Record<string, Partial<Record<AdminPermissionKey, boolean>>>;
+  onUpdateRoleDefault?: (accessLevel: AdminStaffMember['accessLevel'], key: AdminPermissionKey, value: boolean) => void;
 }
 
 type PermissionDefinition = {
   key: AdminPermissionKey;
   label: string;
-  companyOnly?: boolean;
 };
 
 const permissionDefinitions: PermissionDefinition[] = [
@@ -33,7 +34,7 @@ const permissionDefinitions: PermissionDefinition[] = [
   { key: 'manageSupport', label: 'Suporte' },
   { key: 'manageSecurity', label: 'Segurança' },
   { key: 'manageBackups', label: 'Backup' },
-  { key: 'validateTickets', label: 'Scanner / validação de bilhetes', companyOnly: true },
+  { key: 'validateTickets', label: 'Scanner / validação de bilhetes' },
 ];
 
 const accessLevelLabels: Record<AdminStaffMember['accessLevel'], string> = {
@@ -49,6 +50,8 @@ export const AdminPermissionsMatrix: React.FC<AdminPermissionsMatrixProps> = ({
   staffList,
   onUpdateStaff,
   onLogAuditAction,
+  roleDefaults = {},
+  onUpdateRoleDefault,
 }) => {
   const t = (key: string) => getTranslation(currentLang, key);
   const roles = useMemo(() => {
@@ -60,16 +63,34 @@ export const AdminPermissionsMatrix: React.FC<AdminPermissionsMatrixProps> = ({
   }, [staffList]);
 
 
-  const getPermissionValue = (staff: AdminStaffMember | undefined, key: AdminPermissionKey) => {
-    if (key === 'validateTickets') return false;
+  const getPermissionValue = (staff: AdminStaffMember | undefined, key: AdminPermissionKey, accessLevel?: AdminStaffMember['accessLevel']) => {
+    if (!staff && accessLevel) return Boolean(roleDefaults[accessLevel]?.[key]);
     if (!staff) return false;
     return Boolean(staff.permissions[key]);
   };
 
   const handleToggle = (accessLevel: AdminStaffMember['accessLevel'], key: AdminPermissionKey) => {
-    if (key === 'validateTickets') return;
     const roleMembers = staffList.filter((staff) => staff.accessLevel === accessLevel);
-    if (roleMembers.length === 0) return;
+    if (roleMembers.length === 0) {
+      const nextDefault = !getPermissionValue(undefined, key, accessLevel);
+      onUpdateRoleDefault?.(accessLevel, key, nextDefault);
+      onLogAuditAction?.({
+        action: 'permissions_updated',
+        actionLabel: 'Permissão de Função Actualizada',
+        category: 'admin_management',
+        severity: 'security',
+        targetEntity: accessLevelLabels[accessLevel],
+        targetId: accessLevel,
+        details: `${permissionDefinitions.find((definition) => definition.key === key)?.label || key}: ${nextDefault ? 'activado' : 'desactivado'} para a função ${accessLevelLabels[accessLevel]} (predefinição para futuras contas).`,
+        changes: [{
+          field: key,
+          fieldLabel: permissionDefinitions.find((definition) => definition.key === key)?.label || key,
+          oldValue: !nextDefault,
+          newValue: nextDefault,
+        }],
+      });
+      return;
+    }
     const nextValue = !getPermissionValue(roleMembers[0], key);
 
     const roleMemberIds = new Set(roleMembers.map((member) => member.id));
@@ -79,7 +100,6 @@ export const AdminPermissionsMatrix: React.FC<AdminPermissionsMatrixProps> = ({
           permissions: {
             ...member.permissions,
             [key]: nextValue,
-            validateTickets: false,
           },
         }
       : member
@@ -117,10 +137,10 @@ export const AdminPermissionsMatrix: React.FC<AdminPermissionsMatrixProps> = ({
           </thead>
           <tbody className="divide-y divide-[var(--color-border-subtle)]">
             {permissionDefinitions.map((definition) => (
-              <tr key={definition.key} className={definition.companyOnly ? 'bg-[var(--tone-warning-bg)]/60' : 'bg-white dark:bg-slate-900'}>
+              <tr key={definition.key} className="bg-white dark:bg-slate-900">
                 <td className="sticky left-0 z-10 border-r border-[var(--color-border-subtle)] bg-inherit p-3">
                   <div className="flex items-start gap-2">
-                    {definition.companyOnly ? <Ticket className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600" /> : <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />}
+                    <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
                     <div>
                       <div className="font-black text-slate-800">{definition.label}</div>
         
@@ -128,8 +148,8 @@ export const AdminPermissionsMatrix: React.FC<AdminPermissionsMatrixProps> = ({
                   </div>
                 </td>
                 {roles.map(({ accessLevel, members }) => {
-                  const checked = getPermissionValue(members[0], definition.key);
-                  const disabled = definition.companyOnly || members.length === 0;
+                  const checked = getPermissionValue(members[0], definition.key, accessLevel);
+                  const disabled = false;
                   return (
                     <td key={accessLevel} className="p-2 text-center">
                       <button
@@ -143,10 +163,10 @@ export const AdminPermissionsMatrix: React.FC<AdminPermissionsMatrixProps> = ({
                             ? 'border-[var(--tone-success-border)] bg-[var(--tone-success-bg)] text-[var(--tone-success-text)] hover:bg-[var(--tone-success-bg)]'
                             : 'border-[var(--color-border-default)] dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-500 hover:border-[var(--tone-warning-border)] hover:bg-[var(--tone-warning-bg)]'
                         }`}
-                        title={definition.companyOnly ? 'Operação reservada ao painel da empresa organizadora' : `Alterar ${definition.label} para ${accessLevelLabels[accessLevel]}`}
+                        title={members.length === 0 ? `Definir ${definition.label} para futuras contas de ${accessLevelLabels[accessLevel]}` : `Alterar ${definition.label} para ${accessLevelLabels[accessLevel]}`}
                       >
-                        {definition.companyOnly ? <Lock className="h-3.5 w-3.5" /> : checked ? <Check className="h-3.5 w-3.5" /> : <Save className="h-3.5 w-3.5" />}
-                        {definition.companyOnly ? 'Só empresa' : checked ? 'Permitido' : 'Bloqueado'}
+                        {checked ? <Check className="h-3.5 w-3.5" /> : <Save className="h-3.5 w-3.5" />}
+                        {checked ? 'Permitido' : 'Bloqueado'}
                         
                       </button>
                     </td>

@@ -101,6 +101,7 @@ export const SessionsManagementPage: React.FC<SessionsManagementPageProps> = ({ 
       moduleLabel="Equipa"
       storageKey="admin.management.sessions"
       onBack={onBack}
+      maxPageSize={20}
       rows={rows}
       rowKey={(row) => row.id}
       searchPlaceholder="Pesquisar por utilizador, email, IP ou dispositivo…"

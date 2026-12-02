@@ -35,6 +35,17 @@ export type EventRecord = {
     priceXOF: number;
     availableQuantity: number;
     soldQuantity: number;
+    description?: string | null;
+    benefits?: string[] | null;
+    conditions?: string | null;
+    minAge?: number | null;
+    maxPerBuyer?: number | null;
+    salesStartAt?: string | null;
+    salesEndAt?: string | null;
+    status?: string | null;
+    highlighted?: boolean | null;
+    hidden?: boolean | null;
+    sortOrder?: number | null;
   }>;
   data?: Record<string, any>;
 };
@@ -377,40 +388,113 @@ export async function persistPostgresEvent(event: EventRecord): Promise<void> {
     [event.id, event.businessId || null, event.title, status, startsAt, JSON.stringify(data)],
     );
 
+    const seenNames = new Set<string>();
     for (const ticketType of ticketTypes) {
-      if (!ticketType.id || !ticketType.name || !Number.isSafeInteger(ticketType.priceXOF) || ticketType.priceXOF <= 0
+      const name = typeof ticketType.name === 'string' ? ticketType.name.trim() : '';
+      if (!ticketType.id || !name || !Number.isSafeInteger(ticketType.priceXOF) || ticketType.priceXOF < 0
         || !Number.isSafeInteger(ticketType.availableQuantity) || ticketType.availableQuantity < 0
         || !Number.isSafeInteger(ticketType.soldQuantity) || ticketType.soldQuantity < 0) {
         throw new Error(`Tipo de bilhete inválido no evento ${event.id}.`);
       }
-      const existingType = await client.query<{ id: string }>(
-        'SELECT id FROM ticket_types WHERE event_id=$1 AND name=$2 FOR UPDATE',
-        [event.id, ticketType.name],
-      );
-      if (existingType.rows[0] && existingType.rows[0].id !== ticketType.id) {
-        throw new Error(`O identificador do tipo de bilhete ${ticketType.name} não pode ser alterado.`);
+      if (seenNames.has(name.toLowerCase())) {
+        throw new Error(`Já existe um tipo de bilhete com o nome ${name} neste evento.`);
       }
-      await client.query(
-        `INSERT INTO ticket_types (id, event_id, name, price_xof, quantity)
-         VALUES ($1, $2, $3, $4, $5)
-         ON CONFLICT (event_id, name) DO UPDATE SET
-           price_xof = EXCLUDED.price_xof,
-           quantity = EXCLUDED.quantity`,
-        [ticketType.id, event.id, ticketType.name, ticketType.priceXOF, ticketType.availableQuantity + ticketType.soldQuantity],
+      seenNames.add(name.toLowerCase());
+
+      const status = ['active', 'paused', 'closed', 'archived'].includes(String(ticketType.status || 'active'))
+        ? String(ticketType.status || 'active')
+        : 'active';
+      const benefits = Array.isArray(ticketType.benefits)
+        ? ticketType.benefits.map((item) => String(item).trim()).filter((item) => item.length > 0).slice(0, 200)
+        : [];
+      const minAge = Number.isSafeInteger(ticketType.minAge) ? Number(ticketType.minAge) : null;
+      const maxPerBuyer = Number.isSafeInteger(ticketType.maxPerBuyer) && Number(ticketType.maxPerBuyer) >= 1
+        ? Number(ticketType.maxPerBuyer)
+        : null;
+      const sortOrder = Number.isSafeInteger(ticketType.sortOrder) ? Number(ticketType.sortOrder) : 0;
+      // No snapshot, `availableQuantity` já é a capacidade total; somar as
+      // vendas duplicaria a lotação a cada edição.
+      const quantity = ticketType.availableQuantity;
+
+      const existingById = await client.query<{ id: string }>(
+        'SELECT id FROM ticket_types WHERE id=$1 FOR UPDATE',
+        [ticketType.id],
       );
+      if (existingById.rows[0]) {
+        await client.query(
+          `UPDATE ticket_types
+              SET name=$2, price_xof=$3, quantity=$4, description=$5, benefits=$6::jsonb, conditions=$7,
+                  min_age=$8, max_per_buyer=$9, sales_start_at=$10, sales_end_at=$11, status=$12,
+                  highlighted=$13, hidden=$14, sort_order=$15, updated_at=NOW()
+            WHERE id=$1`,
+          [
+            ticketType.id, name, ticketType.priceXOF, quantity,
+            ticketType.description ? String(ticketType.description).trim() || null : null,
+            JSON.stringify(benefits),
+            ticketType.conditions ? String(ticketType.conditions).trim() || null : null,
+            minAge,
+            maxPerBuyer,
+            ticketType.salesStartAt ? String(ticketType.salesStartAt) : null,
+            ticketType.salesEndAt ? String(ticketType.salesEndAt) : null,
+            status,
+            ticketType.highlighted === true,
+            ticketType.hidden === true,
+            sortOrder,
+          ],
+        );
+      } else {
+        const nameClash = await client.query<{ id: string }>(
+          'SELECT id FROM ticket_types WHERE event_id=$1 AND name=$2 FOR UPDATE',
+          [event.id, name],
+        );
+        if (nameClash.rows[0]) {
+          throw new Error(`O identificador do tipo de bilhete ${name} não pode ser alterado.`);
+        }
+        await client.query(
+          `INSERT INTO ticket_types
+             (id, event_id, name, price_xof, quantity, description, benefits, conditions, min_age, max_per_buyer,
+              sales_start_at, sales_end_at, status, highlighted, hidden, sort_order)
+           VALUES ($1,$2,$3,$4,$5,$6,$7::jsonb,$8,$9,$10,$11,$12,$13,$14,$15,$16)`,
+          [
+            ticketType.id, event.id, name, ticketType.priceXOF, quantity,
+            ticketType.description ? String(ticketType.description).trim() || null : null,
+            JSON.stringify(benefits),
+            ticketType.conditions ? String(ticketType.conditions).trim() || null : null,
+            minAge,
+            maxPerBuyer,
+            ticketType.salesStartAt ? String(ticketType.salesStartAt) : null,
+            ticketType.salesEndAt ? String(ticketType.salesEndAt) : null,
+            status,
+            ticketType.highlighted === true,
+            ticketType.hidden === true,
+            sortOrder,
+          ],
+        );
+      }
     }
 
     if (hasTicketTypes) {
       const ticketTypeIds = ticketTypes.map((ticketType) => ticketType.id);
-      await client.query(
-        `UPDATE ticket_types tt
-            SET quantity = (
-              SELECT COUNT(*)::integer FROM tickets t
-               WHERE t.ticket_type_id = tt.id AND t.status IN ('valid', 'used', 'pending')
-            )
-          WHERE tt.event_id = $1 AND NOT (tt.id = ANY($2::text[]))`,
+      // Tipos retirados do catálogo só podem ser eliminados se nunca emitiram
+      // bilhetes; caso contrário a venda histórica ficaria sem referência.
+      const removed = await client.query<{ id: string; name: string; sold: number }>(
+        `SELECT tt.id, tt.name, COUNT(t.id)::integer AS sold
+           FROM ticket_types tt
+           LEFT JOIN tickets t ON t.ticket_type_id = tt.id
+          WHERE tt.event_id = $1 AND NOT (tt.id = ANY($2::text[]))
+          GROUP BY tt.id, tt.name`,
         [event.id, ticketTypeIds],
       );
+      const withSales = removed.rows.find((row) => Number(row.sold) > 0);
+      if (withSales) {
+        throw new Error(`O tipo de bilhete ${withSales.name} já tem bilhetes emitidos e não pode ser eliminado. Oculte-o ou encerre as vendas.`);
+      }
+      if (removed.rows.length > 0) {
+        await client.query(
+          'DELETE FROM ticket_types WHERE event_id=$1 AND NOT (id = ANY($2::text[]))',
+          [event.id, ticketTypeIds],
+        );
+      }
     }
     await client.query('COMMIT');
   } catch (error) {

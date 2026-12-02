@@ -1,4 +1,5 @@
 import { test, expect, type Page } from './fixtures';
+import { DEMO_CREDENTIALS } from '../shared/demoCredentials.mjs';
 
 /**
  * Base setup for admin/business/team specs.
@@ -34,7 +35,7 @@ test.beforeEach(async ({ page }, testInfo) => {
  */
 export async function signInAdmin(page: Page) {
   const response = await page.request.post('/api/auth/login', {
-    data: { email: 'admin.teste@guigui.com', password: 'Guigui@2026!' },
+    data: DEMO_CREDENTIALS.admin,
   });
   const payload = await response.json().catch(() => ({}));
   expect(response.ok(), `login admin falhou: ${JSON.stringify(payload)}`).toBeTruthy();
@@ -49,7 +50,7 @@ export async function signInAdmin(page: Page) {
  */
 export async function signInBusiness(page: Page) {
   const response = await page.request.post('/api/auth/login', {
-    data: { email: 'empresa.teste@guigui.com', password: 'Guigui@2026!' },
+    data: DEMO_CREDENTIALS.business,
   });
   const payload = await response.json().catch(() => ({}));
   expect(response.ok(), `login business falhou: ${JSON.stringify(payload)}`).toBeTruthy();
@@ -64,7 +65,7 @@ export async function signInBusiness(page: Page) {
  */
 export async function signInCitizen(page: Page) {
   const response = await page.request.post('/api/auth/login', {
-    data: { email: 'cidadao.teste@guigui.com', password: 'Guigui@2026!' },
+    data: DEMO_CREDENTIALS.citizen,
   });
   const payload = await response.json().catch(() => ({}));
   expect(response.ok(), `login citizen falhou: ${JSON.stringify(payload)}`).toBeTruthy();

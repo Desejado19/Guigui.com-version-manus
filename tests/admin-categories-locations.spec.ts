@@ -1,4 +1,5 @@
 import { expect, test, type Page } from './fixtures';
+import { DEMO_CREDENTIALS } from '../shared/demoCredentials.mjs';
 
 /**
  * Módulo "Categorias e Etiquetas" do painel administrativo.
@@ -10,7 +11,7 @@ import { expect, test, type Page } from './fixtures';
  */
 
 const ADMIN_EMAIL = 'admin.teste@guigui.com';
-const DEMO_PASSWORD = 'Guigui@2026!';
+const DEMO_PASSWORD = DEMO_CREDENTIALS.admin.password;
 
 async function signInAdmin(page: Page) {
   const login = await page.request.post('/api/auth/login', {

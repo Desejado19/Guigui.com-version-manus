@@ -652,7 +652,7 @@ export const SystemSettingsPage: React.FC<{ refreshToken: number }> = ({ refresh
 
       <SystemCard title="Configuração da monitorização" description="Cada valor é validado e persistido. Os limites são aplicados pelo ciclo automático que cria e resolve incidentes.">
         <form onSubmit={save} className="space-y-3">
-          <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
             {SETTING_FIELDS.map((field) => (
               <label key={field.key} className="space-y-1">
                 <span className="text-[9px] font-black uppercase tracking-wide text-slate-500">{field.label} ({field.unit})</span>
@@ -666,12 +666,12 @@ export const SystemSettingsPage: React.FC<{ refreshToken: number }> = ({ refresh
                   onChange={(event) => setForm({ ...form, [field.key]: Number(event.target.value) })}
                   className="w-full rounded-lg border border-[var(--color-border-default)] bg-slate-50 px-2.5 py-2 text-[11px] font-bold tabular-nums"
                 />
-                <span className="block text-[9.5px] leading-snug text-slate-500">{field.help}</span>
+                <span className="block text-[10.5px] leading-relaxed text-slate-600">{field.help}</span>
               </label>
             ))}
           </div>
 
-          <label className="flex items-center gap-2 rounded-xl border border-[var(--color-border-subtle)] px-2.5 py-2 text-[10.5px] font-bold text-slate-700">
+          <label className="flex items-center gap-2 rounded-xl border border-[var(--color-border-subtle)] px-2.5 py-2 text-[10.5px] font-bold text-slate-900">
             <input type="checkbox" checked={form.alertsEnabled} onChange={(event) => setForm({ ...form, alertsEnabled: event.target.checked })} />
             Gerar incidentes automáticos quando os limites forem excedidos
           </label>

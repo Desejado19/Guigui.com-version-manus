@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   AlertTriangle,
   BarChart3,
@@ -10,6 +11,8 @@ import {
   History,
   Loader2,
   MapPin,
+  Pencil,
+  QrCode,
   Search,
   Settings,
   Ticket,
@@ -18,9 +21,13 @@ import {
   X,
 } from 'lucide-react';
 import { formatCurrencyXOF } from '../../utils/i18n';
+import type { EventItem } from '../../types';
 import { AdminPagination } from '../admin/AdminPagination';
 import { usePaginatedList } from '../../hooks/usePaginatedList';
 import { Button, Card, EmptyState } from '../ui';
+import { TicketScannerView } from '../TicketScannerView';
+import { TicketTypesEditor } from './TicketTypesEditor';
+import { EventChangeCenter } from './EventChangeCenter';
 
 /**
  * Centro de controlo individual do evento.
@@ -75,6 +82,7 @@ interface EventControlData {
     id: string;
     title: string;
     status: string;
+    companyId: string | null;
     companyName: string;
     date: string;
     time: string;
@@ -84,10 +92,25 @@ interface EventControlData {
     description: string;
     organizerName: string;
     scannerDoorCode: string;
+    coverImage: string;
+    mediaType: string;
+    gallery: string[];
+    contactPhone: string;
+    contactEmail: string;
+    socialLinks: { facebook: string; instagram: string; whatsapp: string };
+    entryConditions: string;
+    salesOpen: boolean;
+    salesSuspendedReason: string;
+    salesSuspendedAt: string | null;
     createdAt: string | null;
     updatedAt: string | null;
   };
-  ticketTypes: Array<{ id: string; name: string; priceXOF: number; quantity: number; sold: number; available: number }>;
+  ticketTypes: Array<{
+    id: string; name: string; priceXOF: number; quantity: number; sold: number; reserved: number; available: number;
+    description?: string; benefits?: string[]; conditions?: string; minAge?: number | null;
+    maxPerBuyer?: number | null; salesStartAt?: string | null; salesEndAt?: string | null;
+    status?: string; highlighted?: boolean; hidden?: boolean; sortOrder?: number;
+  }>;
   tickets: ApiTicket[];
   buyers: ApiBuyer[];
   validations: Array<{ id: string; result: string; reason: string; ticketCode: string; operator: string; createdAt: string | null }>;
@@ -119,6 +142,23 @@ interface EventControlData {
     ticketCodes: string[];
   }>;
   history: Array<{ action: string; result: string; resourceId: string; reason: string; actor: string; createdAt: string | null }>;
+  changeRequests: Array<{
+    id: string;
+    kind: 'reschedule' | 'cancel' | 'edit';
+    title: string;
+    summary: string;
+    status: string;
+    originalDate: string;
+    originalTime: string;
+    proposedDate: string;
+    proposedTime: string;
+    reason: string;
+    message: string;
+    decisionReason: string;
+    reviewerName: string;
+    submittedAt: string | null;
+    decidedAt: string | null;
+  }>;
   finance: {
     grossXOF: number;
     commissionXOF: number;
@@ -139,6 +179,7 @@ interface EventControlData {
   indicators: {
     capacity: number;
     sold: number;
+    reserved: number;
     available: number;
     used: number;
     unused: number;
@@ -303,11 +344,14 @@ const SalesChart: React.FC<{ data: EventControlData['salesByDay'] }> = ({ data }
 export const EventControlCenter: React.FC<{
   eventId: string;
   eventTitle?: string;
+  /** Evento completo do chamador; usado pelo scanner que fica preso a este evento. */
+  event?: EventItem;
   viewerRole: 'business' | 'admin';
   onClose: () => void;
   initialTab?: EventControlTab;
-}> = ({ eventId, eventTitle, viewerRole, onClose, initialTab = 'overview' }) => {
+}> = ({ eventId, eventTitle, event, viewerRole, onClose, initialTab = 'overview' }) => {
   const [data, setData] = useState<EventControlData | null>(null);
+  const [scannerOpen, setScannerOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<EventControlTab>(initialTab);
@@ -345,12 +389,18 @@ export const EventControlCenter: React.FC<{
   }, [load]);
 
   useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
+    const onKeyDown = (keyboardEvent: KeyboardEvent) => {
+      if (keyboardEvent.key !== 'Escape') return;
+      // O scanner sobrepõe-se ao centro: Escape fecha primeiro o scanner.
+      if (scannerOpen) {
+        setScannerOpen(false);
+        return;
+      }
+      onClose();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onClose]);
+  }, [onClose, scannerOpen]);
 
   const filteredTickets = useMemo(() => {
     if (!data) return [];
@@ -462,9 +512,22 @@ export const EventControlCenter: React.FC<{
 
   const title = data?.event.title || eventTitle || 'Centro de controlo do evento';
 
-  return (
+  // O scanner vive dentro deste Centro de Controlo: recebe o evento aberto e a
+  // empresa confirmada pelo servidor, e nunca permite validar bilhetes de outro
+  // evento. O código de portaria é único para toda a plataforma (variável
+  // SCANNER_DOOR_CODE no servidor), por isso não vem do evento.
+  const scannerEvent = useMemo<EventItem | null>(() => {
+    if (!event) return null;
+    return {
+      ...event,
+      businessId: data?.event.companyId || event.businessId,
+      scannerDoorCode: '',
+    };
+  }, [event, data?.event.companyId]);
+
+  const modal = (
     <div
-      className="fixed inset-0 z-[210] flex items-start justify-center overflow-y-auto bg-slate-950/70 p-2 sm:p-4"
+      className={`fixed inset-0 z-[210] flex items-start justify-center overflow-y-auto p-2 sm:p-4 ${viewerRole === 'admin' ? 'bg-slate-950' : 'bg-slate-950/70'}`}
       role="dialog"
       aria-modal="true"
       aria-label={`Centro de controlo de ${title}`}
@@ -489,6 +552,16 @@ export const EventControlCenter: React.FC<{
               </p>
             </div>
             <div className="flex items-center gap-2">
+              {viewerRole === 'business' ? (
+                <Button type="button" size="sm" variant="secondary" onClick={() => setTab('settings')}>
+                  <Pencil className="mr-1 h-3.5 w-3.5" /> Editar evento
+                </Button>
+              ) : null}
+              {viewerRole === 'business' && scannerEvent ? (
+                <Button type="button" size="sm" onClick={() => setScannerOpen(true)}>
+                  <QrCode className="mr-1 h-3.5 w-3.5" /> Scanner de Bilhetes
+                </Button>
+              ) : null}
               <Button type="button" size="sm" variant="secondary" onClick={() => void load()} loading={loading}>
                 Atualizar
               </Button>
@@ -651,6 +724,30 @@ export const EventControlCenter: React.FC<{
 
           {data && tab === 'tickets' ? (
             <div className="space-y-3">
+              {viewerRole === 'business' ? (
+                <TicketTypesEditor
+                  eventId={data.event.id}
+                  types={data.ticketTypes.map((type, index) => ({
+                    id: type.id,
+                    name: type.name,
+                    priceXOF: type.priceXOF,
+                    availableQuantity: type.available,
+                    soldQuantity: type.sold,
+                    description: type.description,
+                    benefits: type.benefits,
+                    conditions: type.conditions,
+                    minAge: type.minAge ?? undefined,
+                    maxPerBuyer: type.maxPerBuyer ?? undefined,
+                    salesStartAt: type.salesStartAt ?? undefined,
+                    salesEndAt: type.salesEndAt ?? undefined,
+                    status: (type.status as 'active' | 'paused' | 'closed' | 'archived') || 'active',
+                    highlighted: type.highlighted,
+                    hidden: type.hidden,
+                    sortOrder: type.sortOrder ?? index,
+                  }))}
+                  onSaved={() => void load()}
+                />
+              ) : null}
               <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
                 <StatCard label="Capacidade" value={String(data.indicators.capacity)} />
                 <StatCard label="Vendidos" value={String(data.indicators.sold)} tone="success" />
@@ -833,6 +930,22 @@ export const EventControlCenter: React.FC<{
 
           {data && tab === 'validation' ? (
             <div className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-3 py-2.5 dark:border-emerald-800 dark:bg-emerald-950">
+                <div className="min-w-0">
+                  <p className="text-[11px] font-black text-emerald-900 dark:text-emerald-100">Scanner de Bilhetes deste evento</p>
+                  <p className="text-[10px] leading-relaxed text-emerald-800 dark:text-emerald-300">
+                    Lê QR Code ou aceita o código introduzido à mão. Bilhetes de outros eventos e bilhetes já validados são recusados.
+                  </p>
+                </div>
+                {viewerRole === 'business' && scannerEvent ? (
+                  <Button type="button" size="sm" onClick={() => setScannerOpen(true)}>
+                    <QrCode className="mr-1 h-3.5 w-3.5" /> Abrir scanner
+                  </Button>
+                ) : (
+                  <span className="text-[10px] font-bold text-emerald-800 dark:text-emerald-300">A validação na portaria é feita pela empresa organizadora e pela sua equipa.</span>
+                )}
+              </div>
+
               <div className="grid gap-2 sm:grid-cols-3">
                 <StatCard label="Bilhetes utilizados" value={String(data.indicators.used)} tone="success" hint={`${data.indicators.checkInsRate}% de check-in`} />
                 <StatCard label="Por utilizar" value={String(data.indicators.unused)} hint="Prontos para validação na portaria" />
@@ -1061,6 +1174,14 @@ export const EventControlCenter: React.FC<{
 
           {data && tab === 'settings' ? (
             <div className="space-y-3">
+              <EventChangeCenter
+                eventId={data.event.id}
+                event={data.event}
+                requests={data.changeRequests || []}
+                canManage={viewerRole === 'business'}
+                onReload={load}
+                onNotice={(tone, text) => setNotice({ tone, text })}
+              />
               <Card className="border-[var(--color-border-subtle)] p-4 dark:border-slate-700">
                 <h3 className="text-[12px] font-black text-slate-900 dark:text-white">Configuração do evento</h3>
                 <dl className="mt-2 grid gap-2 text-[11px] sm:grid-cols-2">
@@ -1073,7 +1194,6 @@ export const EventControlCenter: React.FC<{
                     ['Data', `${data.event.date || '—'} ${data.event.time || ''}`],
                     ['Local', `${data.event.location || '—'}${data.event.neighborhood ? ` · ${data.event.neighborhood}` : ''}`],
                     ['Categoria', data.event.category || '—'],
-                    ['Código de portaria', data.event.scannerDoorCode || '—'],
                     ['Criado em', formatDateTime(data.event.createdAt)],
                     ['Atualizado em', formatDateTime(data.event.updatedAt)],
                   ].map(([label, value]) => (
@@ -1084,13 +1204,58 @@ export const EventControlCenter: React.FC<{
                   ))}
                 </dl>
                 <p className="mt-3 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-bg-subtle)] p-2.5 text-[10px] leading-relaxed text-slate-500 dark:border-slate-700 dark:bg-slate-800">
-                  A edição de datas, local e bilhetes continua no módulo de eventos. Alterações aí refletem-se imediatamente neste centro de controlo.
+                  As alterações de informação são imediatas. Data, horário, cancelamento e comercialização seguem o fluxo de aprovação e ficam registados no Histórico deste evento.
+                </p>
+                <p className="mt-2 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-bg-subtle)] p-2.5 text-[10px] leading-relaxed text-slate-500 dark:border-slate-700 dark:bg-slate-800">
+                  O código de portaria não é definido por evento: é único para toda a plataforma Guigui.com e é fornecido pela administração a quem opera o scanner.
                 </p>
               </Card>
             </div>
           ) : null}
         </div>
       </div>
+
+      {/* Scanner do evento: mesma janela do Centro de Controlo, sem novo menu. */}
+      {scannerOpen && scannerEvent ? (
+        <div
+          className={`fixed inset-0 z-[220] overflow-y-auto p-2 sm:p-4 ${viewerRole === 'admin' ? 'bg-slate-950' : 'bg-slate-950/85'}`}
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Scanner de bilhetes de ${scannerEvent.title}`}
+        >
+          <div className="mx-auto my-2 w-full max-w-5xl overflow-hidden rounded-2xl border border-slate-700 bg-[var(--color-bg-canvas)] shadow-2xl">
+            <header className="flex flex-wrap items-start justify-between gap-2 border-b border-slate-800 bg-gradient-to-r from-[#0b3b37] to-slate-900 p-3 text-white">
+              <div className="min-w-0">
+                <p className="text-[9px] font-black uppercase tracking-[0.2em] text-emerald-300">Scanner de bilhetes</p>
+                <h3 className="mt-0.5 truncate text-sm font-black">{scannerEvent.title}</h3>
+                <p className="text-[10px] leading-relaxed text-white/75">
+                  Vinculado a este evento: bilhetes de outros eventos e bilhetes já utilizados são recusados. Cada entrada fica registada com data, hora e operador.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setScannerOpen(false)}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-600 bg-emerald-950 px-3 py-2 text-[11px] font-black text-white transition hover:bg-emerald-900"
+              >
+                <X className="h-3.5 w-3.5" /> Fechar scanner
+              </button>
+            </header>
+            <div className="max-h-[80vh] overflow-y-auto">
+              <TicketScannerView
+                events={[scannerEvent]}
+                boundEvent={scannerEvent}
+                currentLang="pt"
+                initialEnteredCount={data?.indicators.used ?? 0}
+                onValidated={() => void load()}
+              />
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
+  // Fora do subtree do dashboard: a regra global de dark mode dos dashboards
+  // apagava todos os fundos (`background: transparent !important`) e deixava o
+  // Centro de Controlo com efeito de vidro, em admin e empresa.
+  return typeof document === 'undefined' ? null : createPortal(modal, document.body);
 };

@@ -1,0 +1,18 @@
+[
+  {
+    "role": "public",
+    "module": "Feed",
+    "submodule": "—",
+    "lists": [
+      {
+        "kind": "grelha",
+        "label": "",
+        "count": 20,
+        "sample": "Grelhados da Areia Preta 📍 Bissau Velho • Publicação • 25/11/2026, 09:00 Camarão da costa chegou fr"
+      }
+    ],
+    "paginationSizes": [],
+    "violations": [],
+    "badSizes": []
+  }
+]

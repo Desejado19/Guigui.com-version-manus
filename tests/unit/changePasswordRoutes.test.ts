@@ -5,6 +5,7 @@ import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import type { Express } from 'express';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { DEMO_CREDENTIALS } from '../../shared/demoCredentials.mjs';
 
 const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'guigui-change-password-'));
 process.env.GUIGUI_DATA_DIR = tempDir;
@@ -22,8 +23,8 @@ process.env.SCANNER_DOOR_CODE = 'TEST-DOOR';
 const PASSWORD = 'CorrectHorse42';
 const CITIZEN_EMAIL = 'cidadao.fluxo@test.guigui';
 const BUSINESS_EMAIL = 'empresa.fluxo@test.guigui';
-const DEMO_ADMIN_EMAIL = 'admin.teste@guigui.com';
-const DEMO_ADMIN_PASSWORD = 'Guigui@2026!';
+const DEMO_ADMIN_EMAIL = DEMO_CREDENTIALS.admin.email;
+const DEMO_ADMIN_PASSWORD = DEMO_CREDENTIALS.admin.password;
 
 const CITIZEN_NEW_PASSWORD = 'Citizen-Flow-92!';
 const BUSINESS_NEW_PASSWORD = 'Business-Flow-92!';

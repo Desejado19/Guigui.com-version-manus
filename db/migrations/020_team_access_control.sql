@@ -15,6 +15,7 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS access_permissions JSONB;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS access_preset TEXT;
 
 ALTER TABLE users DROP CONSTRAINT IF EXISTS users_access_status_check;
+ALTER TABLE users DROP CONSTRAINT IF EXISTS users_access_status_check;
 ALTER TABLE users ADD CONSTRAINT users_access_status_check
   CHECK (access_status IS NULL OR access_status IN ('active', 'pending', 'suspended', 'disabled'));
 
@@ -26,9 +27,11 @@ ALTER TABLE company_members ADD COLUMN IF NOT EXISTS invited_by TEXT;
 ALTER TABLE company_members ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
 
 ALTER TABLE company_members DROP CONSTRAINT IF EXISTS company_members_member_role_check;
+ALTER TABLE company_members DROP CONSTRAINT IF EXISTS company_members_member_role_check;
 ALTER TABLE company_members ADD CONSTRAINT company_members_member_role_check
   CHECK (member_role IN ('owner', 'manager', 'editor', 'finance', 'support', 'custom'));
 
+ALTER TABLE company_members DROP CONSTRAINT IF EXISTS company_members_status_check;
 ALTER TABLE company_members DROP CONSTRAINT IF EXISTS company_members_status_check;
 ALTER TABLE company_members ADD CONSTRAINT company_members_status_check
   CHECK (status IN ('invited', 'pending', 'active', 'suspended', 'disabled'));

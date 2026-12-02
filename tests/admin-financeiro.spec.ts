@@ -2,11 +2,12 @@ import { randomUUID } from 'node:crypto';
 import { expect, test, type Page } from './fixtures';
 import dotenv from 'dotenv';
 import { Pool } from 'pg';
+import { DEMO_CREDENTIALS } from '../shared/demoCredentials.mjs';
 
 dotenv.config();
 
 const ADMIN_EMAIL = 'admin.teste@guigui.com';
-const ADMIN_PASSWORD = 'Guigui@2026!';
+const ADMIN_PASSWORD = DEMO_CREDENTIALS.admin.password;
 const BUSINESS_EMAIL = 'empresa.teste@guigui.com';
 const BASE = process.env.PW_PORT ? `http://localhost:${process.env.PW_PORT}` : 'http://localhost:3000';
 

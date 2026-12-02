@@ -1,6 +1,7 @@
 import { expect, test, type Page } from './fixtures';
 import fs from 'node:fs';
 import path from 'node:path';
+import { DEMO_CREDENTIALS } from '../shared/demoCredentials.mjs';
 
 /**
  * AUDITORIA END-TO-END — Cidadão, Empresa e Administração.
@@ -16,8 +17,8 @@ import path from 'node:path';
  */
 
 const DEMO = {
-  citizen: { email: 'cidadao.teste@guigui.com', password: 'Guigui@2026!' },
-  business: { email: 'empresa.teste@guigui.com', password: 'Guigui@2026!' },
+  citizen: DEMO_CREDENTIALS.citizen,
+  business: DEMO_CREDENTIALS.business,
   admin: { email: 'admin.teste@guigui.com', password: 'Guigui2026!' },
 } as const;
 

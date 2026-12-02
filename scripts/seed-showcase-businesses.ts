@@ -12,15 +12,16 @@
  *
  * Idempotente: ids `showcase-co-*`, `showcase-ev-*`, `showcase-post-*`,
  * `showcase-promo-*` e upserts. Não toca em empresas existentes.
- * Contas criadas: empresa.showcaseNN@guigui.test / Guigui2026!
+ * Contas criadas: empresa.showcaseNN@guigui.test / DEMO_SEED_PASSWORD
  */
 import 'dotenv/config?override=true';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { Pool, type PoolClient } from 'pg';
 import { hashPassword } from '../server/modules/identity-access';
+import { DEMO_SEED_PASSWORD } from '../shared/demoCredentials.mjs';
 
-const SEED_PASSWORD = 'Guigui2026!';
+const SEED_PASSWORD = DEMO_SEED_PASSWORD;
 const SEED_DOMAIN = 'guigui.test';
 const ASSET_ROOT = path.resolve(process.cwd(), 'public', 'uploads', 'showcase');
 

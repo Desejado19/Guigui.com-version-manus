@@ -4,11 +4,12 @@ import path from 'node:path';
 import { expect, test, type Page } from './fixtures';
 import dotenv from 'dotenv';
 import { Pool } from 'pg';
+import { DEMO_CREDENTIALS } from '../shared/demoCredentials.mjs';
 
 dotenv.config();
 
 const ADMIN_EMAIL = 'admin.teste@guigui.com';
-const ADMIN_PASSWORD = 'Guigui@2026!';
+const ADMIN_PASSWORD = DEMO_CREDENTIALS.admin.password;
 const BUSINESS_EMAIL = 'empresa.teste@guigui.com';
 const PREFIX = `PW-COM-${randomUUID().slice(0, 6)}`;
 const PLAN_CODE = `${PREFIX.toLowerCase()}-plano`;
@@ -438,7 +439,7 @@ test('taxas de bilheteira e regras comerciais guardam versões e são restauráv
       LIMIT 1`,
   )).rows[0];
   expect(offer, 'deve existir um evento publicado com bilhetes disponíveis').toBeTruthy();
-  const citizenLogin = await request.post('/api/auth/login', { data: { email: 'cidadao.teste@guigui.com', password: 'Guigui@2026!' } });
+  const citizenLogin = await request.post('/api/auth/login', { data: DEMO_CREDENTIALS.citizen });
   expect(citizenLogin.ok()).toBeTruthy();
   const expectedBuyerTotal = Number(offer.price_xof) + Math.round(Number(offer.price_xof) * 11.5 / 100) + 250;
   const quoteCheck = await request.post('/api/tickets/purchase', {

@@ -138,6 +138,8 @@ export const BusinessDetailModal: React.FC<BusinessDetailModalProps> = ({
   const socialLinks = [
     { label: 'Facebook', href: business.socialLinks?.facebook },
     { label: 'Instagram', href: business.socialLinks?.instagram },
+    { label: 'TikTok', href: business.socialLinks?.tiktok },
+    { label: 'YouTube', href: business.socialLinks?.youtube },
   ].filter((link): link is { label: string; href: string } => Boolean(link.href?.trim()));
   const features = (business.features || []).filter((feature) => feature.trim());
   const products = (business.products || []).filter((product) => product.name.trim());

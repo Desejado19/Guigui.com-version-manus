@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Download, Eye, FileSpreadsheet, FileText, Pencil, ShieldCheck, ShieldOff, Store, X } from 'lucide-react';
+import { Download, Eye, FileSpreadsheet, FileText, ShieldCheck, ShieldOff, Store, X } from 'lucide-react';
 import type { Business, SubscriptionTier } from '../../../types';
 import {
   formatManagementDate,
@@ -32,6 +32,15 @@ interface BusinessesManagementPageProps {
   onBusinessesChanged: (businesses: Business[]) => void;
   onDecision: (id: string, decision: 'approve' | 'reject', reason?: string) => Promise<boolean | void>;
 }
+
+type SocialNetwork = 'facebook' | 'instagram' | 'tiktok' | 'youtube';
+const SOCIAL_NETWORKS: SocialNetwork[] = ['facebook', 'instagram', 'tiktok', 'youtube'];
+const SOCIAL_NETWORK_LABELS: Record<SocialNetwork, string> = {
+  facebook: 'Facebook',
+  instagram: 'Instagram',
+  tiktok: 'TikTok',
+  youtube: 'YouTube',
+};
 
 const TIER_LABELS: Record<SubscriptionTier, string> = {
   basic: 'Basic',
@@ -105,9 +114,6 @@ export const BusinessesManagementPage: React.FC<BusinessesManagementPageProps> =
     'desc',
   );
   const [detailId, setDetailId] = useState<string | null>(null);
-  const [editing, setEditing] = useState(false);
-  const [editForm, setEditForm] = useState<Record<string, string>>({});
-  const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<{ tone: 'success' | 'error'; message: string } | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
@@ -272,61 +278,6 @@ export const BusinessesManagementPage: React.FC<BusinessesManagementPageProps> =
     }
   };
 
-  const startEditing = (business: Business) => {
-    setEditing(true);
-    setFeedback(null);
-    setEditForm({
-      name: business.name || '',
-      categoryId: business.categoryId || '',
-      description: business.description || '',
-      phone: business.phone || '',
-      neighborhood: business.neighborhood || '',
-      address: business.address || '',
-      whatsapp: business.whatsapp || '',
-      publicEmail: business.publicEmail || business.email || '',
-      website: business.website || '',
-      openingHours: business.openingHours || '',
-    });
-  };
-
-  const saveEdit = async () => {
-    if (!detail) return;
-    setSaving(true);
-    setFeedback(null);
-    try {
-      const payload: Record<string, string> = {};
-      Object.entries(editForm).forEach(([key, value]) => {
-        const trimmed = value.trim();
-        // Campos vazios não são enviados: evita apagar dados obrigatórios e
-        // mantém a validação do servidor focada no que o administrador alterou.
-        if (trimmed) payload[key] = trimmed;
-      });
-      if (Object.keys(payload).length === 0) {
-        throw new Error('Altere pelo menos um campo antes de guardar.');
-      }
-      if (payload.description && payload.description.length < 30) {
-        throw new Error('A descrição deve conter pelo menos 30 caracteres.');
-      }
-      const response = await fetch(`/api/businesses/${encodeURIComponent(detail.id)}/profile`, {
-        method: 'PATCH',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok || !result.success) {
-        throw new Error(result.error || 'Não foi possível guardar as alterações.');
-      }
-      applyBusinessUpdate({ ...detail, ...payload });
-      setEditing(false);
-      setFeedback({ tone: 'success', message: 'Dados da empresa atualizados.' });
-    } catch (error) {
-      setFeedback({ tone: 'error', message: error instanceof Error ? error.message : 'Falha ao guardar as alterações.' });
-    } finally {
-      setSaving(false);
-    }
-  };
-
   const columns: Array<ManagementColumn<Business>> = [
     {
       key: 'name',
@@ -389,11 +340,8 @@ export const BusinessesManagementPage: React.FC<BusinessesManagementPageProps> =
       className: 'text-right',
       render: (business) => (
         <ManagementRowActions>
-          <ManagementActionButton onClick={() => { setDetailId(business.id); setEditing(false); setFeedback(null); }} title="Ver ficha">
+                      <ManagementActionButton onClick={() => { setDetailId(business.id); setFeedback(null); }} title="Ver ficha">
             <Eye className="h-3.5 w-3.5" /> Ver
-          </ManagementActionButton>
-          <ManagementActionButton onClick={() => { setDetailId(business.id); startEditing(business); }} title="Editar dados">
-            <Pencil className="h-3.5 w-3.5" /> Editar
           </ManagementActionButton>
           {(business.status === 'pending' || business.status === 'rejected') && (
             <ManagementActionButton tone="success" disabled={busyId === business.id} onClick={() => void decide(business, 'approve')}>
@@ -523,7 +471,7 @@ export const BusinessesManagementPage: React.FC<BusinessesManagementPageProps> =
                   <p className="text-[10px] font-medium text-slate-500">{detail.category || detail.categoryId} · {detail.neighborhood} · {detail.id}</p>
                 </div>
               </div>
-              <button type="button" onClick={() => { setDetailId(null); setEditing(false); }} className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100" aria-label="Fechar ficha">
+              <button type="button" onClick={() => setDetailId(null)} className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100" aria-label="Fechar ficha">
                 <X className="h-4 w-4" />
               </button>
             </div>
@@ -543,70 +491,32 @@ export const BusinessesManagementPage: React.FC<BusinessesManagementPageProps> =
                 </div>
               )}
 
-              {editing ? (
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  {[
-                    ['name', 'Nome'],
-                    ['phone', 'Telefone'],
-                    ['whatsapp', 'WhatsApp'],
-                    ['publicEmail', 'Email público'],
-                    ['neighborhood', 'Bairro / localização'],
-                    ['address', 'Endereço'],
-                    ['website', 'Website'],
-                    ['openingHours', 'Horário'],
-                  ].map(([key, label]) => (
-                    <label key={key} className="flex flex-col gap-1">
-                      <span className="text-[9px] font-black uppercase tracking-[0.14em] text-slate-500">{label}</span>
-                      <input value={editForm[key] || ''} onChange={(event) => setEditForm((current) => ({ ...current, [key]: event.target.value }))} className={inputClass} />
-                    </label>
-                  ))}
-                  <label className="flex flex-col gap-1 sm:col-span-2">
-                    <span className="text-[9px] font-black uppercase tracking-[0.14em] text-slate-500">Referência de categoria (ID)</span>
-                    <input value={editForm.categoryId || ''} onChange={(event) => setEditForm((current) => ({ ...current, categoryId: event.target.value }))} className={inputClass} />
-                  </label>
-                  <label className="flex flex-col gap-1 sm:col-span-2">
-                    <span className="text-[9px] font-black uppercase tracking-[0.14em] text-slate-500">Descrição (mínimo 30 caracteres)</span>
-                    <textarea rows={4} value={editForm.description || ''} onChange={(event) => setEditForm((current) => ({ ...current, description: event.target.value }))} className={inputClass} />
-                  </label>
-                </div>
-              ) : (
-                <dl className="grid grid-cols-1 gap-x-4 gap-y-2 sm:grid-cols-2">
-                  {[
-                    ['Telefone', detail.phone],
-                    ['WhatsApp', detail.whatsapp],
-                    ['Email', detail.publicEmail || detail.email],
-                    ['Endereço', detail.address],
-                    ['Horário', detail.openingHours],
-                    ['Website', detail.website],
-                    ['Categoria', detail.category || detail.categoryId],
-                    ['Descrição', detail.description],
-                  ].map(([label, value]) => (
-                    <div key={label}>
-                      <dt className="text-[9px] font-black uppercase tracking-[0.14em] text-slate-400">{label}</dt>
-                      <dd className="mt-0.5 text-[11px] font-medium text-slate-700">{value || '—'}</dd>
-                    </div>
-                  ))}
-                </dl>
-              )}
+              <dl className="grid grid-cols-1 gap-x-4 gap-y-2 sm:grid-cols-2">
+                {[
+                  ['Telefone', detail.phone],
+                  ['WhatsApp', detail.whatsapp],
+                  ['Email', detail.publicEmail || detail.email],
+                  ['Endereço', detail.address],
+                  ['Horário', detail.openingHours],
+                  ['Website', detail.website],
+                  ['Categoria', detail.category || detail.categoryId],
+                  ['Descrição', detail.description],
+                  ...SOCIAL_NETWORKS.map((network) => [SOCIAL_NETWORK_LABELS[network], detail.socialLinks?.[network] || '']),
+                ].map(([label, value]) => (
+                  <div key={label}>
+                    <dt className="text-[9px] font-black uppercase tracking-[0.14em] text-slate-400">{label}</dt>
+                    <dd className="mt-0.5 text-[11px] font-medium text-slate-700">{value || '—'}</dd>
+                  </div>
+                ))}
+              </dl>
             </div>
 
             <div className="flex flex-wrap items-center justify-end gap-2 border-t border-[var(--color-border-subtle)] p-3.5">
-              {editing ? (
-                <>
-                  <ManagementActionButton onClick={() => setEditing(false)} disabled={saving}>Cancelar</ManagementActionButton>
-                  <ManagementActionButton tone="primary" onClick={() => void saveEdit()} disabled={saving}>
-                    {saving ? 'A guardar…' : 'Guardar alterações'}
-                  </ManagementActionButton>
-                </>
+              <span className="mr-auto text-[10px] font-bold text-slate-500">Acesso de leitura. Os dados da empresa são editados pela própria empresa.</span>
+              {detail.status === 'active' ? (
+                <ManagementActionButton tone="warning" onClick={() => void changeStatus(detail, 'suspended')}><ShieldOff className="h-3.5 w-3.5" /> Suspender</ManagementActionButton>
               ) : (
-                <>
-                  <ManagementActionButton onClick={() => startEditing(detail)}><Pencil className="h-3.5 w-3.5" /> Editar</ManagementActionButton>
-                  {detail.status === 'active' ? (
-                    <ManagementActionButton tone="warning" onClick={() => void changeStatus(detail, 'suspended')}><ShieldOff className="h-3.5 w-3.5" /> Suspender</ManagementActionButton>
-                  ) : (
-                    <ManagementActionButton tone="success" onClick={() => void changeStatus(detail, 'active')}><ShieldCheck className="h-3.5 w-3.5" /> Reativar</ManagementActionButton>
-                  )}
-                </>
+                <ManagementActionButton tone="success" onClick={() => void changeStatus(detail, 'active')}><ShieldCheck className="h-3.5 w-3.5" /> Reativar</ManagementActionButton>
               )}
             </div>
           </div>

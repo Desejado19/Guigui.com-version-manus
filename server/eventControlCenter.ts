@@ -83,10 +83,25 @@ export interface EventControlCenter {
     description: string;
     organizerName: string;
     scannerDoorCode: string;
+    coverImage: string;
+    mediaType: string;
+    gallery: string[];
+    contactPhone: string;
+    contactEmail: string;
+    socialLinks: { facebook: string; instagram: string; whatsapp: string };
+    entryConditions: string;
+    salesOpen: boolean;
+    salesSuspendedReason: string;
+    salesSuspendedAt: string | null;
     createdAt: string | null;
     updatedAt: string | null;
   };
-  ticketTypes: Array<{ id: string; name: string; priceXOF: number; quantity: number; sold: number; available: number }>;
+  ticketTypes: Array<{
+    id: string; name: string; priceXOF: number; quantity: number; sold: number; reserved: number; available: number;
+    description?: string; benefits?: string[]; conditions?: string; minAge?: number | null;
+    maxPerBuyer?: number | null; salesStartAt?: string | null; salesEndAt?: string | null;
+    status?: string; highlighted?: boolean; hidden?: boolean; sortOrder?: number;
+  }>;
   tickets: EventTicketRow[];
   buyers: EventBuyerRow[];
   validations: Array<{ id: string; result: string; reason: string; ticketCode: string; operator: string; createdAt: string | null }>;
@@ -118,6 +133,12 @@ export interface EventControlCenter {
     ticketCodes: string[];
   }>;
   history: Array<{ action: string; result: string; resourceId: string; reason: string; actor: string; createdAt: string | null }>;
+  changeRequests: Array<{
+    id: string; kind: 'reschedule' | 'cancel' | 'edit'; title: string; summary: string; status: string;
+    originalDate: string; originalTime: string; proposedDate: string; proposedTime: string;
+    reason: string; message: string; decisionReason: string; reviewerName: string;
+    submittedAt: string | null; decidedAt: string | null;
+  }>;
   finance: {
     grossXOF: number;
     commissionXOF: number;
@@ -138,6 +159,7 @@ export interface EventControlCenter {
   indicators: {
     capacity: number;
     sold: number;
+    reserved: number;
     available: number;
     used: number;
     unused: number;
@@ -200,6 +222,7 @@ export async function loadEventControlCenter(
     salesByTypeResult,
     payoutResult,
     transactionResult,
+    changeRequestResult,
   ] = await Promise.all([
       pool.query(
         `SELECT e.id, e.company_id, e.title, e.status, e.starts_at, e.ends_at, e.data, e.created_at, e.updated_at,
@@ -210,12 +233,26 @@ export async function loadEventControlCenter(
       ),
       pool.query(
         `SELECT tt.id, tt.name, tt.price_xof, tt.quantity,
-                COUNT(t.id) FILTER (WHERE t.status IN ('valid','used'))::int AS sold
+                tt.description, tt.benefits, tt.conditions, tt.min_age, tt.max_per_buyer,
+                tt.sales_start_at::text AS sales_start_at, tt.sales_end_at::text AS sales_end_at,
+                tt.status, tt.highlighted, tt.hidden, tt.sort_order,
+                COUNT(t.id) FILTER (WHERE t.status IN ('valid','used'))::int AS sold,
+                COUNT(t.id) FILTER (WHERE t.status = 'pending')::int AS pending_tickets,
+                -- O checkout reserva inventário em ticket_reservations (uma
+                -- linha por quantidade), não em bilhetes 'pending': contar só
+                -- os bilhetes deixaria a disponibilidade acima da real.
+                COALESCE((
+                  SELECT SUM(tr.quantity)
+                    FROM ticket_reservations tr
+                   WHERE tr.ticket_type_id = tt.id
+                     AND tr.status = 'pending'
+                     AND tr.expires_at > NOW()
+                ), 0)::int AS reserved_quantity
            FROM ticket_types tt
            LEFT JOIN tickets t ON t.ticket_type_id = tt.id
           WHERE tt.event_id = $1
           GROUP BY tt.id
-          ORDER BY tt.price_xof DESC, tt.name ASC`,
+          ORDER BY tt.sort_order ASC, tt.price_xof DESC, tt.name ASC`,
         [eventId],
       ),
       pool.query(
@@ -376,6 +413,14 @@ export async function loadEventControlCenter(
           LIMIT 500`,
         [eventId],
       ),
+      pool.query(
+        `SELECT id, title, summary, status, payload, decision_reason, reviewer_name, submitted_at, decided_at
+           FROM moderation_submissions
+          WHERE type='event' AND reference_id=$1
+          ORDER BY submitted_at DESC
+          LIMIT 25`,
+        [eventId],
+      ),
     ]);
 
   const eventRow = eventResult.rows[0];
@@ -385,13 +430,31 @@ export async function loadEventControlCenter(
   const ticketTypes = typeResult.rows.map((row) => {
     const quantity = num(row.quantity);
     const sold = num(row.sold);
+    // Reservas = checkout (`ticket_reservations`) + eventuais bilhetes
+    // pendentes antigos; ambos bloqueiam a mesma capacidade.
+    const reserved = num(row.pending_tickets) + num(row.reserved_quantity);
+    const benefits = Array.isArray(row.benefits) ? row.benefits.map((item) => String(item)).filter(Boolean) : [];
     return {
       id: str(row.id),
       name: str(row.name),
       priceXOF: num(row.price_xof),
       quantity,
       sold,
-      available: Math.max(0, quantity - sold),
+      reserved,
+      // "Vendido" é bilhete emitido e pago; a reserva pendente não é venda,
+      // mas continua a bloquear inventário até expirar.
+      available: Math.max(0, quantity - sold - reserved),
+      ...(row.description ? { description: str(row.description) } : {}),
+      ...(benefits.length ? { benefits } : {}),
+      ...(row.conditions ? { conditions: str(row.conditions) } : {}),
+      minAge: row.min_age === null || row.min_age === undefined ? null : num(row.min_age),
+      maxPerBuyer: row.max_per_buyer === null || row.max_per_buyer === undefined ? null : num(row.max_per_buyer),
+      salesStartAt: row.sales_start_at ? str(row.sales_start_at) : null,
+      salesEndAt: row.sales_end_at ? str(row.sales_end_at) : null,
+      status: str(row.status) || 'active',
+      highlighted: row.highlighted === true,
+      hidden: row.hidden === true,
+      sortOrder: num(row.sort_order),
     };
   });
 
@@ -528,6 +591,8 @@ export async function loadEventControlCenter(
   const used = countsByStatus.get('used') ?? 0;
   const unused = countsByStatus.get('valid') ?? 0;
   const cancelled = countsByStatus.get('cancelled') ?? 0;
+  // Soma por tipo para que a decomposição da capacidade seja exacta.
+  const reserved = ticketTypes.reduce((sum, type) => sum + type.reserved, 0);
   const sold = used + unused;
   const capacity = ticketTypes.reduce((sum, type) => sum + type.quantity, 0);
   const revenueXOF = salesByTypeResult.rows.reduce((sum, row) => sum + num(row.revenue), 0);
@@ -552,6 +617,29 @@ export async function loadEventControlCenter(
     createdAt: iso(row.created_at),
   }));
 
+  const changeRequests = changeRequestResult.rows.map((row) => {
+    const payload = (row.payload && typeof row.payload === 'object' ? row.payload : {}) as Record<string, unknown>;
+    const kind: 'reschedule' | 'cancel' | 'edit' =
+      payload.changeKind === 'reschedule' ? 'reschedule' : payload.changeKind === 'cancel' ? 'cancel' : 'edit';
+    return {
+      id: str(row.id),
+      kind,
+      title: str(row.title),
+      summary: str(row.summary),
+      status: str(row.status),
+      originalDate: str(payload.originalDate),
+      originalTime: str(payload.originalTime),
+      proposedDate: str(payload.proposedDate),
+      proposedTime: str(payload.proposedTime),
+      reason: str(payload.reason),
+      message: str(payload.message || payload.notes),
+      decisionReason: str(row.decision_reason),
+      reviewerName: str(row.reviewer_name),
+      submittedAt: iso(row.submitted_at),
+      decidedAt: iso(row.decided_at),
+    };
+  });
+
   return {
     event: {
       id: str(eventRow.id),
@@ -569,10 +657,25 @@ export async function loadEventControlCenter(
       description: str(data.description),
       organizerName: str(data.organizerName) || str(eventRow.company_name),
       scannerDoorCode: str(data.scannerDoorCode),
+      coverImage: str(data.coverImage),
+      mediaType: str(data.mediaType) || 'image',
+      gallery: Array.isArray(data.gallery) ? data.gallery.filter((item): item is string => typeof item === 'string').slice(0, 20) : [],
+      contactPhone: str(data.contactPhone),
+      contactEmail: str(data.contactEmail),
+      socialLinks: {
+        facebook: str((data.socialLinks as Record<string, unknown> | undefined)?.facebook),
+        instagram: str((data.socialLinks as Record<string, unknown> | undefined)?.instagram),
+        whatsapp: str((data.socialLinks as Record<string, unknown> | undefined)?.whatsapp),
+      },
+      entryConditions: str(data.entryConditions),
+      salesOpen: data.salesOpen !== false && data.ticketSalesOpen !== false,
+      salesSuspendedReason: str(data.salesSuspensionReason),
+      salesSuspendedAt: iso(data.salesSuspendedAt),
       createdAt: iso(eventRow.created_at),
       updatedAt: iso(eventRow.updated_at),
     },
     ticketTypes,
+    changeRequests,
     tickets,
     buyers,
     validations,
@@ -602,7 +705,8 @@ export async function loadEventControlCenter(
     indicators: {
       capacity,
       sold,
-      available: Math.max(0, capacity - sold),
+      reserved,
+      available: Math.max(0, capacity - sold - reserved),
       used,
       unused,
       cancelled,
@@ -675,6 +779,7 @@ const summaryRows = (data: EventControlCenter): Array<[string, string]> => [
   ['Local', data.event.location],
   ['Capacidade', String(data.indicators.capacity)],
   ['Bilhetes vendidos', String(data.indicators.sold)],
+  ['Reservas pendentes', String(data.indicators.reserved)],
   ['Bilhetes utilizados', String(data.indicators.used)],
   ['Bilhetes por usar', String(data.indicators.unused)],
   ['Bilhetes cancelados', String(data.indicators.cancelled)],

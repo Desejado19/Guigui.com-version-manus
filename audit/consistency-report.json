@@ -1,0 +1,257 @@
+{
+  "generatedAt": "2026-12-02T20:29:11.215Z",
+  "totals": {
+    "checks": 18,
+    "failed": 1,
+    "skipped": 0,
+    "violatingRows": 2
+  },
+  "findings": [
+    {
+      "id": "orders_paid_without_tickets",
+      "severity": "critical",
+      "title": "Pedido pago sem qualquer bilhete emitido",
+      "modules": [
+        "payments",
+        "ticketing"
+      ],
+      "why": "O cliente pagou e não recebeu bilhete: dinheiro cobrado sem entrega.",
+      "violatingRows": 0,
+      "skipped": null,
+      "samples": []
+    },
+    {
+      "id": "live_tickets_on_unpaid_orders",
+      "severity": "critical",
+      "title": "Bilhete válido/utilizado em pedido não pago",
+      "modules": [
+        "payments",
+        "ticketing",
+        "scanner"
+      ],
+      "why": "Bilhete emitido sem pagamento confirmado (ou pedido mudou de estado sem propagar).",
+      "violatingRows": 0,
+      "skipped": null,
+      "samples": []
+    },
+    {
+      "id": "overbooked_ticket_types",
+      "severity": "critical",
+      "title": "Tipo de bilhete com mais bilhetes emitidos do que capacidade",
+      "modules": [
+        "ticketing",
+        "events"
+      ],
+      "why": "Overbooking: portaria pode aceitar mais pessoas do que o espaço permite.",
+      "violatingRows": 0,
+      "skipped": null,
+      "samples": []
+    },
+    {
+      "id": "refunded_orders_with_live_tickets",
+      "severity": "critical",
+      "title": "Pedido reembolsado com bilhetes ainda válidos",
+      "modules": [
+        "payments",
+        "ticketing",
+        "scanner"
+      ],
+      "why": "Reembolso não propagou para o bilhete: entrada possível depois de devolver o dinheiro.",
+      "violatingRows": 0,
+      "skipped": null,
+      "samples": []
+    },
+    {
+      "id": "payments_paid_without_paid_order",
+      "severity": "critical",
+      "title": "Pagamento confirmado em pedido não pago",
+      "modules": [
+        "payments",
+        "orders"
+      ],
+      "why": "Operadora confirma dinheiro mas o pedido não avança para pago.",
+      "violatingRows": 0,
+      "skipped": null,
+      "samples": []
+    },
+    {
+      "id": "double_checkin",
+      "severity": "critical",
+      "title": "Bilhete aceite mais de uma vez na portaria",
+      "modules": [
+        "scanner",
+        "ticketing"
+      ],
+      "why": "Dupla entrada: o bloqueio de reutilização falhou.",
+      "violatingRows": 0,
+      "skipped": null,
+      "samples": []
+    },
+    {
+      "id": "paid_orders_without_paid_payment",
+      "severity": "high",
+      "title": "Pedido pago sem transacção de pagamento confirmada",
+      "modules": [
+        "payments",
+        "orders"
+      ],
+      "why": "Receita apresentada sem suporte no registo de pagamentos.",
+      "violatingRows": 2,
+      "skipped": null,
+      "samples": [
+        {
+          "id": "demo-ord-002",
+          "status": "paid",
+          "gross_amount_xof": 3500
+        },
+        {
+          "id": "demo-ord-001",
+          "status": "paid",
+          "gross_amount_xof": 5000
+        }
+      ]
+    },
+    {
+      "id": "order_gross_mismatch",
+      "severity": "high",
+      "title": "Valor do pedido difere da soma dos bilhetes emitidos",
+      "modules": [
+        "payments",
+        "ticketing",
+        "finance"
+      ],
+      "why": "Receita do pedido e valor efectivo dos bilhetes contam histórias diferentes.",
+      "violatingRows": 0,
+      "skipped": null,
+      "samples": []
+    },
+    {
+      "id": "ticket_event_mismatch",
+      "severity": "high",
+      "title": "Bilhete associado a evento diferente do pedido",
+      "modules": [
+        "ticketing",
+        "events"
+      ],
+      "why": "O bilhete aparece no evento errado no centro de controlo e no scanner.",
+      "violatingRows": 0,
+      "skipped": null,
+      "samples": []
+    },
+    {
+      "id": "refunds_on_live_tickets",
+      "severity": "high",
+      "title": "Reembolso registado mas bilhete continua utilizável",
+      "modules": [
+        "ticketing",
+        "finance"
+      ],
+      "why": "A lista de reembolsos e o indicador de bilhetes vendidos contradizem-se.",
+      "violatingRows": 0,
+      "skipped": null,
+      "samples": []
+    },
+    {
+      "id": "order_amount_breakdown",
+      "severity": "high",
+      "title": "Pedido com líquido + taxa diferente do valor bruto",
+      "modules": [
+        "payments",
+        "finance"
+      ],
+      "why": "Comissão e valor da empresa não fecham com o valor cobrado.",
+      "violatingRows": 0,
+      "skipped": null,
+      "samples": []
+    },
+    {
+      "id": "companies_active_without_owner",
+      "severity": "high",
+      "title": "Empresa activa sem proprietário válido",
+      "modules": [
+        "businesses",
+        "identity"
+      ],
+      "why": "Empresa visível sem conta responsável (ou utilizador eliminado).",
+      "violatingRows": 0,
+      "skipped": null,
+      "samples": []
+    },
+    {
+      "id": "published_events_without_company",
+      "severity": "high",
+      "title": "Evento publicado sem empresa organizadora",
+      "modules": [
+        "events",
+        "businesses"
+      ],
+      "why": "Evento à venda sem responsável operacional (scanner, repasses).",
+      "violatingRows": 0,
+      "skipped": null,
+      "samples": []
+    },
+    {
+      "id": "published_events_company_inactive",
+      "severity": "medium",
+      "title": "Evento publicado por empresa suspensa/rejeitada/pendente",
+      "modules": [
+        "events",
+        "businesses"
+      ],
+      "why": "A empresa não está activa mas o evento continua à venda.",
+      "violatingRows": 0,
+      "skipped": null,
+      "samples": []
+    },
+    {
+      "id": "stale_pending_tickets",
+      "severity": "medium",
+      "title": "Reserva pendente com mais de 24 horas",
+      "modules": [
+        "ticketing",
+        "inventory"
+      ],
+      "why": "Inventário bloqueado por reservas que nunca expiraram.",
+      "violatingRows": 0,
+      "skipped": null,
+      "samples": []
+    },
+    {
+      "id": "review_score_mismatch",
+      "severity": "medium",
+      "title": "Avaliação com peso e classificação qualitativa incoerentes",
+      "modules": [
+        "reviews"
+      ],
+      "why": "A média do perfil da empresa é calculada com pesos contraditórios.",
+      "violatingRows": 0,
+      "skipped": null,
+      "samples": []
+    },
+    {
+      "id": "notifications_orphan_user",
+      "severity": "low",
+      "title": "Notificação para utilizador inexistente",
+      "modules": [
+        "notifications"
+      ],
+      "why": "Aviso que nunca chega a ninguém (contador inconsistente).",
+      "violatingRows": 0,
+      "skipped": null,
+      "samples": []
+    },
+    {
+      "id": "duplicate_company_membership",
+      "severity": "low",
+      "title": "Utilizador associado a várias empresas activas",
+      "modules": [
+        "businesses",
+        "identity"
+      ],
+      "why": "A área da empresa fica ambígua sobre qual negócio gerir.",
+      "violatingRows": 0,
+      "skipped": null,
+      "samples": []
+    }
+  ]
+}

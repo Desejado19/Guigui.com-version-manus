@@ -223,6 +223,48 @@ function notificationContent(status: SubmissionStatus, title: string, reason: st
   }
 }
 
+/**
+ * Notifica os compradores efetivamente afetados por uma alteração ao evento.
+ * Uma notificação por comprador e por pedido de alteração: repetir a decisão
+ * (ou reprocessar a submissão) não duplica avisos.
+ */
+async function notifyEventBuyers(
+  client: PoolClient,
+  eventId: string,
+  input: { submissionId: string; title: string; message: string },
+): Promise<number> {
+  const buyers = await client.query(
+    `SELECT DISTINCT o.buyer_user_id AS user_id
+       FROM orders o
+       JOIN tickets t ON t.order_id = o.id
+      WHERE t.event_id = $1 AND o.buyer_user_id IS NOT NULL`,
+    [eventId],
+  );
+  let sent = 0;
+  for (const buyer of buyers.rows) {
+    const userId = String(buyer.user_id || '');
+    if (!userId) continue;
+    const inserted = await client.query(
+      `INSERT INTO notifications (id, user_id, category, title, message, metadata)
+       SELECT $1, $2, 'event', $3, $4, $5::jsonb
+        WHERE NOT EXISTS (
+          SELECT 1 FROM notifications
+           WHERE user_id = $2 AND category = 'event' AND metadata->>'submissionId' = $6
+        )`,
+      [
+        `NTC-${randomUUID()}`,
+        userId,
+        input.title,
+        input.message,
+        JSON.stringify({ submissionId: input.submissionId, eventId, changeKind: 'event_change' }),
+        input.submissionId,
+      ],
+    );
+    sent += inserted.rowCount || 0;
+  }
+  return sent;
+}
+
 function buildWhere(filters: SubmissionFilters, includeStatus: boolean) {
   const conditions: string[] = [];
   const params: unknown[] = [];
@@ -491,9 +533,85 @@ export async function decideModerationSubmission(input: DecisionInput): Promise<
     const submissionType = String(row.type);
     if (referenceId && input.action !== 'in_review') {
       if (submissionType === 'event') {
-        const eventStatus = input.action === 'approve' ? 'published' : input.action === 'reject' ? 'rejected' : null;
-        if (eventStatus) {
-          await client.query('UPDATE events SET status=$2, updated_at=NOW() WHERE id=$1', [referenceId, eventStatus]);
+        const payload = asObject(row.payload);
+        const changeKind = String(payload.changeKind || '');
+        if (changeKind === 'reschedule' || changeKind === 'cancel') {
+          if (input.action === 'approve') {
+            const eventResult = await client.query(
+              'SELECT id, title, status, data FROM events WHERE id=$1 FOR UPDATE',
+              [referenceId],
+            );
+            const eventRow = eventResult.rows[0] as Row | undefined;
+            if (!eventRow) {
+              throw new ModerationSubmissionError('O evento associado já não existe.', 'EVENT_NOT_FOUND', 404);
+            }
+            if (changeKind === 'cancel') {
+              await client.query(
+                `UPDATE events
+                    SET status='cancelled',
+                        data = COALESCE(data, '{}'::jsonb) || $2::jsonb,
+                        updated_at=NOW()
+                  WHERE id=$1`,
+                [
+                  referenceId,
+                  JSON.stringify({
+                    salesOpen: false,
+                    ticketSalesOpen: false,
+                    cancelledAt: new Date().toISOString(),
+                    cancellationReason: String(payload.reason || ''),
+                    cancellationMessage: String(payload.message || ''),
+                  }),
+                ],
+              );
+              // O evento cancelado deixa de vender em qualquer mecanismo, mesmo
+              // que alguém reabra o evento sem reativar explicitamente os tipos.
+              await client.query("UPDATE ticket_types SET status='closed', updated_at=NOW() WHERE event_id=$1", [referenceId]);
+              await notifyEventBuyers(client, referenceId, {
+                submissionId: input.id,
+                title: `Evento cancelado: ${String(eventRow.title || payload.eventTitle || '')}`.trim(),
+                message: `O evento foi cancelado. ${String(payload.message || payload.reason || '')} Os bilhetes já adquiridos mantêm-se registados na sua conta. Contacte o organizador para informação sobre reembolso ou alternativas.`,
+              });
+            } else {
+              const proposedDate = String(payload.proposedDate || '');
+              const proposedTime = String(payload.proposedTime || '');
+              if (!/^\d{4}-\d{2}-\d{2}$/.test(proposedDate) || !/^\d{2}:\d{2}$/.test(proposedTime)) {
+                throw new ModerationSubmissionError('A nova data/hora do pedido de remarcação é inválida.', 'INVALID_RESCHEDULE_PAYLOAD', 422);
+              }
+              const previousData = asObject(eventRow.data);
+              await client.query(
+                `UPDATE events
+                    SET starts_at=$2::timestamptz,
+                        data = COALESCE(data, '{}'::jsonb) || $3::jsonb,
+                        updated_at=NOW()
+                  WHERE id=$1`,
+                [
+                  referenceId,
+                  `${proposedDate}T${proposedTime}:00Z`,
+                  JSON.stringify({
+                    date: proposedDate,
+                    time: proposedTime,
+                    rescheduledFrom: {
+                      date: String(previousData.date || payload.originalDate || ''),
+                      time: String(previousData.time || payload.originalTime || ''),
+                    },
+                    rescheduledAt: new Date().toISOString(),
+                    rescheduleReason: String(payload.reason || ''),
+                    rescheduleNote: String(payload.notes || ''),
+                  }),
+                ],
+              );
+              await notifyEventBuyers(client, referenceId, {
+                submissionId: input.id,
+                title: `Evento remarcado: ${String(eventRow.title || payload.eventTitle || '')}`.trim(),
+                message: `O evento foi remarcado para ${proposedDate} às ${proposedTime} (antes: ${String(payload.originalDate || '')} ${String(payload.originalTime || '')}). Os bilhetes adquiridos continuam válidos para a nova data.`,
+              });
+            }
+          }
+        } else {
+          const eventStatus = input.action === 'approve' ? 'published' : input.action === 'reject' ? 'rejected' : null;
+          if (eventStatus) {
+            await client.query('UPDATE events SET status=$2, updated_at=NOW() WHERE id=$1', [referenceId, eventStatus]);
+          }
         }
       } else if (submissionType === 'campaign' || submissionType === 'promotion' || submissionType === 'post' || submissionType === 'ticket') {
         // Conteúdo agendado: a publicação automática só é desbloqueada depois

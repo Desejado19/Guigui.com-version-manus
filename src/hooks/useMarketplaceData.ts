@@ -145,6 +145,27 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : 'Ocorreu um erro ao carregar os dados do marketplace.';
 }
 
+/**
+ * Limite de tempo de cada carregamento do marketplace. Sem isto um pedido que
+ * fica pendurado deixa a aplicação em `loading` para sempre: a agenda aparece
+ * vazia e o utilizador fica a olhar para um carregamento que nunca termina.
+ */
+const MARKETPLACE_REQUEST_TIMEOUT_MS = 15_000;
+const MARKETPLACE_RETRY_DELAY_MS = 900;
+
+/**
+ * GET do marketplace com limite de tempo e uma repetição em falhas
+ * transitórias (rede, 429 do limitador de pedidos ou 5xx), que são as que
+ * fazem os eventos desaparecerem sem haver um erro permanente no servidor.
+ */
+async function fetchMarketplace(url: string, signal: AbortSignal, retry = true): Promise<Response> {
+  const response = await fetch(url, { signal, cache: 'no-store' });
+  const transient = response.status === 429 || response.status >= 500;
+  if (!transient || !retry) return response;
+  await new Promise((resolve) => setTimeout(resolve, MARKETPLACE_RETRY_DELAY_MS));
+  return fetch(url, { signal, cache: 'no-store' });
+}
+
 function arraysAreEqual<T>(left: T[], right: T[]): boolean {
   return JSON.stringify(left) === JSON.stringify(right);
 }
@@ -173,11 +194,17 @@ export function useMarketplaceData(): MarketplaceData {
 
   useEffect(() => {
     let cancelled = false;
+    const controller = new AbortController();
+    let timedOut = false;
+    const timeout = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, MARKETPLACE_REQUEST_TIMEOUT_MS);
 
     const loadMarketplace = async () => {
       let resolvedSource: 'postgres' | 'local' | null = null;
       try {
-        const healthResponse = await fetch('/api/health');
+        const healthResponse = await fetchMarketplace('/api/health', controller.signal);
         if (!healthResponse.ok) throw new Error(`A verificação do servidor falhou (${healthResponse.status}).`);
         const health = await healthResponse.json() as unknown;
         const databaseHealth = isRecord(health) && isRecord(health.database) ? health.database : null;
@@ -189,9 +216,9 @@ export function useMarketplaceData(): MarketplaceData {
           resolvedSource = 'postgres';
           setSource('postgres');
           const [categoryResponse, businessResponse, eventResponse] = await Promise.all([
-            fetch('/api/categories'),
-            fetch('/api/businesses'),
-            fetch('/api/events'),
+            fetchMarketplace('/api/categories', controller.signal),
+            fetchMarketplace('/api/businesses', controller.signal),
+            fetchMarketplace('/api/events', controller.signal),
           ]);
           if (!categoryResponse.ok) throw new Error(`O catálogo de categorias falhou (${categoryResponse.status}).`);
           if (!businessResponse.ok) throw new Error(`A lista de empresas falhou (${businessResponse.status}).`);
@@ -224,7 +251,7 @@ export function useMarketplaceData(): MarketplaceData {
           setGroups(CATEGORY_GROUPS.map(({ id, name, description }) => ({ id, name, description })));
           setCategories(MAIN_CATEGORIES);
 
-          const businessResponse = await fetch('/api/businesses');
+          const businessResponse = await fetchMarketplace('/api/businesses', controller.signal);
           if (!businessResponse.ok) throw new Error(`A lista local de empresas falhou (${businessResponse.status}).`);
           const businessPayload = await businessResponse.json();
           const storedBusinesses = arrayFromPayload<PersistedBusinessProfile>(businessPayload, 'businesses', '/api/businesses');
@@ -238,11 +265,15 @@ export function useMarketplaceData(): MarketplaceData {
         }
 
         if (cancelled) return;
+        clearTimeout(timeout);
         setError(null);
         setStatus('ready');
       } catch (loadError) {
         if (cancelled) return;
-        const message = errorMessage(loadError);
+        clearTimeout(timeout);
+        const message = timedOut
+          ? 'O servidor demorou demasiado tempo a responder. A mostrar os últimos dados guardados.'
+          : errorMessage(loadError);
         setError(message);
         if (resolvedSource === 'postgres') {
           // Sem rede, usa a última cache IndexedDB em vez de mostrar o site
@@ -290,6 +321,8 @@ export function useMarketplaceData(): MarketplaceData {
     void loadMarketplace();
     return () => {
       cancelled = true;
+      clearTimeout(timeout);
+      controller.abort();
     };
   }, []);
 

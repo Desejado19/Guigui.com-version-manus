@@ -1,4 +1,5 @@
 import { expect, test, type Page } from './fixtures';
+import { DEMO_CREDENTIALS } from '../shared/demoCredentials.mjs';
 
 type Role = 'user' | 'business' | 'admin';
 
@@ -7,7 +8,11 @@ const ACCOUNTS: Record<Role, string> = {
   business: 'empresa.teste@guigui.com',
   admin: 'admin.teste@guigui.com',
 };
-const PASSWORD = 'Guigui@2026!';
+const PASSWORDS: Record<Role, string> = {
+  user: DEMO_CREDENTIALS.citizen.password,
+  business: DEMO_CREDENTIALS.business.password,
+  admin: DEMO_CREDENTIALS.admin.password,
+};
 const ENTRY_LABELS: Record<Role, string> = {
   user: 'A minha área pessoal',
   business: 'Área da Minha Empresa',
@@ -24,7 +29,7 @@ async function authenticateDark(page: Page, role: Role, { retries = 3, baseDelay
     await page.waitForSelector('form', { timeout: 12_000 }).catch(() => undefined);
     if (await page.locator('input[name=email]').count() > 0) {
       await page.locator('input[name=email]').fill(ACCOUNTS[role]);
-      await page.locator('input[name=password]').fill(PASSWORD);
+      await page.locator('input[name=password]').fill(PASSWORDS[role]);
       await page.locator('button[type=submit]').click();
       await page.waitForURL('/', { timeout: 20_000 }).catch(() => undefined);
     }
@@ -34,7 +39,7 @@ async function authenticateDark(page: Page, role: Role, { retries = 3, baseDelay
       // Fallback educado: tenta novamente o login via API e injeta o cookie manualmente
       // se o servidor devolver o cookie no header Set-Cookie (curl confirmou que devolve).
       const login = await page.request.post('/api/auth/login', {
-        data: { email: ACCOUNTS[role], password: PASSWORD },
+        data: { email: ACCOUNTS[role], password: PASSWORDS[role] },
       });
       const payload = await login.json().catch(() => ({}));
       if (login.ok()) {
@@ -96,14 +101,14 @@ async function authenticateDark(page: Page, role: Role, { retries = 3, baseDelay
   await page.waitForSelector('form', { timeout: 12_000 }).catch(() => undefined);
   if (await page.locator('input[name=email]').count() > 0) {
     await page.locator('input[name=email]').fill(ACCOUNTS[role]);
-    await page.locator('input[name=password]').fill(PASSWORD);
+    await page.locator('input[name=password]').fill(PASSWORDS[role]);
     await page.locator('button[type=submit]').click();
     await page.waitForURL('/', { timeout: 20_000 }).catch(() => undefined);
   }
   const alreadyLoggedInFallback = await page.locator('button[title="Sessão Iniciada"]').count();
   if (alreadyLoggedInFallback === 0) {
     const fallback = await page.request.post('/api/auth/login', {
-      data: { email: ACCOUNTS[role], password: PASSWORD },
+      data: { email: ACCOUNTS[role], password: PASSWORDS[role] },
     });
     const fallbackPayload = await fallback.json();
     expect(fallback.ok(), `login real falhou para ${role}: ${JSON.stringify(fallbackPayload)}`).toBeTruthy();

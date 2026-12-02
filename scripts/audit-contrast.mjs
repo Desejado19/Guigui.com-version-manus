@@ -28,6 +28,7 @@
 import { chromium, request as playwrightRequest } from 'playwright';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
+import { DEMO_CREDENTIALS } from '../shared/demoCredentials.mjs';
 
 const ARGS = process.argv.slice(2);
 const arg = (name, fallback) => {
@@ -58,14 +59,14 @@ const UPDATE_BASELINE = ARGS.includes('--update-baseline') || arg('update-baseli
 const BASELINE_ACTIVE = Boolean(BASELINE_ARG) || UPDATE_BASELINE;
 
 const ACCOUNT = {
-  email: String(arg('email', process.env.AUDIT_EMAIL || 'admin.teste@guigui.com')),
-  password: String(arg('password', process.env.AUDIT_PASSWORD || 'Guigui@2026!')),
+  email: String(arg('email', process.env.AUDIT_EMAIL || DEMO_CREDENTIALS.admin.email)),
+  password: String(arg('password', process.env.AUDIT_PASSWORD || DEMO_CREDENTIALS.admin.password)),
 };
 
 /** Contas demo usadas para as vistas de Cidadão e Empresa. */
 const ROLE_ACCOUNTS = {
-  citizen: { email: 'cidadao.teste@guigui.com', password: 'Guigui@2026!' },
-  business: { email: 'empresa.teste@guigui.com', password: 'Guigui@2026!' },
+  citizen: DEMO_CREDENTIALS.citizen,
+  business: DEMO_CREDENTIALS.business,
 };
 
 /** Páginas públicas: aria-label do botão de navegação principal (Navbar). */

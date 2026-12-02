@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
-export const MANAGEMENT_PAGE_SIZES = [20, 30, 50, 100, 200] as const;
+// Regra do produto: todas as listas de gestão mostram 20 registos por página.
+export const MANAGEMENT_PAGE_SIZES = [20] as const;
 export const MANAGEMENT_DEFAULT_PAGE_SIZE = 20;
 
 export type SortDirection = 'asc' | 'desc';
@@ -29,9 +30,8 @@ function readState<F extends string>(
       sortKey: typeof parsed.sortKey === 'string' ? parsed.sortKey : fallback.sortKey,
       sortDirection: parsed.sortDirection === 'desc' ? 'desc' : 'asc',
       page: typeof parsed.page === 'number' && parsed.page > 0 ? parsed.page : 1,
-      pageSize: MANAGEMENT_PAGE_SIZES.includes((parsed.pageSize ?? 0) as (typeof MANAGEMENT_PAGE_SIZES)[number])
-        ? (parsed.pageSize as number)
-        : fallback.pageSize,
+      // Preferencias antigas (30/50/100/200) sao ignoradas: 20 por pagina.
+      pageSize: MANAGEMENT_DEFAULT_PAGE_SIZE,
     };
   } catch {
     return fallback;
@@ -95,8 +95,8 @@ export function useManagementListState<F extends string>(
     setState((current) => ({ ...current, page }));
   }, []);
 
-  const setPageSize = useCallback((pageSize: number) => {
-    setState((current) => ({ ...current, pageSize, page: 1 }));
+  const setPageSize = useCallback((_pageSize: number) => {
+    setState((current) => ({ ...current, pageSize: MANAGEMENT_DEFAULT_PAGE_SIZE, page: 1 }));
   }, []);
 
   const reset = useCallback(() => {

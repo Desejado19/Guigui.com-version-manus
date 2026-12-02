@@ -6,25 +6,27 @@
  * 
  * @see seed-demo.spec.ts for seed data origin
  */
+import { DEMO_CREDENTIALS, DEMO_SEED_PASSWORD } from '../../shared/demoCredentials.mjs';
+
 export const DemoAccounts = {
   /** Citizen (citizen) demo account */
   citizen: {
     email: 'cidadao.seed01@guigui.test',
-    password: 'Guigui2026!',
+    password: DEMO_SEED_PASSWORD,
     name: 'Cidadão Teste',
   },
 
   /** Company (business) demo account */
   company: {
     email: 'empresa.seed01@guigui.test',
-    password: 'Guigui2026!',
+    password: DEMO_SEED_PASSWORD,
     name: 'Empresa Teste',
   },
 
   /** Admin demo account */
   admin: {
-    email: 'admin.teste@guigui.com',
-    password: 'Guigui2026!',
+    email: DEMO_CREDENTIALS.admin.email,
+    password: DEMO_CREDENTIALS.admin.password,
     role: 'admin' as const,
   },
 

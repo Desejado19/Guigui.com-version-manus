@@ -964,6 +964,23 @@ html.dark .guigui-navbar .guigui-brand-mark svg path { fill: var(--color-green-1
 .guigui-hero-copy { max-width: 650px; margin: 0 auto 26px; color: var(--color-green-100); font-size: 15px; line-height: 1.65; }
 .guigui-home-hero { padding-top: clamp(30px, 5vw, 58px); padding-bottom: 34px; }
 .guigui-home-hero .guigui-hero-title { font-size: clamp(30px, 4.5vw, 52px); }
+/* Banner fotográfico do hero: a imagem publicada em Identidade Visual
+   (ativo «hero») substitui o fundo verde. O gradiente garante contraste ao
+   texto sem esconder a fotografia; o enquadramento privilegia o skyline. */
+.guigui-home-hero.has-banner {
+  background-color: #071f1d;
+  background-image:
+    linear-gradient(180deg, rgba(5, 24, 22, 0.78) 0%, rgba(5, 24, 22, 0.46) 44%, rgba(5, 24, 22, 0.8) 100%),
+    var(--guigui-hero-banner);
+  background-size: cover, cover;
+  background-position: center, center 42%;
+  background-repeat: no-repeat, no-repeat;
+}
+.guigui-home-hero.has-banner::before { opacity: .55; }
+.guigui-home-hero.has-banner::after { opacity: .04; }
+@media (max-width: 640px) {
+  .guigui-home-hero.has-banner { background-position: center, center 44%; }
+}
 /* Destaques: fotografia full-bleed com overlay para o texto continuar legível.
    A caixa mantém 2:1 no desktop e passa a 4:5 no telemóvel; a imagem usa
    object-fit: cover, pelo que funciona com qualquer formato e proporção. */
@@ -1307,6 +1324,30 @@ html.dark .guigui-light-dashboard * {
   background-color: transparent !important;
   background: transparent !important;
   box-shadow: none !important;
+}
+
+/* O reset acima apagava também os fundos próprios do menu móvel do comerciante
+   e do diálogo de criação de eventos, deixando-os translúcidos (efeito de vidro)
+   sobre o conteúdo da página. Repõem-se superfícies sólidas apenas nesses casos. */
+html.dark .guigui-light-dashboard .guigui-business-sidebar-overlay {
+  background: rgba(4, 18, 16, 0.62) !important;
+}
+html.dark .guigui-light-dashboard .guigui-event-create-modal {
+  background: rgba(3, 14, 12, 0.72) !important;
+}
+html.dark .guigui-light-dashboard .guigui-event-create-panel,
+html.dark .guigui-light-dashboard .event-form-section {
+  background: var(--color-bg-surface) !important;
+}
+html.dark .guigui-light-dashboard .guigui-event-create-panel {
+  box-shadow: 0 28px 60px -34px rgba(0, 0, 0, 0.75) !important;
+}
+@media (max-width: 767px) {
+  html.dark .guigui-light-dashboard .guigui-business-sidebar {
+    background: var(--color-bg-surface) !important;
+    background-image: none !important;
+    box-shadow: none !important;
+  }
 }
 
 /* Controlos de acção com preenchimento próprio: o reset acima apaga todos os

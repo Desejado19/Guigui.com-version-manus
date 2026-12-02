@@ -2,21 +2,27 @@
 /**
  * Auditoria ponta a ponta do sistema centralizado de moderação.
  *
- * Usa a API HTTP real e as contas demo, cobrindo:
- * evento aprovado, recusa com motivo, pedido de alterações + reenvio,
- * outro módulo (promoção), persistência após novo login e bloqueio de
- * decisão por conta sem permissões.
+ * Usa a API HTTP real e as contas demo. O único fluxo que cria submissões em
+ * `moderation_submissions` é o pedido de alteração de um evento
+ * (`POST /api/events/:eventId/change-requests`): a empresa pede remarcação ou
+ * cancelamento e a administração decide. Campanhas e promoções entram em
+ * `marketing_scheduled_items` já aprovadas, pelo que não passam por esta fila.
+ *
+ * Cobre: pedido pendente na fila, bloqueio de decisão pela empresa, análise,
+ * aprovação com efeito no evento, recusa com motivo consultável, pedido de
+ * alterações + reenvio, persistência após novo login e isolamento da fila.
  *
  * Requer o servidor em execução (npm run dev) e a base PostgreSQL ligada.
  */
 import 'dotenv/config';
 import { Pool } from 'pg';
+import { DEMO_CREDENTIALS } from '../shared/demoCredentials.mjs';
 
 const BASE = (process.env.MODERATION_TEST_BASE || 'http://127.0.0.1:3000').replace(/\/$/, '');
-const BUSINESS_EMAIL = 'empresa.teste@guigui.com';
-const BUSINESS_PASSWORD = 'Guigui@2026!';
-const ADMIN_EMAIL = 'admin.teste@guigui.com';
-const ADMIN_PASSWORD = 'Guigui@2026!';
+const BUSINESS_EMAIL = DEMO_CREDENTIALS.business.email;
+const BUSINESS_PASSWORD = DEMO_CREDENTIALS.business.password;
+const ADMIN_EMAIL = DEMO_CREDENTIALS.admin.email;
+const ADMIN_PASSWORD = DEMO_CREDENTIALS.admin.password;
 const TAG = `MODTEST-${Date.now()}`;
 
 let passed = 0;
@@ -37,10 +43,29 @@ interface ApiResult {
   data: any;
 }
 
+let csrfToken = '';
+
+/** Duplo envio: cookie `_csrf` + cabeçalho `x-csrf-token` com o mesmo valor. */
+async function csrf(): Promise<string> {
+  if (csrfToken) return csrfToken;
+  const response = await fetch(`${BASE}/api/csrf`);
+  const data = await response.json().catch(() => ({}));
+  csrfToken = String(data?.csrfToken || '');
+  if (!csrfToken) throw new Error('Não foi possível obter o token CSRF.');
+  return csrfToken;
+}
+
 async function login(email: string, password: string): Promise<string> {
+  const token = await csrf();
   const response = await fetch(`${BASE}/api/auth/login`, {
     method: 'POST',
-    headers: { 'content-type': 'application/json' },
+    // Mesmo contrato anti-CSRF das restantes chamadas mutáveis.
+    headers: {
+      'content-type': 'application/json',
+      origin: BASE,
+      'x-csrf-token': token,
+      cookie: `_csrf=${token}`,
+    },
     body: JSON.stringify({ email, password }),
   });
   const data = await response.json().catch(() => ({}));
@@ -53,11 +78,14 @@ async function login(email: string, password: string): Promise<string> {
 }
 
 async function api(path: string, cookie: string, init: RequestInit = {}): Promise<ApiResult> {
+  const token = await csrf();
   const response = await fetch(`${BASE}${path}`, {
     ...init,
     headers: {
       'content-type': 'application/json',
-      cookie,
+      origin: BASE,
+      'x-csrf-token': token,
+      cookie: `${cookie}; _csrf=${token}`,
       ...(init.headers || {}),
     },
   });
@@ -81,6 +109,24 @@ async function createEvent(cookie: string, eventId: string, title: string): Prom
   });
 }
 
+/** Pede uma alteração ao evento; é este o fluxo que cria a submissão. */
+async function requestChange(
+  cookie: string,
+  eventId: string,
+  body: Record<string, unknown>,
+): Promise<ApiResult> {
+  return api(`/api/events/${encodeURIComponent(eventId)}/change-requests`, cookie, {
+    method: 'POST',
+    body: JSON.stringify(body),
+  });
+}
+
+async function eventById(cookie: string, eventId: string): Promise<any | null> {
+  const response = await api('/api/events', cookie);
+  const events = Array.isArray(response.data?.events) ? response.data.events : [];
+  return events.find((event: any) => event.id === eventId) ?? null;
+}
+
 async function findSubmission(adminCookie: string, search: string): Promise<any | null> {
   const list = await api(`/api/moderation/submissions?search=${encodeURIComponent(search)}&limit=50`, adminCookie);
   const items = Array.isArray(list.data?.items) ? list.data.items : [];
@@ -91,24 +137,38 @@ async function main(): Promise<void> {
   console.log(`Auditoria de moderação central — ${TAG}`);
   const pool = new Pool({ connectionString: process.env.DATABASE_URL });
   const createdSubmissionIds: string[] = [];
-  const createdEventIds: string[] = []; 
+  const createdEventIds: string[] = [];
   const businessCookie = await login(BUSINESS_EMAIL, BUSINESS_PASSWORD);
   const adminCookie = await login(ADMIN_EMAIL, ADMIN_PASSWORD);
 
   try {
-    // Teste 1 — evento submetido, aparece na fila e é aprovado/publicado.
-    console.log('\nTeste 1 — evento aprovado');
+    // Teste 1 — pedido de remarcação: fila, bloqueio de decisão e aprovação.
+    console.log('\nTeste 1 — remarcação aprovada');
     const eventId = `EVT-${TAG}-1`;
     createdEventIds.push(eventId);
-    const created = await createEvent(businessCookie, eventId, `Evento ${TAG} aprovação`);
+    const created = await createEvent(businessCookie, eventId, `Evento ${TAG} remarcação`);
     check(created.status === 200, 'empresa cria evento (200)', created);
-    check(created.data?.event?.status === 'pending', 'evento novo fica pendente, não publicado', created.data?.event?.status);
+    check(created.data?.event?.status === 'published', 'evento criado fica publicado', created.data?.event?.status);
 
-    const submission = await findSubmission(adminCookie, TAG);
-    check(Boolean(submission), 'submissão aparece na fila do admin', submission);
+    const requested = await requestChange(businessCookie, eventId, {
+      kind: 'reschedule',
+      proposedDate: '2027-06-15',
+      proposedTime: '20:30',
+      reason: 'Pedido de auditoria: indisponibilidade da sala na data original.',
+    });
+    check(requested.status === 201, 'empresa pede remarcação (201)', requested);
+    const submission = requested.data?.submission;
     check(submission?.status === 'pending', 'submissão começa pendente', submission?.status);
-    check(submission?.companyId, 'submissão ligada à empresa', submission?.companyId);
+    check(submission?.type === 'event', 'submissão é do módulo evento', submission?.type);
+    check(Boolean(submission?.companyId), 'submissão ligada à empresa', submission?.companyId);
     if (submission) createdSubmissionIds.push(submission.id);
+
+    const queued = await findSubmission(adminCookie, `Evento ${TAG} remarcação`);
+    check(Boolean(queued), 'submissão aparece na fila do admin', queued);
+    check(queued?.id === submission?.id, 'a fila devolve a submissão criada', { queued: queued?.id, created: submission?.id });
+
+    const beforeApproval = await eventById(businessCookie, eventId);
+    check(beforeApproval?.date === '2027-05-20', 'evento só muda depois da aprovação', beforeApproval?.date);
 
     const forbidden = submission
       ? await api(`/api/moderation/submissions/${submission.id}/decision`, businessCookie, {
@@ -127,15 +187,21 @@ async function main(): Promise<void> {
 
       const approved = await api(`/api/moderation/submissions/${submission.id}/decision`, adminCookie, {
         method: 'POST',
-        body: JSON.stringify({ action: 'approve', reason: 'Evento validado: local e datas confirmados.' }),
+        body: JSON.stringify({ action: 'approve', reason: 'Remarcação validada: sala disponível na nova data.' }),
       });
-      check(approved.status === 200 && approved.data?.submission?.status === 'approved', 'admin aprova evento', approved);
-      check(approved.data?.submission?.reviewerName === `admin:${approved.data?.submission?.reviewerId}`, 'revisor registado na decisão', approved.data?.submission?.reviewerName);
+      check(approved.status === 200 && approved.data?.submission?.status === 'approved', 'admin aprova o pedido', approved);
+      check(
+        Boolean(approved.data?.submission?.reviewerId) && Boolean(approved.data?.submission?.reviewerName),
+        'revisor registado na decisão',
+        { id: approved.data?.submission?.reviewerId, name: approved.data?.submission?.reviewerName },
+      );
     }
 
-    const publicEvents = await api('/api/events', businessCookie);
-    const publishedEvent = (publicEvents.data?.events || []).find((event: any) => event.id === eventId);
-    check(publishedEvent?.status === 'published', 'evento aprovado fica publicado na base de dados', publishedEvent?.status);
+    const afterApproval = await eventById(businessCookie, eventId);
+    check(afterApproval?.date === '2027-06-15' && afterApproval?.time === '20:30', 'aprovação aplica a nova data ao evento', {
+      date: afterApproval?.date,
+      time: afterApproval?.time,
+    });
 
     const businessNotifications = await api('/api/notifications', businessCookie);
     const notificationsText = JSON.stringify(businessNotifications.data);
@@ -146,8 +212,13 @@ async function main(): Promise<void> {
     const rejectedEventId = `EVT-${TAG}-2`;
     createdEventIds.push(rejectedEventId);
     await createEvent(businessCookie, rejectedEventId, `Evento ${TAG} recusa`);
-    const toReject = await findSubmission(adminCookie, `${TAG} recusa`);
-    check(Boolean(toReject), 'segunda submissão na fila', toReject);
+    const toRejectResponse = await requestChange(businessCookie, rejectedEventId, {
+      kind: 'cancel',
+      confirm: true,
+      reason: 'Pedido de auditoria: encerramento do espaço para obras.',
+    });
+    const toReject = toRejectResponse.data?.submission;
+    check(toRejectResponse.status === 201 && toReject?.status === 'pending', 'pedido de cancelamento entra na fila', toRejectResponse);
     if (toReject) createdSubmissionIds.push(toReject.id);
 
     const rejectWithoutReason = toReject
@@ -167,6 +238,9 @@ async function main(): Promise<void> {
       : { status: 0, data: {} };
     check(rejected.status === 200 && rejected.data?.submission?.status === 'rejected', 'admin recusa com justificação', rejected);
 
+    const unchangedEvent = await eventById(businessCookie, rejectedEventId);
+    check(unchangedEvent?.status === 'published', 'recusa não altera o estado do evento', unchangedEvent?.status);
+
     const mineAfterReject = await api('/api/moderation/submissions/mine', businessCookie);
     const ownRejected = (mineAfterReject.data?.items || []).find((item: any) => item.id === toReject?.id);
     check(ownRejected?.status === 'rejected', 'empresa vê a recusa na sua área', ownRejected?.status);
@@ -177,17 +251,27 @@ async function main(): Promise<void> {
     const changesEventId = `EVT-${TAG}-3`;
     createdEventIds.push(changesEventId);
     await createEvent(businessCookie, changesEventId, `Evento ${TAG} correções`);
-    const toChange = await findSubmission(adminCookie, `${TAG} correções`);
-    check(Boolean(toChange), 'terceira submissão na fila', toChange);
+    const toChangeResponse = await requestChange(businessCookie, changesEventId, {
+      kind: 'reschedule',
+      proposedDate: '2027-07-01',
+      proposedTime: '18:00',
+      reason: 'Pedido de auditoria: ajuste de horário pedido pelos artistas.',
+    });
+    const toChange = toChangeResponse.data?.submission;
+    check(toChangeResponse.status === 201 && Boolean(toChange), 'terceira submissão criada', toChangeResponse);
     if (toChange) createdSubmissionIds.push(toChange.id);
 
-    const requested = toChange
+    const changesRequested = toChange
       ? await api(`/api/moderation/submissions/${toChange.id}/decision`, adminCookie, {
           method: 'POST',
           body: JSON.stringify({ action: 'request_changes', reason: 'Indique o local exato e corrija o horário.' }),
         })
       : { status: 0, data: {} };
-    check(requested.status === 200 && requested.data?.submission?.status === 'changes_requested', 'admin pede alterações', requested);
+    check(
+      changesRequested.status === 200 && changesRequested.data?.submission?.status === 'changes_requested',
+      'admin pede alterações',
+      changesRequested,
+    );
 
     const resubmitted = toChange
       ? await api(`/api/moderation/submissions/${toChange.id}/resubmit`, businessCookie, {
@@ -195,71 +279,18 @@ async function main(): Promise<void> {
           body: JSON.stringify({ changesNote: 'Local corrigido para Bissau, Praça dos Heróis, e horário atualizado.' }),
         })
       : { status: 0, data: {} };
-    check(resubmitted.status === 200 && resubmitted.data?.submission?.status === 'resubmitted', 'empresa reenvia após correção', resubmitted);
+    check(
+      resubmitted.status === 200 && resubmitted.data?.submission?.status === 'resubmitted',
+      'empresa reenvia após correção',
+      resubmitted,
+    );
     check(resubmitted.data?.submission?.version === 2, 'versão incrementada no reenvio', resubmitted.data?.submission?.version);
 
-    const backInQueue = await findSubmission(adminCookie, `${TAG} correções`);
+    const backInQueue = await findSubmission(adminCookie, `Evento ${TAG} correções`);
     check(backInQueue?.status === 'resubmitted', 'reenvio volta à fila de moderação', backInQueue?.status);
 
-    // Teste 4 — outro módulo (promoção) na mesma fila central.
-    console.log('\nTeste 4 — outro módulo');
-    const promotionReference = `promo:${TAG}`;
-    const promotion = await api('/api/moderation/submissions', businessCookie, {
-      method: 'POST',
-      body: JSON.stringify({
-        type: 'promotion',
-        title: `Promoção ${TAG}`,
-        summary: 'Promoção comercial submetida para aprovação.',
-        referenceId: promotionReference,
-        payload: { discount: 20 },
-      }),
-    });
-    check(promotion.status === 201 && promotion.data?.submission?.status === 'pending', 'promoção entra na fila central', promotion);
-    const promotionSubmission = promotion.data?.submission;
-    if (promotionSubmission) createdSubmissionIds.push(promotionSubmission.id);
-
-    const promotionApproved = promotionSubmission
-      ? await api(`/api/moderation/submissions/${promotionSubmission.id}/decision`, adminCookie, {
-          method: 'POST',
-          body: JSON.stringify({ action: 'approve', reason: 'Promoção conforme as regras comerciais.' }),
-        })
-      : { status: 0, data: {} };
-    check(promotionApproved.status === 200 && promotionApproved.data?.submission?.status === 'approved', 'promoção aprovada na mesma fila', promotionApproved);
-
-    const campaignId = `CMP-${TAG}`;
-    const campaign = await api('/api/marketing/campaigns', businessCookie, {
-      method: 'POST',
-      body: JSON.stringify({
-        id: campaignId,
-        businessId: submission?.companyId,
-        name: `Campanha ${TAG}`,
-        status: 'scheduled',
-        startsAt: '2027-06-01T10:00:00.000Z',
-        endsAt: '2027-06-30T10:00:00.000Z',
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      }),
-    });
-    check(campaign.status === 201, 'empresa cria campanha agendada', campaign);
-    const campaignSubmission = await findSubmission(adminCookie, `Campanha ${TAG}`);
-    check(campaignSubmission?.type === 'campaign' && campaignSubmission?.status === 'pending', 'campanha entra na fila central', campaignSubmission);
-    if (campaignSubmission) createdSubmissionIds.push(campaignSubmission.id);
-
-    const campaignApproved = campaignSubmission
-      ? await api(`/api/moderation/submissions/${campaignSubmission.id}/decision`, adminCookie, {
-          method: 'POST',
-          body: JSON.stringify({ action: 'approve', reason: 'Campanha conforme as regras de publicidade.' }),
-        })
-      : { status: 0, data: {} };
-    check(campaignApproved.status === 200 && campaignApproved.data?.submission?.status === 'approved', 'campanha aprovada na mesma fila', campaignApproved);
-
-    const scheduledCampaign = await pool.query('SELECT moderation_status FROM marketing_scheduled_items WHERE item_id=$1', [campaignId]);
-    check(scheduledCampaign.rows[0]?.moderation_status === 'approved', 'agendamento só é desbloqueado após aprovação', scheduledCampaign.rows[0]);
-    await pool.query('DELETE FROM marketing_scheduled_items WHERE item_id=$1', [campaignId]);
-    await pool.query('DELETE FROM marketing_campaigns WHERE id=$1', [campaignId]);
-
-    // Teste 5 — persistência após nova autenticação.
-    console.log('\nTeste 5 — persistência');
+    // Teste 4 — persistência após nova autenticação.
+    console.log('\nTeste 4 — persistência');
     const freshAdmin = await login(ADMIN_EMAIL, ADMIN_PASSWORD);
     const freshBusiness = await login(BUSINESS_EMAIL, BUSINESS_PASSWORD);
     const persisted = submission ? await api(`/api/moderation/submissions/${submission.id}`, freshAdmin) : { status: 0, data: {} };
@@ -276,8 +307,8 @@ async function main(): Promise<void> {
       'empresa continua a ver a submissão aprovada após relogin',
     );
 
-    // Teste 6 — isolamento: utilizador comum não acede à fila administrativa.
-    console.log('\nTeste 6 — segurança');
+    // Teste 5 — isolamento: conta de empresa não acede à fila administrativa.
+    console.log('\nTeste 5 — segurança');
     const queueAsBusiness = await api('/api/moderation/submissions', businessCookie);
     check(queueAsBusiness.status === 403, 'empresa não acede à fila global do admin (403)', queueAsBusiness);
 

@@ -2,10 +2,11 @@ import 'dotenv/config';
 import { Pool } from 'pg';
 import { expect, test, type Page } from './fixtures';
 import { DEFAULT_MONETIZATION_CATALOG, calculateTicketFees } from '../src/data/monetizationCatalog';
+import { DEMO_CREDENTIALS } from '../shared/demoCredentials.mjs';
 
-const ADMIN = { email: 'admin.teste@guigui.com', password: 'Guigui@2026!' };
-const BUSINESS = { email: 'empresa.teste@guigui.com', password: 'Guigui@2026!' };
-const CITIZEN = { email: 'cidadao.teste@guigui.com', password: 'Guigui@2026!' };
+const ADMIN = DEMO_CREDENTIALS.admin;
+const BUSINESS = DEMO_CREDENTIALS.business;
+const CITIZEN = DEMO_CREDENTIALS.citizen;
 
 const EVENT_ID = 'evt-finance-traceability';
 const OTHER_EVENT_ID = 'evt-finance-other-company';
@@ -402,7 +403,7 @@ test('integridade: base de dados rejeita pagamento confirmado sem evento', async
   expect(blocked).toBe(true);
 });
 
-test('painel do Super Admin e da empresa expõem a central e os repasses', async ({ page }) => {
+test('painel do Super Admin e da empresa expõem os repasses', async ({ page }) => {
   const admin = await signIn(page, ADMIN);
   await page.addInitScript((user) => {
     window.localStorage.setItem('guigui_current_user', JSON.stringify(user));
@@ -415,8 +416,7 @@ test('painel do Super Admin e da empresa expõem a central e os repasses', async
   });
   await page.locator('aside').getByRole('button', { name: /^Financeiro/ }).first().click();
   await expect(page.getByRole('heading', { name: 'Financeiro', exact: true }).first()).toBeVisible({ timeout: 20000 });
-  await expect(page.getByRole('heading', { name: 'Central financeira de bilhetes' })).toBeVisible();
-  await expect(page.getByText('Pendente de repasse').first()).toBeVisible();
+  await expect(page.getByText('Volume financeiro registado').first()).toBeVisible();
   await page.getByRole('button', { name: /Repasses às empresas/ }).click();
   await expect(page.getByRole('heading', { name: 'Repasses às empresas' })).toBeVisible({ timeout: 20000 });
   await expect(page.getByRole('button', { name: /Registar repasse/ })).toBeVisible();

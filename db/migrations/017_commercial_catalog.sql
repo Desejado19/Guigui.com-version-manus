@@ -188,6 +188,7 @@ CREATE INDEX IF NOT EXISTS commercial_audit_entity_idx ON commercial_audit_log(e
 CREATE INDEX IF NOT EXISTS commercial_audit_created_idx ON commercial_audit_log(created_at DESC);
 
 ALTER TABLE subscriptions DROP CONSTRAINT IF EXISTS subscriptions_status_check;
+ALTER TABLE subscriptions DROP CONSTRAINT IF EXISTS subscriptions_status_check;
 ALTER TABLE subscriptions ADD CONSTRAINT subscriptions_status_check
   CHECK (status IN ('trialing', 'active', 'past_due', 'cancelled', 'expired', 'pending', 'suspended'));
 ALTER TABLE payment_transactions ADD COLUMN IF NOT EXISTS business_id TEXT;

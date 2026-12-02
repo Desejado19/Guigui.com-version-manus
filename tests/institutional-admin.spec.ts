@@ -1,4 +1,5 @@
 import { expect, test, type Page } from './fixtures';
+import { DEMO_CREDENTIALS } from '../shared/demoCredentials.mjs';
 
 /**
  * Módulo Identidade Institucional.
@@ -6,8 +7,8 @@ import { expect, test, type Page } from './fixtures';
  * permissões) e a navegação do painel. Cria e remove os próprios registos.
  */
 
-const ADMIN = { email: 'admin.teste@guigui.com', password: 'Guigui@2026!' };
-const CITIZEN = { email: 'cidadao.teste@guigui.com', password: 'Guigui@2026!' };
+const ADMIN = DEMO_CREDENTIALS.admin;
+const CITIZEN = DEMO_CREDENTIALS.citizen;
 
 async function signIn(page: Page, account: { email: string; password: string }) {
   const response = await page.request.post('/api/auth/login', { data: account });

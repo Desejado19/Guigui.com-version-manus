@@ -1,5 +1,6 @@
 import { expect, test, type Page } from './fixtures';
 import path from 'node:path';
+import { DEMO_CREDENTIALS } from '../shared/demoCredentials.mjs';
 
 // A conta de empresa é a primeira da seed de demonstração
 // (scripts/seed-demo-dataset.ts): Cantina Sabores de Bandim (seed-co-01).
@@ -12,8 +13,8 @@ const ACCOUNTS = {
   admin: 'admin.teste@guigui.com',
 } as const;
 const PASSWORDS: Record<string, string> = {
-  [ACCOUNTS.citizen]: 'Guigui@2026!',
-  [ACCOUNTS.admin]: 'Guigui@2026!',
+  [ACCOUNTS.citizen]: DEMO_CREDENTIALS.citizen.password,
+  [ACCOUNTS.admin]: DEMO_CREDENTIALS.admin.password,
   [ACCOUNTS.business]: BUSINESS.password,
 };
 

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from './fixtures';
+import { DEMO_CREDENTIALS } from '../shared/demoCredentials.mjs';
 
 /**
  * SAÚDE DO SISTEMA — óptica de desenvolvedor.
@@ -80,7 +81,7 @@ test.describe('backend: APIs públicas e de plataforma', () => {
 
   test('categorias: 13 categorias primárias servidas pela API', async ({ page }) => {
     const login = await page.request.post('/api/auth/login', {
-      data: { email: 'admin.teste@guigui.com', password: 'Guigui@2026!' },
+      data: DEMO_CREDENTIALS.admin,
     });
     expect(login.ok(), 'a API de categorias exige sessão administrativa').toBeTruthy();
     const response = await page.request.get('/api/admin/categories');
@@ -150,7 +151,7 @@ test.describe('segurança: autenticação e autorização', () => {
 
   test('login: sessão válida devolve utilizador sem credenciais', async ({ page }) => {
     const response = await page.request.post('/api/auth/login', {
-      data: { email: 'cidadao.teste@guigui.com', password: 'Guigui@2026!' },
+      data: DEMO_CREDENTIALS.citizen,
     });
     expect(response.ok(), await response.text()).toBeTruthy();
     const body = await response.json() as { user?: Record<string, unknown> };

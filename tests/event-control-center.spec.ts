@@ -1,4 +1,5 @@
 import { expect, test, type Page } from './fixtures';
+import { DEMO_CREDENTIALS } from '../shared/demoCredentials.mjs';
 
 /**
  * Centro de controlo individual de eventos.
@@ -7,9 +8,9 @@ import { expect, test, type Page } from './fixtures';
  * dos oito submódulos no painel.
  */
 
-const BUSINESS = { email: 'empresa.teste@guigui.com', password: 'Guigui@2026!' };
-const ADMIN = { email: 'admin.teste@guigui.com', password: 'Guigui@2026!' };
-const CITIZEN = { email: 'cidadao.teste@guigui.com', password: 'Guigui@2026!' };
+const BUSINESS = DEMO_CREDENTIALS.business;
+const ADMIN = DEMO_CREDENTIALS.admin;
+const CITIZEN = DEMO_CREDENTIALS.citizen;
 
 const OWN_EVENT = 'evt-1';
 const OTHER_EVENT = 'evt-5';

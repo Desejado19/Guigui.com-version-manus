@@ -166,7 +166,9 @@ export const ClientEventsManagement: React.FC<ClientEventsManagementProps> = ({
       ],
       totalTicketsSold: 0,
       totalRevenueXOF: 0,
-      scannerDoorCode: String(Math.floor(1000 + Math.random() * 9000)),
+      // O código de portaria é único para toda a plataforma (SCANNER_DOOR_CODE
+      // no servidor); o evento não gera nem guarda um código próprio.
+      scannerDoorCode: '',
     };
 
     setMyEvents([newEvent, ...myEvents]);
@@ -430,6 +432,7 @@ export const ClientEventsManagement: React.FC<ClientEventsManagementProps> = ({
         <EventControlCenter
           eventId={selectedEvent.id}
           eventTitle={selectedEvent.title}
+          event={selectedEvent}
           viewerRole="business"
           onClose={() => setSelectedEvent(null)}
         />
@@ -437,8 +440,8 @@ export const ClientEventsManagement: React.FC<ClientEventsManagementProps> = ({
 
       {/* CREATE EVENT MODAL */}
       {showCreateModal && (
-        <div className="event-modal-overlay fixed inset-0 z-[200] bg-slate-900/70 flex items-start justify-center p-3 overflow-y-auto">
-          <div ref={createModalRef} className="my-4 w-full max-w-3xl space-y-5 overflow-y-auto rounded-[var(--radius-xl)] border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] dark:bg-slate-800 p-4 shadow-[var(--shadow-lg)] sm:my-8 sm:p-7">
+        <div className="event-modal-overlay guigui-event-create-modal fixed inset-0 z-[200] bg-slate-900/70 flex items-start justify-center p-3 overflow-y-auto">
+          <div ref={createModalRef} className="guigui-event-create-panel my-4 w-full max-w-3xl space-y-5 overflow-y-auto rounded-[var(--radius-xl)] border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] dark:bg-slate-800 p-4 shadow-[var(--shadow-lg)] sm:my-8 sm:p-7">
           <div className="sticky top-0 z-10 -mx-4 -mt-4 flex items-start justify-between gap-3 border-b border-slate-100 bg-white px-4 py-4 sm:-mx-7 sm:-mt-7 sm:px-7">
               <div className="flex min-w-0 items-start gap-3">
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700">

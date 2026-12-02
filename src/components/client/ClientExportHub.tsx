@@ -634,6 +634,8 @@ export const ClientExportHub: React.FC<ClientExportHubProps> = ({
       ['Redes sociais', [
         business.socialLinks?.facebook ? `Facebook: ${business.socialLinks.facebook}` : '',
         business.socialLinks?.instagram ? `Instagram: ${business.socialLinks.instagram}` : '',
+        business.socialLinks?.tiktok ? `TikTok: ${business.socialLinks.tiktok}` : '',
+        business.socialLinks?.youtube ? `YouTube: ${business.socialLinks.youtube}` : '',
       ].filter(Boolean).join(' | ') || '—'],
       ['Funcionalidades', (business.features || []).join(', ') || '—'],
     ],
@@ -806,7 +808,7 @@ export const ClientExportHub: React.FC<ClientExportHubProps> = ({
     description: t('business.exportEventsDescription'),
     filename: filename('Eventos'),
     sheet: t('business.exportEventsTitle'),
-    headers: ['ID', 'Evento', 'Data', 'Hora', 'Local', 'Bairro', 'Categoria', 'Estado', 'Tipos de bilhete', 'Bilhetes vendidos', 'Receita (XOF)', 'Código do scanner'],
+    headers: ['ID', 'Evento', 'Data', 'Hora', 'Local', 'Bairro', 'Categoria', 'Estado', 'Tipos de bilhete', 'Bilhetes vendidos', 'Receita (XOF)'],
     rows: filteredEvents.map((event) => [
       event.id,
       event.title,
@@ -819,7 +821,6 @@ export const ClientExportHub: React.FC<ClientExportHubProps> = ({
       event.ticketTypes.length,
       event.totalTicketsSold,
       event.totalRevenueXOF,
-      event.scannerDoorCode,
     ]),
     kpis: [
       { label: 'Eventos', value: String(filteredEvents.length) },

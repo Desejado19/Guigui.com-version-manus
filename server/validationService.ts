@@ -77,12 +77,18 @@ export interface TicketForValidation {
   pinCode?: string;
   eventId?: string;
   eventTitle?: string;
+  /** Estado do evento no momento da validação (evento cancelado recusa entrada). */
+  eventStatus?: string;
   /** Data do evento no formato AAAA-MM-DD (usada para agrupar em "Meus bilhetes"). */
   eventDate?: string;
   eventTime?: string;
   eventLocation?: string;
   ticketTypeName?: string;
   priceXOF: number;
+  /** Snapshot histórico do catálogo no momento da compra (não muda com edições). */
+  ticketDescription?: string;
+  ticketBenefits?: string[];
+  ticketConditions?: string;
   buyerName: string;
   buyerPhone: string;
   holderName?: string;

@@ -18,7 +18,46 @@ export interface TicketEventSnapshot {
     availableQuantity: number;
     soldQuantity: number;
     salesOpen?: boolean;
+    description?: string;
+    benefits?: unknown;
+    conditions?: string;
+    minAge?: number;
+    maxPerBuyer?: number;
+    salesStartAt?: string;
+    salesEndAt?: string;
+    status?: string;
+    highlighted?: boolean;
+    hidden?: boolean;
   }>;
+}
+
+/** Benefícios são texto livre, sem limite de itens; normaliza e descarta vazios. */
+function normaliseBenefits(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .map((item) => (typeof item === 'string' ? item.trim() : ''))
+    .filter((item) => item.length > 0)
+    .slice(0, 200);
+}
+
+/** Janela de comercialização definida pela empresa (datas ISO). */
+function salesWindowOpen(start?: unknown, end?: unknown, now = Date.now()): boolean {
+  if (typeof start === 'string' && start.trim()) {
+    const startAt = Date.parse(start);
+    if (Number.isFinite(startAt) && startAt > now) return false;
+  }
+  if (typeof end === 'string' && end.trim()) {
+    const endAt = Date.parse(end);
+    if (Number.isFinite(endAt) && endAt <= now) return false;
+  }
+  return true;
+}
+
+function typeIsSellable(input: { status?: unknown; hidden?: unknown; salesStartAt?: unknown; salesEndAt?: unknown }, now = Date.now()): boolean {
+  if (input.hidden === true) return false;
+  const status = typeof input.status === 'string' ? input.status : 'active';
+  if (status !== 'active') return false;
+  return salesWindowOpen(input.salesStartAt, input.salesEndAt, now);
 }
 
 interface LocalTicketSnapshot {
@@ -72,7 +111,8 @@ function localOffer(
 
   const ticketType = event.ticketTypes?.find((candidate) => candidate.id === ticketTypeId);
   if (!ticketType || !isSalesOpen(ticketType.salesOpen)) return null;
-  if (!Number.isSafeInteger(ticketType.priceXOF) || ticketType.priceXOF <= 0 || ticketType.priceXOF > 100_000_000
+  if (!typeIsSellable(ticketType)) return null;
+  if (!Number.isSafeInteger(ticketType.priceXOF) || ticketType.priceXOF < 0 || ticketType.priceXOF > 100_000_000
     || !Number.isSafeInteger(ticketType.availableQuantity) || ticketType.availableQuantity < 0
     || !Number.isSafeInteger(ticketType.soldQuantity) || ticketType.soldQuantity < 0) {
     return null;
@@ -106,6 +146,11 @@ function localOffer(
     soldQuantity: Math.max(ticketType.soldQuantity, soldCount),
     reservedQuantity,
     salesOpen: true,
+    ...(ticketType.description ? { ticketDescription: String(ticketType.description) } : {}),
+    ...(normaliseBenefits(ticketType.benefits).length ? { ticketBenefits: normaliseBenefits(ticketType.benefits) } : {}),
+    ...(ticketType.conditions ? { ticketConditions: String(ticketType.conditions) } : {}),
+    ...(Number.isSafeInteger(ticketType.maxPerBuyer) && Number(ticketType.maxPerBuyer) >= 1 ? { maxPerBuyer: Number(ticketType.maxPerBuyer) } : {}),
+    ...(Number.isSafeInteger(ticketType.minAge) && Number(ticketType.minAge) >= 0 ? { minAge: Number(ticketType.minAge) } : {}),
   };
 }
 
@@ -157,6 +202,21 @@ async function loadPostgresOffer(eventId: string, ticketTypeId: string): Promise
 
   const snapshotTicketType = snapshotTypes.find((candidate) => String(candidate.id) === ticketTypeId);
   if (snapshotTicketType && String(snapshotTicketType.salesOpen ?? 'true') === 'false') return null;
+  if (snapshotTicketType && !typeIsSellable(snapshotTicketType)) return null;
+  const snapshotBenefits = snapshotTicketType ? normaliseBenefits(snapshotTicketType.benefits) : [];
+  const offerExtras = snapshotTicketType
+    ? {
+      ...(typeof snapshotTicketType.description === 'string' && snapshotTicketType.description.trim()
+        ? { ticketDescription: snapshotTicketType.description.trim() } : {}),
+      ...(snapshotBenefits.length ? { ticketBenefits: snapshotBenefits } : {}),
+      ...(typeof snapshotTicketType.conditions === 'string' && snapshotTicketType.conditions.trim()
+        ? { ticketConditions: snapshotTicketType.conditions.trim() } : {}),
+      ...(Number.isSafeInteger(snapshotTicketType.maxPerBuyer) && Number(snapshotTicketType.maxPerBuyer) >= 1
+        ? { maxPerBuyer: Number(snapshotTicketType.maxPerBuyer) } : {}),
+      ...(Number.isSafeInteger(snapshotTicketType.minAge) && Number(snapshotTicketType.minAge) >= 0
+        ? { minAge: Number(snapshotTicketType.minAge) } : {}),
+    }
+    : {};
 
   const countStoredUsage = async (storedId: string) => {
     const soldResult = await databasePool.query<{ sold: number }>(
@@ -206,8 +266,15 @@ async function loadPostgresOffer(eventId: string, ticketTypeId: string): Promise
     // Eventos importados antes de existir o snapshot JSON: o catálogo desses
     // eventos só está em `ticket_types`, e sem esta leitura a oferta nunca
     // resolvia e a compra respondia `TICKET_OFFER_NOT_FOUND`.
-    const fallbackResult = await databasePool.query<{ id: string; name: string; price_xof: number; quantity: number }>(
-      `SELECT id, name, price_xof::integer AS price_xof, quantity::integer AS quantity
+    const fallbackResult = await databasePool.query<{
+      id: string; name: string; price_xof: number; quantity: number; status: string | null;
+      hidden: boolean | null; sales_start_at: string | null; sales_end_at: string | null;
+      description: string | null; benefits: unknown; conditions: string | null;
+      min_age: number | null; max_per_buyer: number | null;
+    }>(
+      `SELECT id, name, price_xof::integer AS price_xof, quantity::integer AS quantity,
+              status, hidden, sales_start_at::text AS sales_start_at, sales_end_at::text AS sales_end_at,
+              description, benefits, conditions, min_age, max_per_buyer
          FROM ticket_types
         WHERE event_id = $1 AND id = $2
         LIMIT 1`,
@@ -215,13 +282,27 @@ async function loadPostgresOffer(eventId: string, ticketTypeId: string): Promise
     );
     const storedRow = fallbackResult.rows[0];
     if (!storedRow) return null;
+    if (!typeIsSellable({
+      status: storedRow.status || 'active',
+      hidden: storedRow.hidden === true,
+      salesStartAt: storedRow.sales_start_at,
+      salesEndAt: storedRow.sales_end_at,
+    })) return null;
     unitPriceXOF = Number(storedRow.price_xof);
     availableQuantity = Number(storedRow.quantity);
     ticketTypeName = String(storedRow.name || 'Entrada Geral');
     storedTicketTypeId = storedRow.id;
+    const fallbackBenefits = normaliseBenefits(storedRow.benefits);
+    Object.assign(offerExtras, {
+      ...(storedRow.description ? { ticketDescription: String(storedRow.description) } : {}),
+      ...(fallbackBenefits.length ? { ticketBenefits: fallbackBenefits } : {}),
+      ...(storedRow.conditions ? { ticketConditions: String(storedRow.conditions) } : {}),
+      ...(storedRow.max_per_buyer && Number(storedRow.max_per_buyer) >= 1 ? { maxPerBuyer: Number(storedRow.max_per_buyer) } : {}),
+      ...(storedRow.min_age !== null && storedRow.min_age !== undefined && Number(storedRow.min_age) >= 0 ? { minAge: Number(storedRow.min_age) } : {}),
+    });
   }
 
-  if (!Number.isSafeInteger(unitPriceXOF) || unitPriceXOF <= 0 || unitPriceXOF > 100_000_000) return null;
+  if (!Number.isSafeInteger(unitPriceXOF) || unitPriceXOF < 0 || unitPriceXOF > 100_000_000) return null;
   if (!Number.isSafeInteger(availableQuantity) || availableQuantity < 0) return null;
 
   const usage = storedTicketTypeId ? await countStoredUsage(storedTicketTypeId) : { sold: 0, reserved: 0 };
@@ -248,6 +329,7 @@ async function loadPostgresOffer(eventId: string, ticketTypeId: string): Promise
     soldQuantity: Math.max(Number.isSafeInteger(snapshotSold) ? snapshotSold : 0, storedSold),
     reservedQuantity,
     salesOpen: true,
+    ...offerExtras,
   };
 }
 

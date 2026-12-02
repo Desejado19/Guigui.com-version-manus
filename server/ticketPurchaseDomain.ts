@@ -14,6 +14,12 @@ export interface TicketOffer {
   soldQuantity: number;
   reservedQuantity?: number;
   salesOpen: boolean;
+  /** Catálogo personalizado: descrição e benefícios são copiados para o bilhete. */
+  ticketDescription?: string;
+  ticketBenefits?: string[];
+  ticketConditions?: string;
+  maxPerBuyer?: number;
+  minAge?: number;
 }
 
 export interface TicketPurchaseQuote {

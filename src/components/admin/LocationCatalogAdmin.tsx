@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { foldForSearch, matchesSearch } from '../../../shared/textNormalization';
 import { Archive, MapPin, Plus, RefreshCw, Search } from 'lucide-react';
 import type { BissauLocationCatalogResponse, BissauLocationDto } from '../../../shared/bissauLocations';
+import { usePaginatedList } from '../../hooks/usePaginatedList';
+import { AdminPagination } from './AdminPagination';
 
 const inputClass = 'h-9 w-full rounded-xl border border-[var(--color-border-default)] bg-white px-3 text-[11px] font-semibold text-slate-800 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15';
 
@@ -50,6 +52,8 @@ export const LocationCatalogAdmin: React.FC = () => {
     if (!search) return true;
     return [entry.name, entry.sector, ...entry.aliases].some((value) => matchesSearch(value, foldForSearch(search)));
   });
+
+  const pagination = usePaginatedList(filtered, { persist: false, resetKey: query });
 
   const create = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -159,7 +163,7 @@ export const LocationCatalogAdmin: React.FC = () => {
             </tr>
           </thead>
           <tbody>
-            {filtered.map((entry) => (
+            {pagination.pageItems.map((entry) => (
               <tr key={entry.id} className="border-t border-emerald-100 align-top">
                 <td className="px-3 py-2">
                   <div className="font-black text-slate-900">{entry.name}</div>
@@ -183,6 +187,18 @@ export const LocationCatalogAdmin: React.FC = () => {
         </table>
         {filtered.length === 0 && <p className="px-3 py-6 text-center text-xs font-semibold text-slate-500">Nenhuma localidade encontrada.</p>}
       </div>
+
+      {filtered.length > pagination.pageSize && (
+        <div className="mt-3">
+          <AdminPagination
+            currentPage={pagination.page}
+            pageSize={pagination.pageSize}
+            totalItems={pagination.totalItems}
+            onPageChange={pagination.setPage}
+            onPageSizeChange={pagination.setPageSize}
+          />
+        </div>
+      )}
     </section>
   );
 };

@@ -1,11 +1,11 @@
 import { expect, patchApiContext, request as playwrightRequest, test, type Page } from './fixtures';
+import { DEMO_CREDENTIALS, demoPasswordForEmail } from '../shared/demoCredentials.mjs';
 
-const DEMO_PASSWORD = 'Guigui@2026!';
 const BUSINESS_EMAIL = 'empresa.teste@guigui.com';
 const ADMIN_EMAIL = 'admin.teste@guigui.com';
 
 async function signIn(page: Page, email: string): Promise<Record<string, unknown>> {
-  const response = await page.request.post('/api/auth/login', { data: { email, password: DEMO_PASSWORD } });
+  const response = await page.request.post('/api/auth/login', { data: { email, password: demoPasswordForEmail(email) } });
   expect(response.ok()).toBeTruthy();
   const payload = await response.json();
   const user = payload.user as Record<string, unknown>;
@@ -37,7 +37,7 @@ test.describe('Segurança, Relatórios e Exportação', () => {
     const anonymousEvents = await request.get('/api/security/events');
     expect(anonymousEvents.status()).toBe(401);
 
-    const businessLogin = await request.post('/api/auth/login', { data: { email: BUSINESS_EMAIL, password: DEMO_PASSWORD } });
+    const businessLogin = await request.post('/api/auth/login', { data: { email: DEMO_CREDENTIALS.business.email, password: DEMO_CREDENTIALS.business.password } });
     expect(businessLogin.ok()).toBeTruthy();
 
     const sessionsResponse = await request.get('/api/auth/sessions');
@@ -57,7 +57,7 @@ test.describe('Segurança, Relatórios e Exportação', () => {
     const adminContext = patchApiContext(await playwrightRequest.newContext({
       baseURL: (test.info().project.use as { baseURL?: string }).baseURL,
     }));
-    const adminLogin = await adminContext.post('/api/auth/login', { data: { email: ADMIN_EMAIL, password: DEMO_PASSWORD } });
+    const adminLogin = await adminContext.post('/api/auth/login', { data: { email: DEMO_CREDENTIALS.admin.email, password: DEMO_CREDENTIALS.admin.password } });
     expect(adminLogin.ok()).toBeTruthy();
     const adminSessions = await adminContext.get('/api/auth/sessions');
     expect(adminSessions.ok()).toBeTruthy();

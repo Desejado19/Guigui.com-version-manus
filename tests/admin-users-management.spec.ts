@@ -1,6 +1,7 @@
 import { expect, test, type Page } from './fixtures';
+import { DEMO_CREDENTIALS } from '../shared/demoCredentials.mjs';
 
-const ADMIN = { email: 'admin.teste@guigui.com', password: 'Guigui@2026!' };
+const ADMIN = DEMO_CREDENTIALS.admin;
 const TARGET_EMAIL = 'cidadao.teste@guigui.com';
 
 async function loginAsAdmin(page: Page) {

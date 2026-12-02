@@ -1,7 +1,8 @@
 import React from 'react';
+import { Clock, Mail, MapPin, MessageCircle, Phone } from 'lucide-react';
 import { Language, UserRole } from '../types';
 import { getTranslation } from '../utils/i18n';
-import { GuiguiStar } from './GuiguiStar';
+import { SiteLogo } from './SiteLogo';
 import { useInstitutionalPublic } from '../hooks/useInstitutionalPublic';
 
 interface FooterProps {
@@ -9,149 +10,244 @@ interface FooterProps {
   currentRole?: UserRole;
   onTabChange: (tab: any) => void;
   sidebarOffset?: number;
+  /** Abre o directório já filtrado pela zona escolhida no rodapé. */
+  onZoneSelect?: (zone: string) => void;
 }
 
-export const Footer: React.FC<FooterProps> = ({ currentLang, currentRole = 'user', onTabChange, sidebarOffset = 0 }) => {
+/**
+ * Zonas reais do directório (os nomes usados no cadastro das empresas).
+ * Clicar numa zona filtra o directório; sem `onZoneSelect` ficam como etiquetas.
+ */
+const BISSAU_ZONES = [
+  'Bissau Velho',
+  'Bandim',
+  'Bairro de Belém',
+  'Bairro do Minadouro',
+  'Bairro de Antula',
+  'Bairro da Várzea',
+];
+
+const COLUMN_TITLE = 'text-[10px] font-black uppercase tracking-[0.16em] text-slate-500';
+const LINK = 'inline-flex items-center gap-1.5 rounded text-[11.5px] text-slate-400 transition-colors hover:text-blue-300 focus-visible:text-blue-300 focus-visible:underline focus-visible:outline-none';
+const LIST = 'space-y-2';
+
+export const Footer: React.FC<FooterProps> = ({ currentLang, currentRole = 'user', onTabChange, sidebarOffset = 0, onZoneSelect }) => {
   const t = (key: string) => getTranslation(currentLang, key);
   // Os contactos e canais oficiais vêm da última publicação institucional.
   const { data: institutional } = useInstitutionalPublic();
   const primaryContact = institutional?.contacts.find((contact) => contact.purpose === 'institutional') || institutional?.contacts[0];
+
   const contactLines = [
-    primaryContact?.email ? { label: primaryContact.email, href: `mailto:${primaryContact.email}` } : null,
-    primaryContact?.phone ? { label: primaryContact.phone, href: `tel:${primaryContact.phone.replace(/\s+/g, '')}` } : null,
+    primaryContact?.email ? { icon: Mail, label: primaryContact.email, href: `mailto:${primaryContact.email}` } : null,
+    primaryContact?.phone ? { icon: Phone, label: primaryContact.phone, href: `tel:${primaryContact.phone.replace(/\s+/g, '')}` } : null,
     primaryContact?.whatsapp
-      ? { label: `WhatsApp ${primaryContact.whatsapp}`, href: `https://wa.me/${primaryContact.whatsapp.replace(/[^0-9]/g, '')}` }
+      ? { icon: MessageCircle, label: `WhatsApp ${primaryContact.whatsapp}`, href: `https://wa.me/${primaryContact.whatsapp.replace(/[^0-9]/g, '')}` }
       : null,
-    primaryContact?.address ? { label: primaryContact.address, href: null } : null,
-    primaryContact?.hours ? { label: primaryContact.hours, href: null } : null,
-  ].filter(Boolean) as Array<{ label: string; href: string | null }>;
+    primaryContact?.address ? { icon: MapPin, label: primaryContact.address, href: null } : null,
+    primaryContact?.hours ? { icon: Clock, label: primaryContact.hours, href: null } : null,
+  ].filter(Boolean) as Array<{ icon: typeof Mail; label: string; href: string | null }>;
+
   const socialLinks = (institutional?.socialLinks ?? []).filter((link) => link.url);
+  const policies = (institutional?.documents ?? []).filter((document) => document.name).slice(0, 3);
+
+  const exploreLinks: Array<{ key: string; tab: string }> = [
+    { key: 'navFeed', tab: 'feed' },
+    { key: 'navDirectory', tab: 'directory' },
+    { key: 'footerMap', tab: 'map' },
+    { key: 'navPromotions', tab: 'promotions' },
+    { key: 'navEvents', tab: 'events' },
+  ];
+
+  const zoneClassName =
+    'rounded-full border border-slate-700 bg-slate-800/60 px-3 py-1.5 text-[11px] font-semibold text-slate-300 transition-colors' +
+    (onZoneSelect
+      ? ' hover:border-blue-500 hover:bg-slate-800 hover:text-white focus-visible:border-blue-400 focus-visible:text-white focus-visible:outline-none'
+      : '');
 
   return (
-    <footer style={{ '--sidebar-offset': `${sidebarOffset}px` } as React.CSSProperties} className="guigui-profile-footer bg-slate-900 text-slate-300 border-t border-slate-800 text-xs py-10 px-4 mt-16">
-      <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-4 gap-8">
-        {/* Col 1 */}
-        <div className="space-y-3">
-          <div className="font-extrabold text-lg text-white flex items-center gap-2">
-            <div className="w-8 h-8 rounded-xl bg-blue-600 flex items-center justify-center">
-              <GuiguiStar className="h-5 w-5" fill="#ffffff" stroke="#ffffff" />
-            </div>
-            <span>Guigui<span className="text-blue-400">.com</span></span>
-          </div>
-          <p className="text-slate-400 leading-relaxed text-[11px]">
-            {institutional?.profile.short_description || t('platformDescription')}
-          </p>
-          {institutional?.profile.slogan ? (
-            <p className="text-[11px] font-bold text-slate-300">{institutional.profile.slogan}</p>
-          ) : null}
-          {contactLines.length > 0 ? (
-            <ul className="space-y-1 text-[11px] text-slate-400" aria-label="Contactos oficiais">
-              {contactLines.map((line) => (
-                <li key={line.label}>
-                  {line.href ? (
-                    <a href={line.href} className="hover:text-blue-400 transition" target={line.href.startsWith('http') ? '_blank' : undefined} rel={line.href.startsWith('http') ? 'noopener noreferrer' : undefined}>
-                      {line.label}
+    <footer
+      style={{ '--sidebar-offset': `${sidebarOffset}px` } as React.CSSProperties}
+      className="guigui-profile-footer bg-slate-900 text-slate-300 border-t border-slate-800 text-xs mt-16"
+    >
+      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
+        <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-12">
+
+          {/* Marca */}
+          <div className="space-y-3 lg:col-span-4">
+            <button
+              type="button"
+              onClick={() => onTabChange('feed')}
+              className="flex items-center gap-2 rounded text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900"
+            >
+              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-blue-600">
+                <SiteLogo className="h-5 w-5" fill="#ffffff" stroke="#ffffff" title="Guigui.com" />
+              </span>
+              <span className="text-lg font-extrabold text-white">
+                Guigui<span className="text-blue-400">.com</span>
+              </span>
+            </button>
+            <p className="max-w-sm text-[11.5px] leading-relaxed text-slate-400">
+              {institutional?.profile.short_description || t('platformDescription')}
+            </p>
+            {institutional?.profile.slogan ? (
+              <p className="text-[11.5px] font-bold text-slate-300">{institutional.profile.slogan}</p>
+            ) : null}
+            {socialLinks.length > 0 ? (
+              <ul className="flex flex-wrap gap-2 pt-1" aria-label={t('followUs')}>
+                {socialLinks.map((link) => (
+                  <li key={link.id}>
+                    <a
+                      href={link.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-9 items-center rounded-lg border border-slate-700 px-2.5 text-[10.5px] font-bold text-slate-300 transition-colors hover:border-blue-500 hover:text-blue-300 focus-visible:border-blue-400 focus-visible:text-white focus-visible:outline-none"
+                    >
+                      {link.label || link.network}
                     </a>
-                  ) : line.label}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
+
+          {/* Navegação */}
+          <nav className="lg:col-span-2" aria-labelledby="footer-explore">
+            <h2 id="footer-explore" className={COLUMN_TITLE}>{t('navigation')}</h2>
+            <ul className={`mt-3 ${LIST}`}>
+              {exploreLinks.map((item) => (
+                <li key={item.key}>
+                  <button type="button" onClick={() => onTabChange(item.tab)} className={LINK}>
+                    {t(item.key)}
+                  </button>
                 </li>
               ))}
             </ul>
-          ) : null}
-          {socialLinks.length > 0 ? (
-            <div className="flex flex-wrap gap-2 pt-1">
-              {socialLinks.map((link) => (
-                <a
-                  key={link.id}
-                  href={link.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="rounded-lg border border-slate-700 px-2 py-1 text-[10px] font-bold text-slate-300 transition hover:border-blue-500 hover:text-blue-300"
-                >
-                  {link.label || link.network}
-                </a>
-              ))}
+          </nav>
+
+          {/* Guigui: institucional, políticas publicadas e acessos por papel */}
+          <nav className="space-y-5 lg:col-span-3" aria-labelledby="footer-institutional">
+            <div>
+              <h2 id="footer-institutional" className={COLUMN_TITLE}>{t('footerInstitutional')}</h2>
+              <ul className={`mt-3 ${LIST}`}>
+                <li>
+                  <button type="button" onClick={() => onTabChange('institutional')} className={LINK}>
+                    {t('aboutGuigui')}
+                  </button>
+                </li>
+                <li>
+                  <button type="button" onClick={() => onTabChange('institutional')} className={LINK}>
+                    {t('advertiseYourBusiness')}
+                  </button>
+                </li>
+              </ul>
             </div>
-          ) : null}
-          <div className="text-[10px] text-blue-400 font-bold uppercase tracking-wider">
-            Propriedade de Guigui.com ⬢ 2026
-          </div>
+
+            <div>
+              <h2 className={COLUMN_TITLE}>{t('footerPolicies')}</h2>
+              <ul className={`mt-3 ${LIST}`}>
+                {policies.map((document) => (
+                  <li key={document.id}>
+                    <a href={`/politicas/${encodeURIComponent(document.slug || String(document.id))}`} className={LINK}>
+                      {document.name}
+                    </a>
+                  </li>
+                ))}
+                <li>
+                  <a href="/politicas" className={`${LINK} font-bold text-blue-400 hover:text-blue-300`}>
+                    {t('footerViewAllPolicies')}
+                  </a>
+                </li>
+              </ul>
+            </div>
+
+            {currentRole === 'business' && (
+              <div>
+                <h2 className={COLUMN_TITLE}>{t('profileAccess')}</h2>
+                <ul className={`mt-3 ${LIST}`}>
+                  <li>
+                    <button type="button" onClick={() => onTabChange('client')} className={LINK}>
+                      {t('myBusinessArea')}
+                    </button>
+                  </li>
+                  <li>
+                    <button type="button" onClick={() => onTabChange('scanner')} className={LINK}>
+                      {t('myBusinessScanner')}
+                    </button>
+                  </li>
+                </ul>
+              </div>
+            )}
+            {currentRole === 'admin' && (
+              <div>
+                <h2 className={COLUMN_TITLE}>{t('profileAccess')}</h2>
+                <ul className={`mt-3 ${LIST}`}>
+                  <li>
+                    <button type="button" onClick={() => onTabChange('admin')} className={LINK}>
+                      {t('adminPanel')}
+                    </button>
+                  </li>
+                </ul>
+              </div>
+            )}
+          </nav>
+
+          {/* Contactos oficiais */}
+          {contactLines.length > 0 && (
+            <div className="lg:col-span-3">
+              <h2 className={COLUMN_TITLE}>{t('footerContacts')}</h2>
+              <ul className={`mt-3 ${LIST}`}>
+                {contactLines.map((line) => {
+                  const Icon = line.icon;
+                  const content = (
+                    <>
+                      <Icon className="h-3.5 w-3.5 shrink-0 text-slate-500" aria-hidden="true" />
+                      <span className="break-words">{line.label}</span>
+                    </>
+                  );
+                  return (
+                    <li key={line.label} className="flex">
+                      {line.href ? (
+                        <a
+                          href={line.href}
+                          className={LINK}
+                          target={line.href.startsWith('http') ? '_blank' : undefined}
+                          rel={line.href.startsWith('http') ? 'noopener noreferrer' : undefined}
+                        >
+                          {content}
+                        </a>
+                      ) : (
+                        <span className="inline-flex items-start gap-1.5 text-[11.5px] leading-relaxed text-slate-400">{content}</span>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
         </div>
 
-        {/* Col 2 */}
-        <div className="space-y-2">
-          <h2 className="font-extrabold text-white uppercase tracking-wider text-[11px]">{t('navigation')}</h2>
-          <ul className="space-y-2 text-slate-300">
-            <li>
-              <button type="button" onClick={() => onTabChange('directory')} className="hover:text-blue-400 transition">
-                {t('navDirectory')}
-              </button>
-            </li>
-            <li>
-              <button type="button" onClick={() => onTabChange('promotions')} className="hover:text-amber-400 transition">
-                {t('navPromotions')}
-              </button>
-            </li>
-            <li>
-              <button type="button" onClick={() => onTabChange('events')} className="hover:text-teal-300 transition">
-                {t('navEvents')}
-              </button>
-            </li>
-            <li>
-              <button type="button" onClick={() => onTabChange('institutional')} className="hover:text-blue-300 transition">
-                {t('advertiseYourBusiness')}
-              </button>
-            </li>
+        {/* Zonas reais do directório */}
+        <div className="mt-10 border-t border-slate-800 pt-6">
+          <h2 className={COLUMN_TITLE}>{t('bissauZones')}</h2>
+          <ul className="mt-3 flex flex-wrap gap-2">
+            {BISSAU_ZONES.map((zone) => (
+              <li key={zone}>
+                {onZoneSelect ? (
+                  <button type="button" onClick={() => onZoneSelect(zone)} className={zoneClassName} aria-label={`${t('navDirectory')}: ${zone}`}>
+                    {zone}
+                  </button>
+                ) : (
+                  <span className={zoneClassName}>{zone}</span>
+                )}
+              </li>
+            ))}
           </ul>
         </div>
 
-        {/* Col 3 */}
-        <div className="space-y-2">
-          <h2 className="font-extrabold text-white uppercase tracking-wider text-[11px]">{t('bissauZones')}</h2>
-          <ul className="space-y-1.5 text-slate-400 text-[11px]">
-            <li>⬢ Bissau Velho & Porto</li>
-            <li>⬢ Mercado de Bandim</li>
-            <li>⬢ Praça dos Heróis</li>
-            <li>⬢ Santa Luzia & Estádio</li>
-            <li>⬢ Chapa de Bissau & Cuntum</li>
-          </ul>
+        <div className="mt-8 flex flex-col gap-2 border-t border-slate-800 pt-5 text-[11px] text-slate-500 sm:flex-row sm:items-center sm:justify-between">
+          <p>© 2026 Guigui.com. {t('allRightsReserved')}</p>
+          <p>Bissau · Guiné-Bissau</p>
         </div>
-
-        {/* Col 4: Apenas acessos profissionais autorizados pelo papel activo */}
-        {(currentRole === 'business' || currentRole === 'admin') && (
-          <div className="space-y-3">
-            <h2 className="font-extrabold text-white uppercase tracking-wider text-[11px]">{t('profileAccess')}</h2>
-            <div className="space-y-2">
-              {currentRole === 'business' && (
-                <>
-                  <button type="button"
-                    onClick={() => onTabChange('client')}
-                    className="w-full text-left bg-slate-800 hover:bg-slate-700 border border-slate-700 p-2.5 rounded-xl text-blue-300 font-bold text-[11px] transition min-h-[40px]"
-                  >
-                    {t('myBusinessArea')}
-                  </button>
-                  <button type="button"
-                    onClick={() => onTabChange('scanner')}
-                    className="w-full text-left bg-slate-800 hover:bg-slate-700 border border-slate-700 p-2.5 rounded-xl text-emerald-300 font-bold text-[11px] transition min-h-[40px]"
-                  >
-                    {t('myBusinessScanner')}
-                  </button>
-                </>
-              )}
-              {currentRole === 'admin' && (
-                <button type="button"
-                  onClick={() => onTabChange('admin')}
-                  className="w-full text-left bg-slate-800 hover:bg-slate-700 border border-slate-700 p-2.5 rounded-xl text-slate-300 font-bold text-[11px] transition min-h-[40px]"
-                >
-                  Administração Guigui
-                </button>
-              )}
-            </div>
-          </div>
-        )}
-      </div>
-
-      <div className="max-w-7xl mx-auto mt-8 pt-4 border-t border-slate-800 text-center text-[11px] text-slate-400">
-        © 2026 Guigui.com. {t('allRightsReserved')}
       </div>
     </footer>
   );

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { GuiguiStar } from './GuiguiStar';
+import { SiteLogo } from './SiteLogo';
 import {
   Search,
   Home,
@@ -11,6 +11,7 @@ import {
   CalendarDays,
   Sparkles,
   MessageCircle,
+  Mail,
   Bell,
   Menu,
   X,
@@ -375,6 +376,69 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   const roleSettingsCards = roleSettingsSections[currentRole];
 
+  // Secção única de apoio: instituição, WhatsApp e canais oficiais.
+  const supportWhatsappDigits = (supportContact?.whatsapp || '+245 955 000 000').replace(/[^0-9]/g, '');
+  const supportWhatsappLabel = supportContact?.whatsapp || '+245 955 000 000';
+
+  const renderSupportSection = () => (
+    <div className="space-y-1.5 rounded-[18px] border border-[var(--color-border-subtle)]/80 bg-slate-50 p-2 dark:border-slate-700 dark:bg-slate-800">
+      <div className="px-2 py-0.5 text-[8px] font-black uppercase tracking-[0.24em] text-slate-600 dark:text-slate-300">
+        Apoio & Contactos
+      </div>
+      <button
+        type="button"
+        onClick={() => { setLeftMenuOpen(false); handleSelectTab('institutional'); }}
+        className="flex w-full items-center gap-2.5 rounded-[12px] border border-[var(--color-border-subtle)] bg-white px-2.5 py-2 text-left transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800"
+      >
+        <div className="flex h-7 w-7 items-center justify-center rounded-xl bg-slate-500/10 text-slate-600 dark:text-slate-300">
+          <ShieldCheck className="h-3.5 w-3.5" />
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className="text-[12px] font-black leading-snug tracking-[-0.02em] text-slate-900 dark:text-white">Sobre o Guigui</div>
+          <div className="text-[10px] text-slate-500 dark:text-slate-400">Quem somos e como funciona</div>
+        </div>
+      </button>
+      <a
+        href={`https://wa.me/${supportWhatsappDigits}?text=Ol%C3%A1!%20Preciso%20de%20ajuda%20com%20a%20plataforma%20Guigui.com`}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="flex w-full items-center gap-2.5 rounded-[12px] border border-emerald-200/80 bg-emerald-50 px-2.5 py-2 text-left font-bold text-emerald-800 transition hover:bg-emerald-100 dark:border-emerald-800/80 dark:bg-emerald-950/40 dark:text-emerald-300"
+      >
+        <div className="flex h-7 w-7 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-300">
+          <MessageCircle className="h-3.5 w-3.5" />
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className="text-[12px] font-black leading-snug tracking-[-0.02em]">WhatsApp Oficial de Apoio</div>
+          <div className="truncate text-[10px] font-normal opacity-80">{supportWhatsappLabel} (Bissau)</div>
+        </div>
+      </a>
+      {supportContact?.email ? (
+        <a
+          href={`mailto:${supportContact.email}`}
+          className="flex w-full items-center gap-2.5 rounded-[12px] px-2.5 py-1.5 text-left text-[11px] font-bold text-slate-700 transition hover:bg-white dark:text-slate-200 dark:hover:bg-slate-900"
+        >
+          <Mail className="h-3.5 w-3.5 shrink-0 text-slate-500 dark:text-slate-400" />
+          <span className="truncate">{supportContact.email}</span>
+        </a>
+      ) : null}
+      {officialChannels.length > 0 ? (
+        <div className="flex flex-wrap gap-1.5 px-2.5 pt-1">
+          {officialChannels.map((channel) => (
+            <a
+              key={channel.id}
+              href={channel.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="rounded-lg border border-[var(--color-border-subtle)] bg-white px-2 py-0.5 text-[10px] font-bold text-slate-700 transition hover:border-emerald-500 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+            >
+              {channel.label || channel.network}
+            </a>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+
   const renderSettingsDetail = () => {
     const currentSection = roleSettingsCards.find((item) => item.id === selectedSettingsSection);
     if (!currentSection) {
@@ -702,7 +766,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               title="Guigui.com Portal Bissau"
             >
               <div className="guigui-brand-mark group-hover:scale-105 transition-transform" aria-hidden="true">
-                <GuiguiStar className="h-full w-full" title="Guigui.com" />
+                <SiteLogo className="h-full w-full" title="Guigui.com" />
               </div>
               <span className="guigui-brand-word hidden sm:inline">Guigui<span className="dot">.com</span></span>
             </button>
@@ -1126,7 +1190,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             <div className="p-4 border-b border-[var(--color-border-subtle)] dark:border-slate-700 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-900">
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-2xl bg-gradient-to-tr from-slate-900 via-emerald-800 to-emerald-600 text-amber-400 flex items-center justify-center shadow-xs">
-                  <GuiguiStar className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2} />
+                  <SiteLogo className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2} title="Guigui.com" />
                 </div>
                 <div>
                   <h2 className="font-black text-base text-slate-900 dark:text-white leading-none">
@@ -1150,50 +1214,6 @@ export const Navbar: React.FC<NavbarProps> = ({
             {/* Drawer Content List */}
             <div className="flex-1 overflow-y-auto overflow-x-hidden overscroll-contain p-2.5 space-y-2 text-xs">
 
-              {/* Contactos e canais oficiais da última publicação institucional */}
-              {supportContact || officialChannels.length > 0 ? (
-                <div className="rounded-2xl border border-[var(--color-border-subtle)] bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800">
-                  <div className="text-[10px] font-black uppercase tracking-[0.18em] text-slate-500 dark:text-slate-400">
-                    Contactos oficiais
-                  </div>
-                  {supportContact ? (
-                    <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[11px] font-bold text-slate-700 dark:text-slate-200">
-                      {supportContact.email ? (
-                        <a className="hover:underline" href={`mailto:${supportContact.email}`}>{supportContact.email}</a>
-                      ) : null}
-                      {supportContact.phone ? (
-                        <a className="hover:underline" href={`tel:${supportContact.phone.replace(/\s+/g, '')}`}>{supportContact.phone}</a>
-                      ) : null}
-                      {supportContact.whatsapp ? (
-                        <a
-                          className="hover:underline"
-                          href={`https://wa.me/${supportContact.whatsapp.replace(/[^0-9]/g, '')}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                        >
-                          WhatsApp
-                        </a>
-                      ) : null}
-                    </div>
-                  ) : null}
-                  {officialChannels.length > 0 ? (
-                    <div className="mt-2 flex flex-wrap gap-1.5">
-                      {officialChannels.map((channel) => (
-                        <a
-                          key={channel.id}
-                          href={channel.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="rounded-lg border border-[var(--color-border-subtle)] bg-white px-2 py-0.5 text-[10px] font-bold text-slate-700 transition hover:border-emerald-500 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
-                        >
-                          {channel.label || channel.network}
-                        </a>
-                      ))}
-                    </div>
-                  ) : null}
-                </div>
-              ) : null}
-               
               {/* User Profile Card inside Drawer */}
               {currentUser ? (
                 <div className="p-3 bg-emerald-50 dark:bg-emerald-950 border border-emerald-200/80 dark:border-emerald-800/40 rounded-2xl flex items-center justify-between">
@@ -1243,121 +1263,120 @@ export const Navbar: React.FC<NavbarProps> = ({
 
               {!currentUser ? (
                 <>
-                <div className="space-y-1.5 rounded-[18px] border border-[var(--color-border-subtle)]/80 bg-slate-50 p-2 dark:border-slate-700 dark:bg-slate-800">
+                  <div className="space-y-1.5 rounded-[18px] border border-[var(--color-border-subtle)]/80 bg-slate-50 p-2 dark:border-slate-700 dark:bg-slate-800">
+                    <div className="px-2 py-0.5 text-[8px] font-black uppercase tracking-[0.24em] text-slate-600 dark:text-slate-300">
+                      Explorar
+                    </div>
+                    {mainHeaderTabs.map((item) => {
+                      const Icon = item.icon;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => handleSelectTab(item.id)}
+                          className="flex w-full items-center gap-2.5 rounded-[12px] border border-[var(--color-border-subtle)] bg-white px-2.5 py-2 text-left transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800"
+                        >
+                          <div className="flex h-7 w-7 items-center justify-center rounded-xl bg-slate-500/10 text-slate-600 dark:text-slate-300">
+                            <Icon className="h-3.5 w-3.5" />
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <div className="text-[12px] font-black leading-snug tracking-[-0.02em] text-slate-900 dark:text-white">{item.label}</div>
+                            <div className="text-[10px] text-slate-500 dark:text-slate-400">{item.subtitle}</div>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {renderSupportSection()}
+                </>
+              ) : (
+                <>
                   <div className="px-2 py-0.5 text-[8px] font-black uppercase tracking-[0.24em] text-slate-600 dark:text-slate-300">
                     Conta & Sistema
                   </div>
 
-                  <button type="button" onClick={() => { setLeftMenuOpen(false); handleSelectTab('institutional'); }} className="w-full rounded-[14px] p-2 transition flex items-center gap-2.5 text-left font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">
-                    <ShieldCheck className="h-4 w-4 text-slate-500" />
-                    <div><div className="text-[13px] font-black">Sobre o Guigui</div><div className="text-[11px] font-normal text-slate-500 dark:text-slate-400">Quem somos e como funciona</div></div>
-                  </button>
-                  <a href="https://wa.me/245955000000?text=Ol%C3%A1!%20Preciso%20de%20ajuda%20com%20a%20plataforma%20Guigui.com" target="_blank" rel="noopener noreferrer" className="flex w-full items-center gap-2.5 rounded-[14px] p-2 font-bold text-emerald-800 transition hover:bg-emerald-100 dark:text-emerald-300 dark:hover:bg-emerald-950/40">
-                    <MessageCircle className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-                    <div><div className="text-[13px] font-black">WhatsApp Oficial de Apoio</div><div className="text-[11px] font-normal">+245 955 000 000 (Bissau)</div></div>
-                  </a>
-
-                </div>
-                </>
-              ) : (
-                <>
-                  <div className="space-y-1.5 rounded-[18px] border border-[var(--color-border-subtle)]/80 bg-slate-50 p-2 dark:border-slate-700 dark:bg-slate-800">
-                   <div className="px-2 py-0.5 text-[8px] font-black uppercase tracking-[0.24em] text-slate-600 dark:text-slate-300">
-                     Conta & Sistema
-                   </div>
-
+                  <div className="space-y-1.5">
+                    {roleSettingsCards.map((item) => {
+                      const Icon = item.icon;
+                      return (
+                        <React.Fragment key={item.id}>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setLeftMenuOpen(false);
+                              if (currentRole === 'user' && item.id === 'account') {
+                                onTabChange('client');
+                                return;
+                              }
+                              // O Suporte vive aqui, no menu principal do cidadão.
+                              if (currentRole === 'user' && item.id === 'support') {
+                                onTabChange('support');
+                                return;
+                              }
+                              if (item.action === 'theme') {
+                                toggleThemeDirectly();
+                                return;
+                              }
+                              if (currentRole === 'business' && onBusinessTabChange) {
+                                const businessTabBySection: Record<string, BusinessDashboardTab> = {
+                                  company: 'overview',
+                                  billing: 'billing',
+                                  events: 'events',
+                                  notifications: 'notifications',
+                                  security: 'settings',
+                                };
+                                const businessTab = businessTabBySection[item.id];
+                                if (businessTab) {
+                                  onBusinessTabChange(businessTab);
+                                  return;
+                                }
+                              }
+                              if (currentRole === 'admin' && onAdminTabChange) {
+                                const adminTabBySection: Record<string, string> = {
+                                  account: 'profile',
+                                  governance: 'admin_staff',
+                                  platform: 'architecture',
+                                  analytics: 'reports',
+                                  security: 'audit_logs',
+                                  support: 'support',
+                                };
+                                const adminTab = adminTabBySection[item.id];
+                                if (adminTab) {
+                                  onAdminTabChange(adminTab);
+                                  return;
+                                }
+                              }
+                              setSelectedSettingsSection(item.id);
+                              setActiveSettingsPanel('settings');
+                            }}
+                            className="flex w-full items-center gap-2.5 rounded-[12px] border border-[var(--color-border-subtle)] bg-white px-2.5 py-2 text-left transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800"
+                          >
+                            <div className={`flex h-7 w-7 items-center justify-center rounded-xl ${item.accentClass}`}>
+                              <Icon className="h-3.5 w-3.5" />
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <div className="text-[11px] font-black leading-snug tracking-[-0.02em] text-slate-900 dark:text-white">{item.label}</div>
+                              <div className="text-[9px] text-slate-500 dark:text-slate-400">{item.description}</div>
+                            </div>
+                          </button>
+                        </React.Fragment>
+                      );
+                    })}
                   </div>
 
-                   <div className="space-y-1.5 pt-1">
-                     {roleSettingsCards.map((item) => {
-                       const Icon = item.icon;
-                       return (
-                         <React.Fragment key={item.id}>
-                           <button
-                             type="button"
-                             onClick={() => {
-                               setLeftMenuOpen(false);
-                               if (currentRole === 'user' && item.id === 'account') {
-                                 onTabChange('client');
-                                 return;
-                               }
-                               // O Suporte vive aqui, no menu principal do cidadão.
-                               if (currentRole === 'user' && item.id === 'support') {
-                                 onTabChange('support');
-                                 return;
-                               }
-                               if (item.action === 'theme') {
-                                 toggleThemeDirectly();
-                                 return;
-                               }
-                               if (currentRole === 'business' && onBusinessTabChange) {
-                                 const businessTabBySection: Record<string, BusinessDashboardTab> = {
-                                   company: 'overview',
-                                   billing: 'billing',
-                                   events: 'events',
-                                   notifications: 'notifications',
-                                   security: 'settings',
-                                 };
-                                 const businessTab = businessTabBySection[item.id];
-                                 if (businessTab) {
-                                   onBusinessTabChange(businessTab);
-                                   return;
-                                 }
-                               }
-                               if (currentRole === 'admin' && onAdminTabChange) {
-                                 const adminTabBySection: Record<string, string> = {
-                                   account: 'profile',
-                                   governance: 'admin_staff',
-                                   platform: 'architecture',
-                                   analytics: 'reports',
-                                   security: 'audit_logs',
-                                   support: 'support',
-                                 };
-                                 const adminTab = adminTabBySection[item.id];
-                                 if (adminTab) {
-                                   onAdminTabChange(adminTab);
-                                   return;
-                                 }
-                               }
-                               setSelectedSettingsSection(item.id);
-                               setActiveSettingsPanel('settings');
-                             }}
-                             className="flex w-full items-center gap-2.5 rounded-[12px] border border-[var(--color-border-subtle)] bg-white px-2.5 py-2 text-left transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800"
-                           >
-                             <div className={`flex h-7 w-7 items-center justify-center rounded-xl ${item.accentClass}`}>
-                               <Icon className="h-3.5 w-3.5" />
-                             </div>
-                             <div className="min-w-0 flex-1">
-                               <div className="text-[11px] font-black leading-snug tracking-[-0.02em] text-slate-900 dark:text-white">{item.label}</div>
-                               <div className="text-[9px] text-slate-500 dark:text-slate-400">{item.description}</div>
-                             </div>
-                           </button>
-                         </React.Fragment>
-                       );
-                     })}
-                   </div>
+                  {renderSupportSection()}
 
-                   <div className="mt-2 space-y-1.5 rounded-[18px] border border-[var(--color-border-subtle)]/80 bg-slate-50 p-2 dark:border-slate-700 dark:bg-slate-800">
-                     <button type="button" onClick={() => { setLeftMenuOpen(false); handleSelectTab('institutional'); }} className="w-full rounded-[14px] p-2 transition flex items-center gap-2.5 text-left font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">
-                       <div className="w-8 h-8 rounded-xl bg-gray-500/10 text-gray-600 dark:text-gray-400 flex items-center justify-center shrink-0"><ShieldCheck className="w-4 h-4" /></div>
-                       <div className="flex-1 min-w-0"><div className="text-[13px] font-black leading-snug tracking-[-0.02em]">Sobre o Guigui</div><div className="text-[11px] text-slate-500 dark:text-slate-400 font-normal">Quem somos e como funciona</div></div>
-                     </button>
-                     <a href="https://wa.me/245955000000?text=Ol%C3%A1!%20Preciso%20de%20ajuda%20com%20a%20plataforma%20Guigui.com" target="_blank" rel="noopener noreferrer" className="w-full rounded-[16px] bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/80 flex items-center gap-2.5 font-bold transition hover:bg-emerald-100 px-2.5 py-2">
-                       <MessageCircle className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                       <div className="text-left"><div className="text-[13px] font-black leading-snug tracking-[-0.02em]">WhatsApp Oficial de Apoio</div><div className="text-[11px] opacity-80">+245 955 000 000 (Bissau)</div></div>
-                     </a>
-                   </div>
-
-                   <button type="button" onClick={() => { setLeftMenuOpen(false); setShowLogoutConfirm(true); }} className="mt-1 w-full rounded-[14px] border border-emerald-200 bg-emerald-900 p-2 text-left text-white transition hover:bg-emerald-800">
-                     <div className="flex items-center gap-2.5">
-                       <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-200"><LogOut className="h-4 w-4" /></div>
-                       <div className="min-w-0 flex-1">
-                         <div className="text-[12px] font-black leading-snug tracking-[-0.02em]">Sair</div>
-                         <div className="text-[11px] text-emerald-100/80">Terminar sessão</div>
-                       </div>
-                     </div>
-                     <div className="mt-1.5 text-[8px] font-black uppercase tracking-[0.22em] text-emerald-200">Abrir</div>
-                   </button>
+                  <button type="button" onClick={() => { setLeftMenuOpen(false); setShowLogoutConfirm(true); }} className="w-full rounded-[14px] border border-emerald-200 bg-emerald-900 p-2 text-left text-white transition hover:bg-emerald-800">
+                    <div className="flex items-center gap-2.5">
+                      <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-200"><LogOut className="h-4 w-4" /></div>
+                      <div className="min-w-0 flex-1">
+                        <div className="text-[12px] font-black leading-snug tracking-[-0.02em]">Sair</div>
+                        <div className="text-[11px] text-emerald-100/80">Terminar sessão</div>
+                      </div>
+                    </div>
+                    <div className="mt-1.5 text-[8px] font-black uppercase tracking-[0.22em] text-emerald-200">Abrir</div>
+                  </button>
                 </>
               )}
 

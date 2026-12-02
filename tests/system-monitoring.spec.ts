@@ -2,11 +2,12 @@ import { randomUUID } from 'node:crypto';
 import { expect, test, type Page } from './fixtures';
 import dotenv from 'dotenv';
 import { Pool } from 'pg';
+import { DEMO_CREDENTIALS } from '../shared/demoCredentials.mjs';
 
 dotenv.config();
 
 const ADMIN_EMAIL = 'admin.teste@guigui.com';
-const ADMIN_PASSWORD = 'Guigui@2026!';
+const ADMIN_PASSWORD = DEMO_CREDENTIALS.admin.password;
 const PREFIX = `PW-SYS-${randomUUID().slice(0, 6)}`;
 const INCIDENT_TITLE = `${PREFIX} verificação de monitorização`;
 let db: Pool;
@@ -33,7 +34,7 @@ test.afterAll(async () => {
   }
 });
 
-async function signIn(page: Page, email = ADMIN_EMAIL, password = ADMIN_PASSWORD) {
+async function signIn(page: Page, email: string = ADMIN_EMAIL, password: string = ADMIN_PASSWORD) {
   const response = await page.request.post('/api/auth/login', { data: { email, password } });
   const payload = await response.json().catch(() => ({}));
   expect(response.ok(), `login falhou: ${JSON.stringify(payload)}`).toBeTruthy();
@@ -307,7 +308,7 @@ test('autorização: APIs do Sistema recusam cidadãos e pedidos sem sessão', a
   const anonymous = await request.get('/api/admin/system/overview');
   expect([401, 403]).toContain(anonymous.status());
 
-  await signIn(page, 'cidadao.teste@guigui.com', 'Guigui@2026!');
+  await signIn(page, DEMO_CREDENTIALS.citizen.email, DEMO_CREDENTIALS.citizen.password);
   const citizen = await page.request.get('/api/admin/system/overview');
   expect([401, 403]).toContain(citizen.status());
 

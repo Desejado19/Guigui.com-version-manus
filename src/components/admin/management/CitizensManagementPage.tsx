@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Activity, Download, Eye, KeyRound, Mail, MapPin, Pencil, Phone, Save, ShieldCheck, ShieldOff, UserRound, X } from 'lucide-react';
+import { Activity, Download, Eye, KeyRound, Mail, MapPin, Phone, ShieldCheck, ShieldOff, UserRound, X } from 'lucide-react';
 import { AdminPagination } from '../AdminPagination';
 import { exportManagementCsv, exportManagementPdf } from './managementExports';
 import { formatManagementDate, useManagementListState } from './managementState';
@@ -59,7 +59,7 @@ interface CitizenActivity {
 
 const MODE_META: Record<CitizenMode, { title: string; description: string; role?: AdminCitizen['role']; status?: string }> = {
   all: { title: 'Visão geral de utilizadores', description: 'Todas as contas da plataforma num único local: cidadãos, empresas e administradores, com pesquisa, filtros e paginação servida pela base de dados.' },
-  user: { title: 'Cidadãos', description: 'Contas de cidadão registadas na plataforma. Consulte, edite e gira o estado de cada conta com rastreabilidade completa.', role: 'user' },
+  user: { title: 'Cidadãos', description: 'Contas de cidadão registadas na plataforma. Consulte os dados e gira o estado de cada conta com rastreabilidade completa; a edição do perfil pertence ao próprio cidadão.', role: 'user' },
   business: { title: 'Empresas', description: 'Contas com papel empresarial. A gestão do negócio continua no módulo Empresas & Negócios; aqui apenas se consulta a conta.', role: 'business' },
   admin: { title: 'Administradores', description: 'Contas com acesso administrativo. A gestão de permissões é feita no módulo Equipa.', role: 'admin' },
   suspended: { title: 'Contas suspensas', description: 'Contas com acesso suspenso. Consulte o motivo, o responsável e o histórico da suspensão.', status: 'deactivated' },
@@ -425,7 +425,6 @@ export const CitizensManagementPage: React.FC<{ mode: CitizenMode; onBack: () =>
       render: (user) => (
         <div className="flex flex-wrap justify-end gap-1">
           <ManagementActionButton onClick={() => void openDetail(user.id, 'view')}><Eye className="h-3.5 w-3.5" /> Ver</ManagementActionButton>
-          {canManage && user.role === 'user' && <ManagementActionButton tone="primary" onClick={() => void openDetail(user.id, 'edit')}><Pencil className="h-3.5 w-3.5" /> Editar</ManagementActionButton>}
         </div>
       ),
     },
@@ -503,59 +502,7 @@ export const CitizensManagementPage: React.FC<{ mode: CitizenMode; onBack: () =>
               </p>
             )}
 
-            {detailMode === 'edit' ? (
-              <div className="space-y-3">
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <label className="flex flex-col gap-1">
-                    <span className="text-[9px] font-black uppercase tracking-[0.14em] text-slate-500">Nome completo</span>
-                    <input value={form.name} onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))} className={inputClass} />
-                  </label>
-                  <label className="flex flex-col gap-1">
-                    <span className="text-[9px] font-black uppercase tracking-[0.14em] text-slate-500">Fotografia de perfil (URL)</span>
-                    <input value={form.avatarUrl} onChange={(event) => setForm((current) => ({ ...current, avatarUrl: event.target.value }))} placeholder="https://…" className={inputClass} />
-                  </label>
-                  <label className="flex flex-col gap-1">
-                    <span className="text-[9px] font-black uppercase tracking-[0.14em] text-slate-500">Email (requer verificação)</span>
-                    <input value={user.email} readOnly disabled className={inputClass} />
-                    <span className="text-[9px] text-slate-500">Alterações de email são feitas apenas pelo cidadão após verificação.</span>
-                  </label>
-                  <label className="flex flex-col gap-1">
-                    <span className="text-[9px] font-black uppercase tracking-[0.14em] text-slate-500">Telefone (requer verificação)</span>
-                    <input value={user.phone || ''} readOnly disabled className={inputClass} />
-                    <span className="text-[9px] text-slate-500">Alterações de telefone exigem verificação pelo próprio cidadão.</span>
-                  </label>
-                  <label className="flex flex-col gap-1">
-                    <span className="text-[9px] font-black uppercase tracking-[0.14em] text-slate-500">Data de nascimento</span>
-                    <input type="date" value={form.birthDate} onChange={(event) => setForm((current) => ({ ...current, birthDate: event.target.value }))} className={inputClass} />
-                  </label>
-                  <label className="flex flex-col gap-1">
-                    <span className="text-[9px] font-black uppercase tracking-[0.14em] text-slate-500">Localização</span>
-                    <input value={form.neighborhood} onChange={(event) => setForm((current) => ({ ...current, neighborhood: event.target.value }))} className={inputClass} />
-                  </label>
-                  <label className="flex flex-col gap-1">
-                    <span className="text-[9px] font-black uppercase tracking-[0.14em] text-slate-500">Estado da conta</span>
-                    <select value={form.accountStatus} onChange={(event) => setForm((current) => ({ ...current, accountStatus: event.target.value as 'active' | 'deactivated' }))} className={inputClass}>
-                      <option value="active">Ativa</option>
-                      <option value="deactivated">Suspensa</option>
-                    </select>
-                  </label>
-                  <label className="flex flex-col gap-1">
-                    <span className="text-[9px] font-black uppercase tracking-[0.14em] text-slate-500">Motivo (obrigatório ao suspender)</span>
-                    <input value={form.reason} onChange={(event) => setForm((current) => ({ ...current, reason: event.target.value }))} maxLength={500} className={inputClass} />
-                  </label>
-                </div>
-                <p className="rounded-xl border border-[var(--color-border-default)] bg-slate-50 p-2.5 text-[10px] text-slate-600">
-                  Alterações autorizadas: nome, fotografia, data de nascimento, localização e estado da conta. Palavras-passe nunca são visíveis nem editáveis.
-                </p>
-                <div className="flex flex-wrap justify-end gap-2">
-                  <ManagementActionButton onClick={() => setDetailMode('view')} disabled={saving}>Cancelar</ManagementActionButton>
-                  <ManagementActionButton tone="primary" onClick={() => void saveChanges()} disabled={saving}>
-                    <Save className="h-3.5 w-3.5" /> {saving ? 'A guardar…' : 'Guardar alterações'}
-                  </ManagementActionButton>
-                </div>
-              </div>
-            ) : (
-              <>
+            <>
                 <dl className="grid grid-cols-1 gap-x-4 gap-y-2 text-[11px] sm:grid-cols-2">
                   {[
                     ['Nome completo', user.name],
@@ -588,15 +535,9 @@ export const CitizensManagementPage: React.FC<{ mode: CitizenMode; onBack: () =>
                         <KeyRound className="h-3.5 w-3.5" /> Redefinir credenciais
                       </ManagementActionButton>
                     )}
-                    {isCitizen && (
-                      <ManagementActionButton tone="primary" onClick={() => setDetailMode('edit')}>
-                        <Pencil className="h-3.5 w-3.5" /> Editar cidadão
-                      </ManagementActionButton>
-                    )}
                   </div>
                 )}
               </>
-            )}
           </>
         ) : (
           <div className="space-y-4">

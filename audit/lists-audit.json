@@ -1,0 +1,1612 @@
+[
+  {
+    "role": "admin",
+    "module": "AG",
+    "submodule": "—",
+    "lists": [],
+    "contentSample": "G Guigui.com PAINEL ADMINISTRATIVO AG Administração Guigui Administrador Visão Geral Resumo executivo e KPIs do sistema GESTÃO Empresas & Negócios Lista, aprovação e estatísticas Eventos & Bilhetes Agenda, emissão e validação Utilizadores C"
+  },
+  {
+    "role": "admin",
+    "module": "Visão Geral",
+    "submodule": "—",
+    "lists": [
+      {
+        "kind": "grelha",
+        "label": "Indicadores principais",
+        "count": 4,
+        "sample": "UTILIZADORES 148 VER GRÁFICO ABRIR GESTÃO DE UTILIZADORES →",
+        "empty": false
+      }
+    ],
+    "contentSample": "G Guigui.com PAINEL ADMINISTRATIVO AG Administração Guigui Administrador Visão Geral Resumo executivo e KPIs do sistema GESTÃO Empresas & Negócios Lista, aprovação e estatísticas Eventos & Bilhetes Agenda, emissão e validação Utilizadores C"
+  },
+  {
+    "role": "admin",
+    "module": "Empresas & Negócios",
+    "submodule": "—",
+    "lists": [],
+    "contentSample": "G Guigui.com PAINEL ADMINISTRATIVO AG Administração Guigui Administrador Visão Geral Resumo executivo e KPIs do sistema GESTÃO Empresas & Negócios Lista, aprovação e estatísticas Eventos & Bilhetes Agenda, emissão e validação Utilizadores C"
+  },
+  {
+    "role": "admin",
+    "module": "Empresas & Negócios",
+    "submodule": "Lista de empresas",
+    "lists": [
+      {
+        "kind": "tabela",
+        "label": "",
+        "count": 20,
+        "sample": "Nexus.GW biz-1 cat-1 Bandim BASIC Ativa 05/09/2026 Ver Suspender",
+        "empty": false
+      },
+      {
+        "kind": "grelha",
+        "label": "",
+        "count": 5,
+        "sample": "ESTADO Todos Ativas Pendentes Suspensas Rejeitadas",
+        "empty": false
+      }
+    ],
+    "contentSample": "G Guigui.com PAINEL ADMINISTRATIVO AG Administração Guigui Administrador Visão Geral Resumo executivo e KPIs do sistema GESTÃO Empresas & Negócios Lista, aprovação e estatísticas Eventos & Bilhetes Agenda, emissão e validação Utilizadores C"
+  },
+  {
+    "role": "admin",
+    "module": "Empresas & Negócios",
+    "submodule": "Rever duplicações",
+    "lists": [
+      {
+        "kind": "grelha",
+        "label": "",
+        "count": 5,
+        "sample": "ESTADO Todos Ativas Pendentes Suspensas Rejeitadas",
+        "empty": false
+      }
+    ],
+    "contentSample": "G Guigui.com PAINEL ADMINISTRATIVO AG Administração Guigui Administrador Visão Geral Resumo executivo e KPIs do sistema GESTÃO Empresas & Negócios Lista, aprovação e estatísticas Eventos & Bilhetes Agenda, emissão e validação Utilizadores C"
+  },
+  {
+    "role": "admin",
+    "module": "Empresas & Negócios",
+    "submodule": "Empresas em destaque",
+    "lists": [
+      {
+        "kind": "grelha",
+        "label": "Empresas disponíveis",
+        "count": 20,
+        "sample": "Academia de Informática Bissau cat-5 · Bairro de Sol Adicionar",
+        "empty": false
+      }
+    ],
+    "contentSample": "G Guigui.com PAINEL ADMINISTRATIVO AG Administração Guigui Administrador Visão Geral Resumo executivo e KPIs do sistema GESTÃO Empresas & Negócios Lista, aprovação e estatísticas Eventos & Bilhetes Agenda, emissão e validação Utilizadores C"
+  },
+  {
+    "role": "admin",
+    "module": "Empresas & Negócios",
+    "submodule": "Promoções",
+    "lists": [
+      {
+        "kind": "tabela",
+        "label": "",
+        "count": 20,
+        "sample": "Terceira noite oferecida Hotel Tchon de Bissau · Bissau Velho 3.ª noite grátis TCHON3 24/02/2027 Ati",
+        "empty": false
+      }
+    ],
+    "contentSample": "G Guigui.com PAINEL ADMINISTRATIVO AG Administração Guigui Administrador Visão Geral Resumo executivo e KPIs do sistema GESTÃO Empresas & Negócios Lista, aprovação e estatísticas Eventos & Bilhetes Agenda, emissão e validação Utilizadores C"
+  },
+  {
+    "role": "admin",
+    "module": "Empresas & Negócios",
+    "submodule": "Campanhas publicitárias",
+    "lists": [
+      {
+        "kind": "tabela",
+        "label": "",
+        "count": 20,
+        "sample": "Outro conteúdo demonstrativo 10 biz-1 · other 16/09/2026 Publicada not_required approved 1 Ver detal",
+        "empty": false
+      }
+    ],
+    "contentSample": "G Guigui.com PAINEL ADMINISTRATIVO AG Administração Guigui Administrador Visão Geral Resumo executivo e KPIs do sistema GESTÃO Empresas & Negócios Lista, aprovação e estatísticas Eventos & Bilhetes Agenda, emissão e validação Utilizadores C"
+  },
+  {
+    "role": "admin",
+    "module": "Eventos & Bilhetes",
+    "submodule": "—",
+    "lists": [],
+    "contentSample": "G Guigui.com PAINEL ADMINISTRATIVO AG Administração Guigui Administrador Visão Geral Resumo executivo e KPIs do sistema GESTÃO Empresas & Negócios Lista, aprovação e estatísticas Eventos & Bilhetes Agenda, emissão e validação Utilizadores C"
+  },
+  {
+    "role": "admin",
+    "module": "Eventos & Bilhetes",
+    "submodule": "Eventos",
+    "lists": [
+      {
+        "kind": "tabela",
+        "label": "",
+        "count": 20,
+        "sample": "Desfile Colecção Tabanca 2027 Atelier Nô Balur · Rua do Caracol, nº 33, Bissau Moda 27/02/2027 · 19:",
+        "empty": false
+      }
+    ],
+    "contentSample": "G Guigui.com PAINEL ADMINISTRATIVO AG Administração Guigui Administrador Visão Geral Resumo executivo e KPIs do sistema GESTÃO Empresas & Negócios Lista, aprovação e estatísticas Eventos & Bilhetes Agenda, emissão e validação Utilizadores C"
+  },
+  {
+    "role": "admin",
+    "module": "Eventos & Bilhetes",
+    "submodule": "Bilhetes",
+    "lists": [
+      {
+        "kind": "tabela",
+        "label": "",
+        "count": 20,
+        "sample": "Jantar de Degustação Sabores do Atlântico Restaurante Maré Alta · showcase-ev-01 Degustação completa",
+        "empty": false
+      }
+    ],
+    "contentSample": "G Guigui.com PAINEL ADMINISTRATIVO AG Administração Guigui Administrador Visão Geral Resumo executivo e KPIs do sistema GESTÃO Empresas & Negócios Lista, aprovação e estatísticas Eventos & Bilhetes Agenda, emissão e validação Utilizadores C"
+  },
+  {
+    "role": "admin",
+    "module": "Utilizadores",
+    "submodule": "—",
+    "lists": [],
+    "contentSample": "G Guigui.com PAINEL ADMINISTRATIVO AG Administração Guigui Administrador Visão Geral Resumo executivo e KPIs do sistema GESTÃO Empresas & Negócios Lista, aprovação e estatísticas Eventos & Bilhetes Agenda, emissão e validação Utilizadores C"
+  },
+  {
+    "role": "admin",
+    "module": "Utilizadores",
+    "submodule": "Todas as contas",
+    "lists": [
+      {
+        "kind": "tabela",
+        "label": "",
+        "count": 20,
+        "sample": "Gestão Taberna do Gumbe afr-usr-01 empresa.africa01@guigui.test +245 956 11 21 Bissau Velho EMPRESA ",
+        "empty": false
+      }
+    ],
+    "contentSample": "G Guigui.com PAINEL ADMINISTRATIVO AG Administração Guigui Administrador Visão Geral Resumo executivo e KPIs do sistema GESTÃO Empresas & Negócios Lista, aprovação e estatísticas Eventos & Bilhetes Agenda, emissão e validação Utilizadores C"
+  },
+  {
+    "role": "admin",
+    "module": "Utilizadores",
+    "submodule": "Cidadãos",
+    "lists": [
+      {
+        "kind": "tabela",
+        "label": "",
+        "count": 20,
+        "sample": "Desejado Barbosa00 usr-1795661576783-41da0f desejadombarbosa@gmail.com Bissau CIDADÃO Ativa 26/11/20",
+        "empty": false
+      }
+    ],
+    "contentSample": "G Guigui.com PAINEL ADMINISTRATIVO AG Administração Guigui Administrador Visão Geral Resumo executivo e KPIs do sistema GESTÃO Empresas & Negócios Lista, aprovação e estatísticas Eventos & Bilhetes Agenda, emissão e validação Utilizadores C"
+  },
+  {
+    "role": "admin",
+    "module": "Utilizadores",
+    "submodule": "Empresas",
+    "lists": [
+      {
+        "kind": "tabela",
+        "label": "",
+        "count": 20,
+        "sample": "Gestão Taberna do Gumbe afr-usr-01 empresa.africa01@guigui.test +245 956 11 21 Bissau Velho EMPRESA ",
+        "empty": false
+      }
+    ],
+    "contentSample": "G Guigui.com PAINEL ADMINISTRATIVO AG Administração Guigui Administrador Visão Geral Resumo executivo e KPIs do sistema GESTÃO Empresas & Negócios Lista, aprovação e estatísticas Eventos & Bilhetes Agenda, emissão e validação Utilizadores C"
+  },
+  {
+    "role": "admin",
+    "module": "Utilizadores",
+    "submodule": "Administradores",
+    "lists": [],
+    "contentSample": "G Guigui.com PAINEL ADMINISTRATIVO AG Administração Guigui Administrador Visão Geral Resumo executivo e KPIs do sistema GESTÃO Empresas & Negócios Lista, aprovação e estatísticas Eventos & Bilhetes Agenda, emissão e validação Utilizadores C"
+  },
+  {
+    "role": "admin",
+    "module": "Utilizadores",
+    "submodule": "Contas suspensas",
+    "lists": [
+      {
+        "kind": "tabela",
+        "label": "",
+        "count": 3,
+        "sample": "Colaborador Navegação usr-1795612611724-2173c7 colab.nav.1795612611612@guigui.com Bissau EMPRESA Sus",
+        "empty": false
+      }
+    ],
+    "contentSample": "G Guigui.com PAINEL ADMINISTRATIVO AG Administração Guigui Administrador Visão Geral Resumo executivo e KPIs do sistema GESTÃO Empresas & Negócios Lista, aprovação e estatísticas Eventos & Bilhetes Agenda, emissão e validação Utilizadores C"
+  },
+  {
+    "role": "admin",
+    "module": "Utilizadores",
+    "submodule": "Histórico de atividades",
+    "lists": [
+      {
+        "kind": "tabela",
+        "label": "",
+        "count": 20,
+        "sample": "2026-11-30 02:15:08 Administração Guigui admin Password Changed auth Segurança —",
+        "empty": false
+      },
+      {
+        "kind": "grelha",
+        "label": "",
+        "count": 4,
+        "sample": "TOTAL DE LOGS REGISTADOS 1000 Rastreamento 24/7",
+        "empty": false
+      }
+    ],
+    "contentSample": "G Guigui.com PAINEL ADMINISTRATIVO AG Administração Guigui Administrador Visão Geral Resumo executivo e KPIs do sistema GESTÃO Empresas & Negócios Lista, aprovação e estatísticas Eventos & Bilhetes Agenda, emissão e validação Utilizadores C"
+  },
+  {
+    "role": "admin",
+    "module": "Financeiro",
+    "submodule": "—",
+    "lists": [
+      {
+        "kind": "lista",
+        "label": "Alertas operacionais",
+        "count": 3,
+        "sample": "Empresa Teste TXN-1795492559212-06DE9D Orange Money · Pendente · há 6 d 4 h 1000 XOF",
+        "empty": false
+      }
+    ],
+    "contentSample": "G Guigui.com PAINEL ADMINISTRATIVO AG Administração Guigui Administrador Visão Geral Resumo executivo e KPIs do sistema GESTÃO Empresas & Negócios Lista, aprovação e estatísticas Eventos & Bilhetes Agenda, emissão e validação Utilizadores C"
+  },
+  {
+    "role": "admin",
+    "module": "Financeiro",
+    "submodule": "Transações",
+    "lists": [
+      {
+        "kind": "tabela",
+        "label": "",
+        "count": 20,
+        "sample": "TXN-1795596378066-89A386 25/11/2026 08:46 OM-SIM-TXN-1795596378066-89A386 Empresa Teste +245 955 11 ",
+        "empty": false
+      },
+      {
+        "kind": "grelha",
+        "label": "",
+        "count": 3,
+        "sample": "SERVIÇO Todos Pacote extra de publicações Renovação de subscrição Subscrição inicial de plano",
+        "empty": false
+      }
+    ],
+    "contentSample": "G Guigui.com PAINEL ADMINISTRATIVO AG Administração Guigui Administrador Visão Geral Resumo executivo e KPIs do sistema GESTÃO Empresas & Negócios Lista, aprovação e estatísticas Eventos & Bilhetes Agenda, emissão e validação Utilizadores C"
+  },
+  {
+    "role": "admin",
+    "module": "Financeiro",
+    "submodule": "Repasses às empresas",
+    "lists": [],
+    "contentSample": "G Guigui.com PAINEL ADMINISTRATIVO AG Administração Guigui Administrador Visão Geral Resumo executivo e KPIs do sistema GESTÃO Empresas & Negócios Lista, aprovação e estatísticas Eventos & Bilhetes Agenda, emissão e validação Utilizadores C"
+  },
+  {
+    "role": "admin",
+    "module": "Financeiro",
+    "submodule": "Reconciliação",
+    "lists": [
+      {
+        "kind": "tabela",
+        "label": "",
+        "count": 20,
+        "sample": "TXN-1795596378066-89A386 Empresa Teste OM-SIM-TXN-1795596378066-89A386 Orange Money 25/11/2026 08:46",
+        "empty": false
+      },
+      {
+        "kind": "tabela",
+        "label": "Histórico de reconciliações",
+        "count": 16,
+        "sample": "Payment Reconciliation Updated — — Sistema 25/11/2026 04:25",
+        "empty": false
+      }
+    ],
+    "contentSample": "G Guigui.com PAINEL ADMINISTRATIVO AG Administração Guigui Administrador Visão Geral Resumo executivo e KPIs do sistema GESTÃO Empresas & Negócios Lista, aprovação e estatísticas Eventos & Bilhetes Agenda, emissão e validação Utilizadores C"
+  },
+  {
+    "role": "admin",
+    "module": "Financeiro",
+    "submodule": "Operadoras",
+    "lists": [
+      {
+        "kind": "tabela",
+        "label": "Histórico de configurações",
+        "count": 8,
+        "sample": "Payment Operator Config Updated orange_money Sistema 25/11/2026 04:26",
+        "empty": false
+      },
+      {
+        "kind": "grelha",
+        "label": "Orange Money",
+        "count": 5,
+        "sample": "Número dedicado +245 955 00 00",
+        "empty": false
+      },
+      {
+        "kind": "grelha",
+        "label": "Telecel",
+        "count": 3,
+        "sample": "Número dedicado +245 966 00 00",
+        "empty": false
+      }
+    ],
+    "contentSample": "G Guigui.com PAINEL ADMINISTRATIVO AG Administração Guigui Administrador Visão Geral Resumo executivo e KPIs do sistema GESTÃO Empresas & Negócios Lista, aprovação e estatísticas Eventos & Bilhetes Agenda, emissão e validação Utilizadores C"
+  },
+  {
+    "role": "admin",
+    "module": "Financeiro",
+    "submodule": "Pagamentos pendentes",
+    "lists": [
+      {
+        "kind": "tabela",
+        "label": "",
+        "count": 10,
+        "sample": "TXN-1795596378066-89A386 25/11/2026 08:46 +48 h Empresa Teste +245 955 11 53 Subscrição inicial de p",
+        "empty": false
+      }
+    ],
+    "contentSample": "G Guigui.com PAINEL ADMINISTRATIVO AG Administração Guigui Administrador Visão Geral Resumo executivo e KPIs do sistema GESTÃO Empresas & Negócios Lista, aprovação e estatísticas Eventos & Bilhetes Agenda, emissão e validação Utilizadores C"
+  },
+  {
+    "role": "admin",
+    "module": "Financeiro",
+    "submodule": "Reembolsos e estornos",
+    "lists": [],
+    "contentSample": "G Guigui.com PAINEL ADMINISTRATIVO AG Administração Guigui Administrador Visão Geral Resumo executivo e KPIs do sistema GESTÃO Empresas & Negócios Lista, aprovação e estatísticas Eventos & Bilhetes Agenda, emissão e validação Utilizadores C"
+  },
+  {
+    "role": "admin",
+    "module": "Financeiro",
+    "submodule": "Extratos e exportações",
+    "lists": [
+      {
+        "kind": "tabela",
+        "label": "Extrato por operadora",
+        "count": 2,
+        "sample": "Orange Money 20 770 000 XOF 50 000 XOF 10 000 XOF",
+        "empty": false
+      },
+      {
+        "kind": "tabela",
+        "label": "",
+        "count": 20,
+        "sample": "TXN-1795596378066-89A386 25/11/2026 08:46 Empresa Teste Subscrição inicial de plano Orange Money 100",
+        "empty": false
+      }
+    ],
+    "contentSample": "G Guigui.com PAINEL ADMINISTRATIVO AG Administração Guigui Administrador Visão Geral Resumo executivo e KPIs do sistema GESTÃO Empresas & Negócios Lista, aprovação e estatísticas Eventos & Bilhetes Agenda, emissão e validação Utilizadores C"
+  },
+  {
+    "role": "admin",
+    "module": "Planos & Assinaturas",
+    "submodule": "—",
+    "lists": [],
+    "contentSample": "G Guigui.com PAINEL ADMINISTRATIVO AG Administração Guigui Administrador Visão Geral Resumo executivo e KPIs do sistema GESTÃO Empresas & Negócios Lista, aprovação e estatísticas Eventos & Bilhetes Agenda, emissão e validação Utilizadores C"
+  },
+  {
+    "role": "admin",
+    "module": "Planos & Assinaturas",
+    "submodule": "Planos",
+    "lists": [
+      {
+        "kind": "tabela",
+        "label": "",
+        "count": 5,
+        "sample": "Básico basic · v1 5000 XOF Anual: 51 000 XOF 3/mês 1 Ativo Público Editar Duplicar Configurar Versõe",
+        "empty": false
+      }
+    ],
+    "contentSample": "G Guigui.com PAINEL ADMINISTRATIVO AG Administração Guigui Administrador Visão Geral Resumo executivo e KPIs do sistema GESTÃO Empresas & Negócios Lista, aprovação e estatísticas Eventos & Bilhetes Agenda, emissão e validação Utilizadores C"
+  },
+  {
+    "role": "admin",
+    "module": "Planos & Assinaturas",
+    "submodule": "Assinaturas",
+    "lists": [
+      {
+        "kind": "tabela",
+        "label": "",
+        "count": 20,
+        "sample": "Residencial Ponta do Sol SUB-afr-co-09 · afr-co-09 Premium Hotelaria, Clínicas, Escolas e Comércio M",
+        "empty": false
+      },
+      {
+        "kind": "grelha",
+        "label": "",
+        "count": 4,
+        "sample": "PLANO Todos Básico Básico (cópia) Profissional Premium Enterprise",
+        "empty": false
+      }
+    ],
+    "contentSample": "G Guigui.com PAINEL ADMINISTRATIVO AG Administração Guigui Administrador Visão Geral Resumo executivo e KPIs do sistema GESTÃO Empresas & Negócios Lista, aprovação e estatísticas Eventos & Bilhetes Agenda, emissão e validação Utilizadores C"
+  },
+  {
+    "role": "admin",
+    "module": "Planos & Assinaturas",
+    "submodule": "Funcionalidades e limites",
+    "lists": [
+      {
+        "kind": "tabela",
+        "label": "",
+        "count": 10,
+        "sample": "Estatísticas statistics · analytics Nível de estatísticas disponíveis. Sem unidade text 5 de 5 Ativa",
+        "empty": false
+      },
+      {
+        "kind": "tabela",
+        "label": "Configuração por plano",
+        "count": 10,
+        "sample": "Estatísticas Nível de estatísticas disponíveis. Texto",
+        "empty": false
+      }
+    ],
+    "contentSample": "G Guigui.com PAINEL ADMINISTRATIVO AG Administração Guigui Administrador Visão Geral Resumo executivo e KPIs do sistema GESTÃO Empresas & Negócios Lista, aprovação e estatísticas Eventos & Bilhetes Agenda, emissão e validação Utilizadores C"
+  },
+  {
+    "role": "admin",
+    "module": "Planos & Assinaturas",
+    "submodule": "Matriz de preços",
+    "lists": [
+      {
+        "kind": "tabela",
+        "label": "",
+        "count": 5,
+        "sample": "Restauração, Cafés e Pequeno Comércio Restaurantes, bares, lanchonetes, padarias e pequenas lojas. 1",
+        "empty": false
+      },
+      {
+        "kind": "lista",
+        "label": "Regras de aplicação",
+        "count": 4,
+        "sample": "• A matriz prevalece sobre o preço de referência do catálogo quando existe uma combinação ativa.",
+        "empty": false
+      }
+    ],
+    "contentSample": "G Guigui.com PAINEL ADMINISTRATIVO AG Administração Guigui Administrador Visão Geral Resumo executivo e KPIs do sistema GESTÃO Empresas & Negócios Lista, aprovação e estatísticas Eventos & Bilhetes Agenda, emissão e validação Utilizadores C"
+  },
+  {
+    "role": "admin",
+    "module": "Planos & Assinaturas",
+    "submodule": "Produtos, extras e pacotes",
+    "lists": [
+      {
+        "kind": "tabela",
+        "label": "",
+        "count": 6,
+        "sample": "Banner Rotativo na Homepage HOMEPAGE_BANNER · advertising 50 000 XOF per_day · 7 dias week base 1 0 ",
+        "empty": false
+      }
+    ],
+    "contentSample": "G Guigui.com PAINEL ADMINISTRATIVO AG Administração Guigui Administrador Visão Geral Resumo executivo e KPIs do sistema GESTÃO Empresas & Negócios Lista, aprovação e estatísticas Eventos & Bilhetes Agenda, emissão e validação Utilizadores C"
+  },
+  {
+    "role": "admin",
+    "module": "Planos & Assinaturas",
+    "submodule": "Taxas de bilheteira",
+    "lists": [
+      {
+        "kind": "grelha",
+        "label": "Parâmetros atuais",
+        "count": 3,
+        "sample": "TAXA FIXA POR EMISSÃO (XOF)",
+        "empty": false
+      }
+    ],
+    "contentSample": "G Guigui.com PAINEL ADMINISTRATIVO AG Administração Guigui Administrador Visão Geral Resumo executivo e KPIs do sistema GESTÃO Empresas & Negócios Lista, aprovação e estatísticas Eventos & Bilhetes Agenda, emissão e validação Utilizadores C"
+  },
+  {
+    "role": "admin",
+    "module": "Planos & Assinaturas",
+    "submodule": "Regras comerciais",
+    "lists": [
+      {
+        "kind": "grelha",
+        "label": "",
+        "count": 4,
+        "sample": "DESCONTO ANUAL ANTECIPADO (%) Valor inicial configurado: 15%.",
+        "empty": false
+      }
+    ],
+    "contentSample": "G Guigui.com PAINEL ADMINISTRATIVO AG Administração Guigui Administrador Visão Geral Resumo executivo e KPIs do sistema GESTÃO Empresas & Negócios Lista, aprovação e estatísticas Eventos & Bilhetes Agenda, emissão e validação Utilizadores C"
+  },
+  {
+    "role": "admin",
+    "module": "Planos & Assinaturas",
+    "submodule": "Histórico e auditoria",
+    "lists": [
+      {
+        "kind": "tabela",
+        "label": "",
+        "count": 4,
+        "sample": "24/11/2026, 00:49:29 catálogo v6 Plano Desativado · plan-basic-copia-0d3f868e isActive true false De",
+        "empty": false
+      }
+    ],
+    "contentSample": "G Guigui.com PAINEL ADMINISTRATIVO AG Administração Guigui Administrador Visão Geral Resumo executivo e KPIs do sistema GESTÃO Empresas & Negócios Lista, aprovação e estatísticas Eventos & Bilhetes Agenda, emissão e validação Utilizadores C"
+  },
+  {
+    "role": "admin",
+    "module": "Moderação",
+    "submodule": "—",
+    "lists": [],
+    "contentSample": "G Guigui.com PAINEL ADMINISTRATIVO AG Administração Guigui Administrador Visão Geral Resumo executivo e KPIs do sistema GESTÃO Empresas & Negócios Lista, aprovação e estatísticas Eventos & Bilhetes Agenda, emissão e validação Utilizadores C"
+  },
+  {
+    "role": "admin",
+    "module": "Moderação",
+    "submodule": "Pipeline IA",
+    "lists": [],
+    "contentSample": "G Guigui.com PAINEL ADMINISTRATIVO AG Administração Guigui Administrador Visão Geral Resumo executivo e KPIs do sistema GESTÃO Empresas & Negócios Lista, aprovação e estatísticas Eventos & Bilhetes Agenda, emissão e validação Utilizadores C"
+  },
+  {
+    "role": "admin",
+    "module": "Moderação",
+    "submodule": "Fila de revisão",
+    "lists": [
+      {
+        "kind": "grelha",
+        "label": "",
+        "count": 3,
+        "sample": "Pendente PUBLICAÇÃO BAIXA Submissão de demonstração 16 Empresa: biz-1 · Submetido: 19/11/26, 11:00 ·",
+        "empty": false
+      }
+    ],
+    "contentSample": "G Guigui.com PAINEL ADMINISTRATIVO AG Administração Guigui Administrador Visão Geral Resumo executivo e KPIs do sistema GESTÃO Empresas & Negócios Lista, aprovação e estatísticas Eventos & Bilhetes Agenda, emissão e validação Utilizadores C"
+  },
+  {
+    "role": "admin",
+    "module": "Relatórios",
+    "submodule": "—",
+    "lists": [
+      {
+        "kind": "tabela",
+        "label": "",
+        "count": 3,
+        "sample": "Planos de Empresas (SaaS) 100,000 2 Filtrado Toda a plataforma",
+        "empty": false
+      },
+      {
+        "kind": "grelha",
+        "label": "",
+        "count": 7,
+        "sample": "Relatório financeiro Subscrições, extras, reconciliação e receitas da plataforma; sem compras ou dad",
+        "empty": false
+      },
+      {
+        "kind": "grelha",
+        "label": "",
+        "count": 4,
+        "sample": "RECEITA DE PLATAFORMA 115,000 XOF Dados reais",
+        "empty": false
+      }
+    ],
+    "contentSample": "G Guigui.com PAINEL ADMINISTRATIVO AG Administração Guigui Administrador Visão Geral Resumo executivo e KPIs do sistema GESTÃO Empresas & Negócios Lista, aprovação e estatísticas Eventos & Bilhetes Agenda, emissão e validação Utilizadores C"
+  },
+  {
+    "role": "admin",
+    "module": "Suporte",
+    "submodule": "—",
+    "lists": [
+      {
+        "kind": "tabela",
+        "label": "",
+        "count": 2,
+        "sample": "Pedido de suporte 1 support-extra-1 · Empresa technical Aberto 25/11/2026 2 Ver detalhe",
+        "empty": false
+      }
+    ],
+    "contentSample": "G Guigui.com PAINEL ADMINISTRATIVO AG Administração Guigui Administrador Visão Geral Resumo executivo e KPIs do sistema GESTÃO Empresas & Negócios Lista, aprovação e estatísticas Eventos & Bilhetes Agenda, emissão e validação Utilizadores C"
+  },
+  {
+    "role": "admin",
+    "module": "Email externo",
+    "submodule": "—",
+    "lists": [],
+    "contentSample": "G Guigui.com PAINEL ADMINISTRATIVO AG Administração Guigui Administrador Visão Geral Resumo executivo e KPIs do sistema GESTÃO Empresas & Negócios Lista, aprovação e estatísticas Eventos & Bilhetes Agenda, emissão e validação Utilizadores C"
+  },
+  {
+    "role": "admin",
+    "module": "Notificações em massa",
+    "submodule": "—",
+    "lists": [],
+    "contentSample": "G Guigui.com PAINEL ADMINISTRATIVO AG Administração Guigui Administrador Visão Geral Resumo executivo e KPIs do sistema GESTÃO Empresas & Negócios Lista, aprovação e estatísticas Eventos & Bilhetes Agenda, emissão e validação Utilizadores C"
+  },
+  {
+    "role": "admin",
+    "module": "Notificações em massa",
+    "submodule": "Enviar notificação",
+    "lists": [],
+    "contentSample": "G Guigui.com PAINEL ADMINISTRATIVO AG Administração Guigui Administrador Visão Geral Resumo executivo e KPIs do sistema GESTÃO Empresas & Negócios Lista, aprovação e estatísticas Eventos & Bilhetes Agenda, emissão e validação Utilizadores C"
+  },
+  {
+    "role": "admin",
+    "module": "Notificações em massa",
+    "submodule": "Preferências",
+    "lists": [
+      {
+        "kind": "grelha",
+        "label": "Preferências de notificações",
+        "count": 4,
+        "sample": "Aprovação e verificação da empresa",
+        "empty": false
+      },
+      {
+        "kind": "grelha",
+        "label": "Preferências de notificações",
+        "count": 3,
+        "sample": "Dentro da plataforma Sempre disponível no sino e no centro de notificações.",
+        "empty": false
+      }
+    ],
+    "contentSample": "G Guigui.com PAINEL ADMINISTRATIVO AG Administração Guigui Administrador Visão Geral Resumo executivo e KPIs do sistema GESTÃO Empresas & Negócios Lista, aprovação e estatísticas Eventos & Bilhetes Agenda, emissão e validação Utilizadores C"
+  },
+  {
+    "role": "admin",
+    "module": "Permissões",
+    "submodule": "—",
+    "lists": [
+      {
+        "kind": "tabela",
+        "label": "",
+        "count": 17,
+        "sample": "Empresas Bloqueado Bloqueado Bloqueado Bloqueado Bloqueado",
+        "empty": false
+      }
+    ],
+    "contentSample": "G Guigui.com PAINEL ADMINISTRATIVO AG Administração Guigui Administrador Visão Geral Resumo executivo e KPIs do sistema GESTÃO Empresas & Negócios Lista, aprovação e estatísticas Eventos & Bilhetes Agenda, emissão e validação Utilizadores C"
+  },
+  {
+    "role": "admin",
+    "module": "Equipa",
+    "submodule": "—",
+    "lists": [],
+    "contentSample": "G Guigui.com PAINEL ADMINISTRATIVO AG Administração Guigui Administrador Visão Geral Resumo executivo e KPIs do sistema GESTÃO Empresas & Negócios Lista, aprovação e estatísticas Eventos & Bilhetes Agenda, emissão e validação Utilizadores C"
+  },
+  {
+    "role": "admin",
+    "module": "Equipa",
+    "submodule": "Administradores e funcionários",
+    "lists": [],
+    "contentSample": "G Guigui.com PAINEL ADMINISTRATIVO AG Administração Guigui Administrador Visão Geral Resumo executivo e KPIs do sistema GESTÃO Empresas & Negócios Lista, aprovação e estatísticas Eventos & Bilhetes Agenda, emissão e validação Utilizadores C"
+  },
+  {
+    "role": "admin",
+    "module": "Equipa",
+    "submodule": "Sessões e dispositivos",
+    "lists": [
+      {
+        "kind": "tabela",
+        "label": "",
+        "count": 20,
+        "sample": "Administração Guigui admin.teste@guigui.com · Administrador 127.0.0.1 Mozilla/5.0 (Windows NT 10.0; ",
+        "empty": false
+      }
+    ],
+    "contentSample": "G Guigui.com PAINEL ADMINISTRATIVO AG Administração Guigui Administrador Visão Geral Resumo executivo e KPIs do sistema GESTÃO Empresas & Negócios Lista, aprovação e estatísticas Eventos & Bilhetes Agenda, emissão e validação Utilizadores C"
+  },
+  {
+    "role": "admin",
+    "module": "Categorias e Etiquetas",
+    "submodule": "—",
+    "lists": [
+      {
+        "kind": "tabela",
+        "label": "Catálogo de localidades de Bissau",
+        "count": 100,
+        "sample": "Bissau Velho Também: Bissau-Velho, Bissau Velho (Centro) Sector 1 · Centro Histórico Bairro ATIVA Ar",
+        "empty": false
+      },
+      {
+        "kind": "grelha",
+        "label": "",
+        "count": 3,
+        "sample": "Básico Máx. 1 Categoria associada",
+        "empty": false
+      },
+      {
+        "kind": "grelha",
+        "label": "",
+        "count": 17,
+        "sample": "#1 Educação e Formação Grupo: Hotelaria Saude Educacao SUBCATEGORIAS (4) Centros de Línguas ✕ Escola",
+        "empty": false
+      }
+    ],
+    "contentSample": "G Guigui.com PAINEL ADMINISTRATIVO AG Administração Guigui Administrador Visão Geral Resumo executivo e KPIs do sistema GESTÃO Empresas & Negócios Lista, aprovação e estatísticas Eventos & Bilhetes Agenda, emissão e validação Utilizadores C"
+  },
+  {
+    "role": "admin",
+    "module": "Sistema",
+    "submodule": "—",
+    "lists": [
+      {
+        "kind": "tabela",
+        "label": "Indicadores e fontes",
+        "count": 7,
+        "sample": "CPU do processo 0.8 % MEDIDO process.cpuUsage()",
+        "empty": false
+      },
+      {
+        "kind": "grelha",
+        "label": "",
+        "count": 4,
+        "sample": "SERVIÇOS 7/11 0 degradados · 0 indisponíveis",
+        "empty": false
+      },
+      {
+        "kind": "grelha",
+        "label": "Componentes monitorizados",
+        "count": 11,
+        "sample": "Frontend (SPA) Não existe CDN configurada: os assets são servidos pelo próprio backend. OPERACIONAL",
+        "empty": false
+      }
+    ],
+    "contentSample": "G Guigui.com PAINEL ADMINISTRATIVO AG Administração Guigui Administrador Visão Geral Resumo executivo e KPIs do sistema GESTÃO Empresas & Negócios Lista, aprovação e estatísticas Eventos & Bilhetes Agenda, emissão e validação Utilizadores C"
+  },
+  {
+    "role": "admin",
+    "module": "Sistema",
+    "submodule": "Visão Geral",
+    "lists": [
+      {
+        "kind": "tabela",
+        "label": "Indicadores e fontes",
+        "count": 7,
+        "sample": "CPU do processo 2.3 % MEDIDO process.cpuUsage()",
+        "empty": false
+      },
+      {
+        "kind": "grelha",
+        "label": "",
+        "count": 4,
+        "sample": "SERVIÇOS 7/11 0 degradados · 0 indisponíveis",
+        "empty": false
+      },
+      {
+        "kind": "grelha",
+        "label": "Componentes monitorizados",
+        "count": 11,
+        "sample": "Frontend (SPA) Não existe CDN configurada: os assets são servidos pelo próprio backend. OPERACIONAL",
+        "empty": false
+      }
+    ],
+    "contentSample": "G Guigui.com PAINEL ADMINISTRATIVO AG Administração Guigui Administrador Visão Geral Resumo executivo e KPIs do sistema GESTÃO Empresas & Negócios Lista, aprovação e estatísticas Eventos & Bilhetes Agenda, emissão e validação Utilizadores C"
+  },
+  {
+    "role": "admin",
+    "module": "Sistema",
+    "submodule": "Infraestrutura",
+    "lists": [
+      {
+        "kind": "grelha",
+        "label": "Componentes",
+        "count": 11,
+        "sample": "Frontend (SPA) OPERACIONAL application · Servido pelo mesmo processo Express (Vite em desenvolviment",
+        "empty": false
+      },
+      {
+        "kind": "grelha",
+        "label": "Base de dados e armazenamento",
+        "count": 3,
+        "sample": "POSTGRESQL Ligado Latência 0.4 ms",
+        "empty": false
+      }
+    ],
+    "contentSample": "G Guigui.com PAINEL ADMINISTRATIVO AG Administração Guigui Administrador Visão Geral Resumo executivo e KPIs do sistema GESTÃO Empresas & Negócios Lista, aprovação e estatísticas Eventos & Bilhetes Agenda, emissão e validação Utilizadores C"
+  },
+  {
+    "role": "admin",
+    "module": "Sistema",
+    "submodule": "Recursos & Capacidade",
+    "lists": [],
+    "contentSample": "G Guigui.com PAINEL ADMINISTRATIVO AG Administração Guigui Administrador Visão Geral Resumo executivo e KPIs do sistema GESTÃO Empresas & Negócios Lista, aprovação e estatísticas Eventos & Bilhetes Agenda, emissão e validação Utilizadores C"
+  },
+  {
+    "role": "admin",
+    "module": "Sistema",
+    "submodule": "Base de Dados",
+    "lists": [],
+    "contentSample": "G Guigui.com PAINEL ADMINISTRATIVO AG Administração Guigui Administrador Visão Geral Resumo executivo e KPIs do sistema GESTÃO Empresas & Negócios Lista, aprovação e estatísticas Eventos & Bilhetes Agenda, emissão e validação Utilizadores C"
+  },
+  {
+    "role": "admin",
+    "module": "Sistema",
+    "submodule": "APIs & Integrações",
+    "lists": [
+      {
+        "kind": "tabela",
+        "label": "Integrações externas",
+        "count": 5,
+        "sample": "Email transacional A configuração de email está incompleta. NÃO CONFIGURADO server/email/config.ts",
+        "empty": false
+      },
+      {
+        "kind": "tabela",
+        "label": "Todas as rotas",
+        "count": 50,
+        "sample": "/api/app-state/:key 102 622 13 939 13.6% 13 ms",
+        "empty": false
+      },
+      {
+        "kind": "grelha",
+        "label": "",
+        "count": 3,
+        "sample": "REQUISIÇÕES 161 654 7 dia(s)",
+        "empty": false
+      }
+    ],
+    "contentSample": "G Guigui.com PAINEL ADMINISTRATIVO AG Administração Guigui Administrador Visão Geral Resumo executivo e KPIs do sistema GESTÃO Empresas & Negócios Lista, aprovação e estatísticas Eventos & Bilhetes Agenda, emissão e validação Utilizadores C"
+  },
+  {
+    "role": "admin",
+    "module": "Sistema",
+    "submodule": "Incidentes & Alertas",
+    "lists": [
+      {
+        "kind": "tabela",
+        "label": "Incidentes",
+        "count": 50,
+        "sample": "Taxa de erro HTTP acima do limite Automático · availability AVISO api ABERTO 30/11/2026, 01:48:42 Re",
+        "empty": false
+      }
+    ],
+    "contentSample": "G Guigui.com PAINEL ADMINISTRATIVO AG Administração Guigui Administrador Visão Geral Resumo executivo e KPIs do sistema GESTÃO Empresas & Negócios Lista, aprovação e estatísticas Eventos & Bilhetes Agenda, emissão e validação Utilizadores C"
+  },
+  {
+    "role": "admin",
+    "module": "Sistema",
+    "submodule": "Logs & Diagnóstico",
+    "lists": [
+      {
+        "kind": "tabela",
+        "label": "Logs técnicos",
+        "count": 100,
+        "sample": "30/11/2026, 08:37:19 WARN admin:system /api/admin/system/database GET /api/admin/system/database res",
+        "empty": false
+      }
+    ],
+    "contentSample": "G Guigui.com PAINEL ADMINISTRATIVO AG Administração Guigui Administrador Visão Geral Resumo executivo e KPIs do sistema GESTÃO Empresas & Negócios Lista, aprovação e estatísticas Eventos & Bilhetes Agenda, emissão e validação Utilizadores C"
+  },
+  {
+    "role": "admin",
+    "module": "Sistema",
+    "submodule": "Disponibilidade",
+    "lists": [
+      {
+        "kind": "tabela",
+        "label": "Incidentes (30 dias)",
+        "count": 50,
+        "sample": "Memória do host acima do limite AVISO api RESOLVIDO 30/11/2026, 08:24:39 2 min",
+        "empty": false
+      },
+      {
+        "kind": "grelha",
+        "label": "",
+        "count": 3,
+        "sample": "DISPONIBILIDADE 24H 100.0% 446/446 amostras saudáveis",
+        "empty": false
+      }
+    ],
+    "contentSample": "G Guigui.com PAINEL ADMINISTRATIVO AG Administração Guigui Administrador Visão Geral Resumo executivo e KPIs do sistema GESTÃO Empresas & Negócios Lista, aprovação e estatísticas Eventos & Bilhetes Agenda, emissão e validação Utilizadores C"
+  },
+  {
+    "role": "admin",
+    "module": "Sistema",
+    "submodule": "Segurança & Auditoria",
+    "lists": [
+      {
+        "kind": "tabela",
+        "label": "Ações mais frequentes",
+        "count": 20,
+        "sample": "authorization_denied Falha 903",
+        "empty": false
+      },
+      {
+        "kind": "tabela",
+        "label": "Eventos recentes",
+        "count": 50,
+        "sample": "30/11/2026, 02:15:08 password_changed auth · admin.teste@guigui.com Sucesso admin",
+        "empty": false
+      }
+    ],
+    "contentSample": "G Guigui.com PAINEL ADMINISTRATIVO AG Administração Guigui Administrador Visão Geral Resumo executivo e KPIs do sistema GESTÃO Empresas & Negócios Lista, aprovação e estatísticas Eventos & Bilhetes Agenda, emissão e validação Utilizadores C"
+  },
+  {
+    "role": "admin",
+    "module": "Sistema",
+    "submodule": "Configurações",
+    "lists": [
+      {
+        "kind": "tabela",
+        "label": "Efeito real das configurações",
+        "count": 6,
+        "sample": "Intervalo de recolha O ciclo automático corre a cada 60s e grava uma amostra em system_metric_sample",
+        "empty": false
+      },
+      {
+        "kind": "grelha",
+        "label": "Configuração da monitorização",
+        "count": 7,
+        "sample": "INTERVALO DE RECOLHA (SEGUNDOS) Cada execução grava uma amostra e avalia os limites.",
+        "empty": false
+      }
+    ],
+    "contentSample": "G Guigui.com PAINEL ADMINISTRATIVO AG Administração Guigui Administrador Visão Geral Resumo executivo e KPIs do sistema GESTÃO Empresas & Negócios Lista, aprovação e estatísticas Eventos & Bilhetes Agenda, emissão e validação Utilizadores C"
+  },
+  {
+    "role": "admin",
+    "module": "Identidade Institucional",
+    "submodule": "—",
+    "lists": [],
+    "contentSample": "G Guigui.com PAINEL ADMINISTRATIVO AG Administração Guigui Administrador Visão Geral Resumo executivo e KPIs do sistema GESTÃO Empresas & Negócios Lista, aprovação e estatísticas Eventos & Bilhetes Agenda, emissão e validação Utilizadores C"
+  },
+  {
+    "role": "admin",
+    "module": "Identidade Institucional",
+    "submodule": "Visão Geral",
+    "lists": [
+      {
+        "kind": "lista",
+        "label": "Visão Geral",
+        "count": 10,
+        "sample": "Identidade da plataforma REVER",
+        "empty": false
+      }
+    ],
+    "contentSample": "G Guigui.com PAINEL ADMINISTRATIVO AG Administração Guigui Administrador Visão Geral Resumo executivo e KPIs do sistema GESTÃO Empresas & Negócios Lista, aprovação e estatísticas Eventos & Bilhetes Agenda, emissão e validação Utilizadores C"
+  },
+  {
+    "role": "admin",
+    "module": "Identidade Institucional",
+    "submodule": "Identidade & Marca",
+    "lists": [],
+    "contentSample": "G Guigui.com PAINEL ADMINISTRATIVO AG Administração Guigui Administrador Visão Geral Resumo executivo e KPIs do sistema GESTÃO Empresas & Negócios Lista, aprovação e estatísticas Eventos & Bilhetes Agenda, emissão e validação Utilizadores C"
+  },
+  {
+    "role": "admin",
+    "module": "Identidade Institucional",
+    "submodule": "Missão & Visão",
+    "lists": [],
+    "contentSample": "G Guigui.com PAINEL ADMINISTRATIVO AG Administração Guigui Administrador Visão Geral Resumo executivo e KPIs do sistema GESTÃO Empresas & Negócios Lista, aprovação e estatísticas Eventos & Bilhetes Agenda, emissão e validação Utilizadores C"
+  },
+  {
+    "role": "admin",
+    "module": "Identidade Institucional",
+    "submodule": "Quem Somos",
+    "lists": [],
+    "contentSample": "G Guigui.com PAINEL ADMINISTRATIVO AG Administração Guigui Administrador Visão Geral Resumo executivo e KPIs do sistema GESTÃO Empresas & Negócios Lista, aprovação e estatísticas Eventos & Bilhetes Agenda, emissão e validação Utilizadores C"
+  },
+  {
+    "role": "admin",
+    "module": "Identidade Institucional",
+    "submodule": "SEO & Partilha",
+    "lists": [],
+    "contentSample": "G Guigui.com PAINEL ADMINISTRATIVO AG Administração Guigui Administrador Visão Geral Resumo executivo e KPIs do sistema GESTÃO Empresas & Negócios Lista, aprovação e estatísticas Eventos & Bilhetes Agenda, emissão e validação Utilizadores C"
+  },
+  {
+    "role": "admin",
+    "module": "Identidade Institucional",
+    "submodule": "Valores",
+    "lists": [
+      {
+        "kind": "tabela",
+        "label": "Valores",
+        "count": 3,
+        "sample": "Excelência VISÍVEL Editar",
+        "empty": false
+      }
+    ],
+    "contentSample": "G Guigui.com PAINEL ADMINISTRATIVO AG Administração Guigui Administrador Visão Geral Resumo executivo e KPIs do sistema GESTÃO Empresas & Negócios Lista, aprovação e estatísticas Eventos & Bilhetes Agenda, emissão e validação Utilizadores C"
+  },
+  {
+    "role": "admin",
+    "module": "Identidade Institucional",
+    "submodule": "Serviços Públicos",
+    "lists": [],
+    "contentSample": "G Guigui.com PAINEL ADMINISTRATIVO AG Administração Guigui Administrador Visão Geral Resumo executivo e KPIs do sistema GESTÃO Empresas & Negócios Lista, aprovação e estatísticas Eventos & Bilhetes Agenda, emissão e validação Utilizadores C"
+  },
+  {
+    "role": "admin",
+    "module": "Identidade Institucional",
+    "submodule": "Comunicação",
+    "lists": [],
+    "contentSample": "G Guigui.com PAINEL ADMINISTRATIVO AG Administração Guigui Administrador Visão Geral Resumo executivo e KPIs do sistema GESTÃO Empresas & Negócios Lista, aprovação e estatísticas Eventos & Bilhetes Agenda, emissão e validação Utilizadores C"
+  },
+  {
+    "role": "admin",
+    "module": "Identidade Institucional",
+    "submodule": "História & Trajetória",
+    "lists": [
+      {
+        "kind": "tabela",
+        "label": "História & Trajetória",
+        "count": 3,
+        "sample": "Fundação VISÍVEL Editar",
+        "empty": false
+      }
+    ],
+    "contentSample": "G Guigui.com PAINEL ADMINISTRATIVO AG Administração Guigui Administrador Visão Geral Resumo executivo e KPIs do sistema GESTÃO Empresas & Negócios Lista, aprovação e estatísticas Eventos & Bilhetes Agenda, emissão e validação Utilizadores C"
+  },
+  {
+    "role": "admin",
+    "module": "Identidade Institucional",
+    "submodule": "Objetivos & Compromissos",
+    "lists": [
+      {
+        "kind": "tabela",
+        "label": "Objetivos & Compromissos",
+        "count": 3,
+        "sample": "Acesso universal VISÍVEL Editar",
+        "empty": false
+      }
+    ],
+    "contentSample": "G Guigui.com PAINEL ADMINISTRATIVO AG Administração Guigui Administrador Visão Geral Resumo executivo e KPIs do sistema GESTÃO Empresas & Negócios Lista, aprovação e estatísticas Eventos & Bilhetes Agenda, emissão e validação Utilizadores C"
+  },
+  {
+    "role": "admin",
+    "module": "Identidade Institucional",
+    "submodule": "Áreas de Atuação",
+    "lists": [
+      {
+        "kind": "tabela",
+        "label": "Áreas de Atuação",
+        "count": 3,
+        "sample": "Comercial VISÍVEL Editar",
+        "empty": false
+      }
+    ],
+    "contentSample": "G Guigui.com PAINEL ADMINISTRATIVO AG Administração Guigui Administrador Visão Geral Resumo executivo e KPIs do sistema GESTÃO Empresas & Negócios Lista, aprovação e estatísticas Eventos & Bilhetes Agenda, emissão e validação Utilizadores C"
+  },
+  {
+    "role": "admin",
+    "module": "Identidade Institucional",
+    "submodule": "Equipa",
+    "lists": [
+      {
+        "kind": "tabela",
+        "label": "Equipa",
+        "count": 2,
+        "sample": "Equipa Guigui VISÍVEL Editar",
+        "empty": false
+      }
+    ],
+    "contentSample": "G Guigui.com PAINEL ADMINISTRATIVO AG Administração Guigui Administrador Visão Geral Resumo executivo e KPIs do sistema GESTÃO Empresas & Negócios Lista, aprovação e estatísticas Eventos & Bilhetes Agenda, emissão e validação Utilizadores C"
+  },
+  {
+    "role": "admin",
+    "module": "Identidade Institucional",
+    "submodule": "Parceiros",
+    "lists": [],
+    "contentSample": "G Guigui.com PAINEL ADMINISTRATIVO AG Administração Guigui Administrador Visão Geral Resumo executivo e KPIs do sistema GESTÃO Empresas & Negócios Lista, aprovação e estatísticas Eventos & Bilhetes Agenda, emissão e validação Utilizadores C"
+  },
+  {
+    "role": "admin",
+    "module": "Identidade Institucional",
+    "submodule": "Contactos",
+    "lists": [
+      {
+        "kind": "tabela",
+        "label": "Contactos",
+        "count": 2,
+        "sample": "Contacto Geral VISÍVEL Editar",
+        "empty": false
+      }
+    ],
+    "contentSample": "G Guigui.com PAINEL ADMINISTRATIVO AG Administração Guigui Administrador Visão Geral Resumo executivo e KPIs do sistema GESTÃO Empresas & Negócios Lista, aprovação e estatísticas Eventos & Bilhetes Agenda, emissão e validação Utilizadores C"
+  },
+  {
+    "role": "admin",
+    "module": "Identidade Institucional",
+    "submodule": "Redes Sociais",
+    "lists": [
+      {
+        "kind": "tabela",
+        "label": "Redes Sociais",
+        "count": 3,
+        "sample": "Facebook VISÍVEL Editar",
+        "empty": false
+      }
+    ],
+    "contentSample": "G Guigui.com PAINEL ADMINISTRATIVO AG Administração Guigui Administrador Visão Geral Resumo executivo e KPIs do sistema GESTÃO Empresas & Negócios Lista, aprovação e estatísticas Eventos & Bilhetes Agenda, emissão e validação Utilizadores C"
+  },
+  {
+    "role": "admin",
+    "module": "Identidade Institucional",
+    "submodule": "Galeria",
+    "lists": [],
+    "contentSample": "G Guigui.com PAINEL ADMINISTRATIVO AG Administração Guigui Administrador Visão Geral Resumo executivo e KPIs do sistema GESTÃO Empresas & Negócios Lista, aprovação e estatísticas Eventos & Bilhetes Agenda, emissão e validação Utilizadores C"
+  },
+  {
+    "role": "admin",
+    "module": "Identidade Institucional",
+    "submodule": "Identidade Visual",
+    "lists": [],
+    "contentSample": "G Guigui.com PAINEL ADMINISTRATIVO AG Administração Guigui Administrador Visão Geral Resumo executivo e KPIs do sistema GESTÃO Empresas & Negócios Lista, aprovação e estatísticas Eventos & Bilhetes Agenda, emissão e validação Utilizadores C"
+  },
+  {
+    "role": "admin",
+    "module": "Identidade Institucional",
+    "submodule": "Perguntas Frequentes",
+    "lists": [
+      {
+        "kind": "tabela",
+        "label": "Perguntas Frequentes",
+        "count": 2,
+        "sample": "Como faço para cadastrar minha empresa? VISÍVEL Editar",
+        "empty": false
+      }
+    ],
+    "contentSample": "G Guigui.com PAINEL ADMINISTRATIVO AG Administração Guigui Administrador Visão Geral Resumo executivo e KPIs do sistema GESTÃO Empresas & Negócios Lista, aprovação e estatísticas Eventos & Bilhetes Agenda, emissão e validação Utilizadores C"
+  },
+  {
+    "role": "admin",
+    "module": "Identidade Institucional",
+    "submodule": "Políticas & Documentos",
+    "lists": [
+      {
+        "kind": "tabela",
+        "label": "Políticas & Documentos",
+        "count": 2,
+        "sample": "Estatutos Sociais VISÍVEL Versões Editar",
+        "empty": false
+      }
+    ],
+    "contentSample": "G Guigui.com PAINEL ADMINISTRATIVO AG Administração Guigui Administrador Visão Geral Resumo executivo e KPIs do sistema GESTÃO Empresas & Negócios Lista, aprovação e estatísticas Eventos & Bilhetes Agenda, emissão e validação Utilizadores C"
+  },
+  {
+    "role": "admin",
+    "module": "Identidade Institucional",
+    "submodule": "Publicação & Versões",
+    "lists": [
+      {
+        "kind": "lista",
+        "label": "Publicação & Versões",
+        "count": 10,
+        "sample": "#90 · 27/11/2026, 08:05:55 RESTAURAR",
+        "empty": false
+      }
+    ],
+    "contentSample": "G Guigui.com PAINEL ADMINISTRATIVO AG Administração Guigui Administrador Visão Geral Resumo executivo e KPIs do sistema GESTÃO Empresas & Negócios Lista, aprovação e estatísticas Eventos & Bilhetes Agenda, emissão e validação Utilizadores C"
+  },
+  {
+    "role": "admin",
+    "module": "Identidade Institucional",
+    "submodule": "Histórico & Auditoria",
+    "lists": [
+      {
+        "kind": "tabela",
+        "label": "Histórico & Auditoria",
+        "count": 200,
+        "sample": "27/11/2026, 08:05:55 release publish 90 usr-1788780207278-5c4933",
+        "empty": false
+      }
+    ],
+    "contentSample": "G Guigui.com PAINEL ADMINISTRATIVO AG Administração Guigui Administrador Visão Geral Resumo executivo e KPIs do sistema GESTÃO Empresas & Negócios Lista, aprovação e estatísticas Eventos & Bilhetes Agenda, emissão e validação Utilizadores C"
+  },
+  {
+    "role": "admin",
+    "module": "Auditoria",
+    "submodule": "—",
+    "lists": [
+      {
+        "kind": "tabela",
+        "label": "",
+        "count": 20,
+        "sample": "2026-11-30 02:15:08 Administração Guigui admin Password Changed auth Segurança —",
+        "empty": false
+      },
+      {
+        "kind": "grelha",
+        "label": "",
+        "count": 4,
+        "sample": "TOTAL DE LOGS REGISTADOS 500 Rastreamento 24/7",
+        "empty": false
+      }
+    ],
+    "contentSample": "G Guigui.com PAINEL ADMINISTRATIVO AG Administração Guigui Administrador Visão Geral Resumo executivo e KPIs do sistema GESTÃO Empresas & Negócios Lista, aprovação e estatísticas Eventos & Bilhetes Agenda, emissão e validação Utilizadores C"
+  },
+  {
+    "role": "admin",
+    "coverage": [
+      "AG",
+      "Visão Geral",
+      "Empresas & Negócios",
+      "Eventos & Bilhetes",
+      "Utilizadores",
+      "Financeiro",
+      "Planos & Assinaturas",
+      "Moderação",
+      "Relatórios",
+      "Suporte",
+      "Email externo",
+      "Notificações em massa",
+      "Permissões",
+      "Equipa",
+      "Categorias e Etiquetas",
+      "Sistema",
+      "Identidade Institucional",
+      "Auditoria"
+    ]
+  },
+  {
+    "role": "business",
+    "module": "Nexus.GW",
+    "submodule": "—",
+    "lists": [
+      {
+        "kind": "grelha",
+        "label": "Informação principal",
+        "count": 3,
+        "sample": "Informação principal Mantenha o nome, descrição e localização correctos para facilitar a descoberta.",
+        "empty": false
+      }
+    ],
+    "contentSample": "G Guigui.com COMERCIANTE Nexus.GW Comerciante Visão Geral Conta e negócio Minha Empresa Perfil e operações Stories Publicar, arquivar e gerir stories CONTEÚDO Eventos Agenda e bilhetes Avaliações Responder e acompanhar avaliações dos client"
+  },
+  {
+    "role": "business",
+    "module": "Visão Geral",
+    "submodule": "—",
+    "lists": [
+      {
+        "kind": "lista",
+        "label": "Atividade comercial",
+        "count": 4,
+        "sample": "Eventos",
+        "empty": true
+      },
+      {
+        "kind": "grelha",
+        "label": "",
+        "count": 5,
+        "sample": "RECEITA TOTAL 75 000 XOF FATURAMENTO GERAL",
+        "empty": false
+      }
+    ],
+    "contentSample": "G Guigui.com COMERCIANTE Nexus.GW Comerciante Visão Geral Conta e negócio Minha Empresa Perfil e operações Stories Publicar, arquivar e gerir stories CONTEÚDO Eventos Agenda e bilhetes Avaliações Responder e acompanhar avaliações dos client"
+  },
+  {
+    "role": "business",
+    "module": "Minha Empresa",
+    "submodule": "—",
+    "lists": [
+      {
+        "kind": "grelha",
+        "label": "Informação principal",
+        "count": 3,
+        "sample": "Informação principal Mantenha o nome, descrição e localização correctos para facilitar a descoberta.",
+        "empty": false
+      }
+    ],
+    "contentSample": "G Guigui.com COMERCIANTE Nexus.GW Comerciante Visão Geral Conta e negócio Minha Empresa Perfil e operações Stories Publicar, arquivar e gerir stories CONTEÚDO Eventos Agenda e bilhetes Avaliações Responder e acompanhar avaliações dos client"
+  },
+  {
+    "role": "business",
+    "module": "Stories",
+    "submodule": "—",
+    "lists": [],
+    "contentSample": "G Guigui.com COMERCIANTE Nexus.GW Comerciante Visão Geral Conta e negócio Minha Empresa Perfil e operações Stories Publicar, arquivar e gerir stories CONTEÚDO Eventos Agenda e bilhetes Avaliações Responder e acompanhar avaliações dos client"
+  },
+  {
+    "role": "business",
+    "module": "Eventos",
+    "submodule": "—",
+    "lists": [],
+    "contentSample": "G Guigui.com COMERCIANTE Nexus.GW Comerciante Visão Geral Conta e negócio Minha Empresa Perfil e operações Stories Publicar, arquivar e gerir stories CONTEÚDO Eventos Agenda e bilhetes Avaliações Responder e acompanhar avaliações dos client"
+  },
+  {
+    "role": "business",
+    "module": "Avaliações",
+    "submodule": "—",
+    "lists": [],
+    "contentSample": "G Guigui.com COMERCIANTE Nexus.GW Comerciante Visão Geral Conta e negócio Minha Empresa Perfil e operações Stories Publicar, arquivar e gerir stories CONTEÚDO Eventos Agenda e bilhetes Avaliações Responder e acompanhar avaliações dos client"
+  },
+  {
+    "role": "business",
+    "module": "Bilhetes",
+    "submodule": "—",
+    "lists": [
+      {
+        "kind": "grelha",
+        "label": "",
+        "count": 4,
+        "sample": "Total de Pedidos 1 Bilhetes e levantamentos",
+        "empty": false
+      },
+      {
+        "kind": "grelha",
+        "label": "",
+        "count": 3,
+        "sample": "Filtrar por Data Todas as Datas Hoje Últimos 7 dias Últimos 30 dias Personalizado (Intervalo)",
+        "empty": false
+      }
+    ],
+    "contentSample": "G Guigui.com COMERCIANTE Nexus.GW Comerciante Visão Geral Conta e negócio Minha Empresa Perfil e operações Stories Publicar, arquivar e gerir stories CONTEÚDO Eventos Agenda e bilhetes Avaliações Responder e acompanhar avaliações dos client"
+  },
+  {
+    "role": "business",
+    "module": "Histórico de pedidos",
+    "submodule": "—",
+    "lists": [
+      {
+        "kind": "tabela",
+        "label": "",
+        "count": 7,
+        "sample": "LEV-8842 GUI-QR-88421-BSS 18/08/2026 14:30 Sene Biai +245 955 12 34 56 WhatsApp Cesto de Produtos Bi",
+        "empty": false
+      },
+      {
+        "kind": "grelha",
+        "label": "",
+        "count": 4,
+        "sample": "Total de Pedidos 7 Todos os registos",
+        "empty": false
+      },
+      {
+        "kind": "grelha",
+        "label": "",
+        "count": 4,
+        "sample": "Filtrar por Data Todas as Datas Hoje Últimos 7 dias Últimos 30 dias Personalizado (Intervalo)",
+        "empty": false
+      }
+    ],
+    "contentSample": "G Guigui.com COMERCIANTE Nexus.GW Comerciante Visão Geral Conta e negócio Minha Empresa Perfil e operações Stories Publicar, arquivar e gerir stories CONTEÚDO Eventos Agenda e bilhetes Avaliações Responder e acompanhar avaliações dos client"
+  },
+  {
+    "role": "business",
+    "module": "Levantamentos",
+    "submodule": "—",
+    "lists": [
+      {
+        "kind": "tabela",
+        "label": "",
+        "count": 7,
+        "sample": "LEV-8842 GUI-QR-88421-BSS Cesto de Produtos Bissau Import PRODUCT (1X) Sene Biai +245 955 12 34 56 1",
+        "empty": false
+      }
+    ],
+    "contentSample": "G Guigui.com COMERCIANTE Nexus.GW Comerciante Visão Geral Conta e negócio Minha Empresa Perfil e operações Stories Publicar, arquivar e gerir stories CONTEÚDO Eventos Agenda e bilhetes Avaliações Responder e acompanhar avaliações dos client"
+  },
+  {
+    "role": "business",
+    "module": "Clientes",
+    "submodule": "—",
+    "lists": [],
+    "contentSample": "G Guigui.com COMERCIANTE Nexus.GW Comerciante Visão Geral Conta e negócio Minha Empresa Perfil e operações Stories Publicar, arquivar e gerir stories CONTEÚDO Eventos Agenda e bilhetes Avaliações Responder e acompanhar avaliações dos client"
+  },
+  {
+    "role": "business",
+    "module": "Facturação",
+    "submodule": "—",
+    "lists": [
+      {
+        "kind": "lista",
+        "label": "",
+        "count": 5,
+        "sample": "30 posts/mês",
+        "empty": false
+      },
+      {
+        "kind": "lista",
+        "label": "",
+        "count": 6,
+        "sample": "3 posts/mês",
+        "empty": false
+      },
+      {
+        "kind": "lista",
+        "label": "",
+        "count": 6,
+        "sample": "3 posts/mês",
+        "empty": false
+      },
+      {
+        "kind": "lista",
+        "label": "",
+        "count": 6,
+        "sample": "Ilimitado posts/mês",
+        "empty": false
+      },
+      {
+        "kind": "grelha",
+        "label": "",
+        "count": 4,
+        "sample": "Escalão Atual BÁSICO ATIVO",
+        "empty": false
+      },
+      {
+        "kind": "grelha",
+        "label": "",
+        "count": 3,
+        "sample": "Básico ACTUAL 5000 XOF/mês · v2 30 posts/mês 0 promoções/mês 1 categoria(s) standard profile basic s",
+        "empty": false
+      }
+    ],
+    "contentSample": "G Guigui.com COMERCIANTE Nexus.GW Comerciante Visão Geral Conta e negócio Minha Empresa Perfil e operações Stories Publicar, arquivar e gerir stories CONTEÚDO Eventos Agenda e bilhetes Avaliações Responder e acompanhar avaliações dos client"
+  },
+  {
+    "role": "business",
+    "module": "Equipa e permissões",
+    "submodule": "—",
+    "lists": [
+      {
+        "kind": "lista",
+        "label": "Histórico de alterações de acesso",
+        "count": 10,
+        "sample": "Coqueiros Bissau · member removed · Colaborador Navegação 25/11/2026, 13:16:54",
+        "empty": false
+      }
+    ],
+    "contentSample": "G Guigui.com COMERCIANTE Nexus.GW Comerciante Visão Geral Conta e negócio Minha Empresa Perfil e operações Stories Publicar, arquivar e gerir stories CONTEÚDO Eventos Agenda e bilhetes Avaliações Responder e acompanhar avaliações dos client"
+  },
+  {
+    "role": "business",
+    "module": "Suporte",
+    "submodule": "—",
+    "lists": [
+      {
+        "kind": "grelha",
+        "label": "Suporte",
+        "count": 3,
+        "sample": "NEXUS.GW Descrição de teste 1 08:35",
+        "empty": false
+      }
+    ],
+    "contentSample": "G Guigui.com COMERCIANTE Nexus.GW Comerciante Visão Geral Conta e negócio Minha Empresa Perfil e operações Stories Publicar, arquivar e gerir stories CONTEÚDO Eventos Agenda e bilhetes Avaliações Responder e acompanhar avaliações dos client"
+  },
+  {
+    "role": "business",
+    "module": "Relatórios",
+    "submodule": "—",
+    "lists": [
+      {
+        "kind": "grelha",
+        "label": "",
+        "count": 5,
+        "sample": "TOTAL DE VENDAS 0 XOF Encomendas concluídas no período",
+        "empty": false
+      }
+    ],
+    "contentSample": "G Guigui.com COMERCIANTE Nexus.GW Comerciante Visão Geral Conta e negócio Minha Empresa Perfil e operações Stories Publicar, arquivar e gerir stories CONTEÚDO Eventos Agenda e bilhetes Avaliações Responder e acompanhar avaliações dos client"
+  },
+  {
+    "role": "business",
+    "module": "Segurança",
+    "submodule": "—",
+    "lists": [],
+    "contentSample": "G Guigui.com COMERCIANTE Nexus.GW Comerciante Visão Geral Conta e negócio Minha Empresa Perfil e operações Stories Publicar, arquivar e gerir stories CONTEÚDO Eventos Agenda e bilhetes Avaliações Responder e acompanhar avaliações dos client"
+  },
+  {
+    "role": "business",
+    "module": "Configurações da conta",
+    "submodule": "—",
+    "lists": [],
+    "contentSample": "G Guigui.com COMERCIANTE Nexus.GW Comerciante Visão Geral Conta e negócio Minha Empresa Perfil e operações Stories Publicar, arquivar e gerir stories CONTEÚDO Eventos Agenda e bilhetes Avaliações Responder e acompanhar avaliações dos client"
+  },
+  {
+    "role": "business",
+    "coverage": [
+      "Nexus.GW",
+      "Visão Geral",
+      "Minha Empresa",
+      "Stories",
+      "Eventos",
+      "Avaliações",
+      "Bilhetes",
+      "Histórico de pedidos",
+      "Levantamentos",
+      "Clientes",
+      "Facturação",
+      "Equipa e permissões",
+      "Suporte",
+      "Relatórios",
+      "Segurança",
+      "Configurações da conta"
+    ]
+  },
+  {
+    "role": "citizen",
+    "module": "Malam Bacar",
+    "submodule": "—",
+    "lists": [],
+    "contentSample": "G Guigui.com ÁREA PESSOAL Malam Bacar cidadao.teste@guigui.com MENU PRINCIPAL Visão geral Bilhetes e compras 1 Compras COMUNICAÇÃO Notificações 1 Suporte CONTA Conta e perfil Segurança e definições CONTA ACTIVA Malam Bacar GUIGUI.COM / CIDA"
+  },
+  {
+    "role": "citizen",
+    "module": "Visão geral",
+    "submodule": "—",
+    "lists": [
+      {
+        "kind": "grelha",
+        "label": "Olá, Malam",
+        "count": 4,
+        "sample": "BILHETES 1 BILHETES EMITIDOS",
+        "empty": false
+      }
+    ],
+    "contentSample": "G Guigui.com ÁREA PESSOAL Malam Bacar cidadao.teste@guigui.com MENU PRINCIPAL Visão geral Bilhetes e compras 1 Compras COMUNICAÇÃO Notificações 1 Suporte CONTA Conta e perfil Segurança e definições CONTA ACTIVA Malam Bacar GUIGUI.COM / CIDA"
+  },
+  {
+    "role": "citizen",
+    "module": "Bilhetes e compras",
+    "submodule": "—",
+    "lists": [],
+    "contentSample": "G Guigui.com ÁREA PESSOAL Malam Bacar cidadao.teste@guigui.com MENU PRINCIPAL Visão geral Bilhetes e compras 1 Compras COMUNICAÇÃO Notificações 1 Suporte CONTA Conta e perfil Segurança e definições CONTA ACTIVA Malam Bacar GUIGUI.COM / CIDA"
+  },
+  {
+    "role": "citizen",
+    "module": "Compras",
+    "submodule": "—",
+    "lists": [],
+    "contentSample": "G Guigui.com ÁREA PESSOAL Malam Bacar cidadao.teste@guigui.com MENU PRINCIPAL Visão geral Bilhetes e compras 1 Compras COMUNICAÇÃO Notificações 1 Suporte CONTA Conta e perfil Segurança e definições CONTA ACTIVA Malam Bacar GUIGUI.COM / CIDA"
+  },
+  {
+    "role": "citizen",
+    "module": "Notificações",
+    "submodule": "—",
+    "lists": [],
+    "contentSample": "G Guigui.com ÁREA PESSOAL Malam Bacar cidadao.teste@guigui.com MENU PRINCIPAL Visão geral Bilhetes e compras 1 Compras COMUNICAÇÃO Notificações 1 Suporte CONTA Conta e perfil Segurança e definições CONTA ACTIVA Malam Bacar GUIGUI.COM / CIDA"
+  },
+  {
+    "role": "citizen",
+    "module": "Suporte",
+    "submodule": "—",
+    "lists": [],
+    "contentSample": "G Guigui.com ÁREA PESSOAL Malam Bacar cidadao.teste@guigui.com MENU PRINCIPAL Visão geral Bilhetes e compras 1 Compras COMUNICAÇÃO Notificações 1 Suporte CONTA Conta e perfil Segurança e definições CONTA ACTIVA Malam Bacar GUIGUI.COM / CIDA"
+  },
+  {
+    "role": "citizen",
+    "module": "Conta e perfil",
+    "submodule": "—",
+    "lists": [],
+    "contentSample": "G Guigui.com ÁREA PESSOAL Malam Bacar cidadao.teste@guigui.com MENU PRINCIPAL Visão geral Bilhetes e compras 1 Compras COMUNICAÇÃO Notificações 1 Suporte CONTA Conta e perfil Segurança e definições CONTA ACTIVA Malam Bacar GUIGUI.COM / CIDA"
+  },
+  {
+    "role": "citizen",
+    "module": "Segurança e definições",
+    "submodule": "—",
+    "lists": [
+      {
+        "kind": "grelha",
+        "label": "Olá, Malam",
+        "count": 4,
+        "sample": "Perfil privado O seu perfil e dados pessoais ficam visíveis apenas na sua área autenticada.",
+        "empty": false
+      }
+    ],
+    "contentSample": "G Guigui.com ÁREA PESSOAL Malam Bacar cidadao.teste@guigui.com MENU PRINCIPAL Visão geral Bilhetes e compras 1 Compras COMUNICAÇÃO Notificações 1 Suporte CONTA Conta e perfil Segurança e definições CONTA ACTIVA Malam Bacar GUIGUI.COM / CIDA"
+  },
+  {
+    "role": "citizen",
+    "coverage": [
+      "Malam Bacar",
+      "Visão geral",
+      "Bilhetes e compras",
+      "Compras",
+      "Notificações",
+      "Suporte",
+      "Conta e perfil",
+      "Segurança e definições"
+    ]
+  },
+  {
+    "role": "public",
+    "module": "Feed",
+    "submodule": "—",
+    "lists": [
+      {
+        "kind": "grelha",
+        "label": "",
+        "count": 30,
+        "sample": "Grelhados da Areia Preta 📍 Bissau Velho • Publicação • 25/11/2026, 09:00 Camarão da costa chegou fr",
+        "empty": false
+      }
+    ],
+    "contentSample": ""
+  }
+]

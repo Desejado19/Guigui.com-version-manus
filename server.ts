@@ -6,6 +6,7 @@ import { fileURLToPath } from 'url';
 import { createHash, randomBytes, randomInt, randomUUID, timingSafeEqual } from 'crypto';
 import { BODY_PARSED, latin1JsonBody } from './server/latin1Json';
 import { normalizeDeep } from './shared/textNormalization';
+import { DEMO_CREDENTIALS } from './shared/demoCredentials.mjs';
 import { GoogleGenAI } from '@google/genai';
 import {
   AuditEntry,
@@ -73,7 +74,7 @@ import {
   revokeTeamInvitation,
 } from './server/teamInvitationService';
 import { addSubscriptionPeriod } from './src/utils/subscriptions';
-import { checkDatabaseConnection, databaseConfigured, databasePool } from './server/db';
+import { assertRlsPosture, checkDatabaseConnection, databaseConfigured, databasePool } from './server/db';
 import {
   FinanceError,
   authorizeRefund,
@@ -146,6 +147,7 @@ import { loadPlatformRuntimeConfig } from './server/modules/platform-foundation/
 import { BUSINESS_ROLE_PERMISSIONS } from './src/utils/businessPermissions';
 import { activatePostgresTicketReservations, findPostgresTicket, listPostgresTicketsForUser, markPostgresTicketUsed, persistPostgresTickets, releaseExpiredPostgresTicketReservations } from './server/postgresTicketService';
 import { cancelPostgresTicket, exportPostgresTicketsByBuyer, findPostgresEventTitleForCompany, findPostgresTicketForLifecycle, listPostgresTicketsForCompany } from './server/postgresTicketLifecycleService';
+import { summariseSoldTickets } from './server/ticketsSoldTotals';
 import { buildOfflineManifest, syncOfflineValidations, type OfflineValidationRecord } from './server/offlineScannerService';
 import { listPostgresPayments, persistPostgresPayment, recordPostgresPaymentEvent } from './server/postgresPaymentService';
 import { persistPostgresAudit } from './server/postgresAuditService';
@@ -4559,9 +4561,9 @@ app.get('/api/monetization/wallet/:businessId', requireRole('admin', 'business')
 });
 
 const demoUsers: Array<PublicIdentity & { password: string }> = [
-  { id: 'demo-citizen', name: 'Malam Bacar', email: 'cidadao.teste@guigui.com', role: 'user', phone: '+245 955 12 34', neighborhood: 'Bissau Velho', avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80', password: 'Guigui@2026!' },
-  { id: 'demo-business', name: 'Coqueiros Bissau', email: 'empresa.teste@guigui.com', role: 'business', phone: '+245 955 88 99', neighborhood: 'Praça dos Heróis', avatarUrl: 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=200&q=80', businessId: 'biz-1', businessName: 'Coqueiros Bissau', password: 'Guigui@2026!' },
-  { id: 'demo-admin', name: 'Administração Guigui', email: 'admin.teste@guigui.com', role: 'admin', phone: '+245 955 00 00', neighborhood: 'Centro Administrativo', avatarUrl: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=200&q=80', password: 'Guigui@2026!' },
+  { id: 'demo-citizen', name: 'Malam Bacar', email: DEMO_CREDENTIALS.citizen.email, role: 'user', phone: '+245 955 12 34', neighborhood: 'Bissau Velho', avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80', password: DEMO_CREDENTIALS.citizen.password },
+  { id: 'demo-business', name: 'Coqueiros Bissau', email: DEMO_CREDENTIALS.business.email, role: 'business', phone: '+245 955 88 99', neighborhood: 'Praça dos Heróis', avatarUrl: 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=200&q=80', businessId: 'biz-1', businessName: 'Coqueiros Bissau', password: DEMO_CREDENTIALS.business.password },
+  { id: 'demo-admin', name: 'Administração Guigui', email: DEMO_CREDENTIALS.admin.email, role: 'admin', phone: '+245 955 00 00', neighborhood: 'Centro Administrativo', avatarUrl: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=200&q=80', password: DEMO_CREDENTIALS.admin.password },
 ];
 
 function findDemoUserById(userId: string): PublicIdentity | undefined {
@@ -7534,18 +7536,7 @@ app.get('/api/tickets/sold', requireRole('business', 'admin'), async (req, res) 
     : [];
   const truncated = fetched.length > TICKET_LIST_LIMIT;
   const tickets = truncated ? fetched.slice(0, TICKET_LIST_LIMIT) : fetched;
-  const totals = tickets.reduce((acc, ticket) => {
-    acc.total += 1;
-    if (ticket.status === 'valid') acc.valid += 1;
-    if (ticket.status === 'used') acc.used += 1;
-    if (ticket.status === 'cancelled') acc.cancelled += 1;
-    if (ticket.status === 'pending') acc.pending += 1;
-    if (ticket.refundStatus) acc.refunded += 1;
-    // Regra 12: só bilhetes emitidos e pagos (valid/used) contam como receita —
-    // reservas pendentes (Regra 4.7) e cancelamentos ficam de fora.
-    acc.revenueXOF += ticket.status === 'valid' || ticket.status === 'used' ? ticket.priceXOF : 0;
-    return acc;
-  }, { total: 0, valid: 0, used: 0, cancelled: 0, pending: 0, refunded: 0, revenueXOF: 0 });
+  const totals = summariseSoldTickets(tickets);
   res.json({ tickets, totals, limit: TICKET_LIST_LIMIT, truncated });
 });
 // Exportação CSV da lista de compradores de um evento. A agregação (quantidade,
@@ -8856,6 +8847,9 @@ async function startServer() {
   }, 30_000);
 
   await startRealtimeListener();
+  // Falha cedo se o papel de ligação não puder servir a aplicação com RLS activo
+  // (políticas sem identidade devolvem zero linhas em vez de um erro claro).
+  await assertRlsPosture();
   // Recolha periódica de métricas reais + avaliação dos limites configurados.
   startSystemMonitor();
   app.listen(PORT, runtimeConfig.host, () => {

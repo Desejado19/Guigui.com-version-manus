@@ -66,6 +66,18 @@ export interface InstitutionalPublicDocument {
   isVisible?: boolean;
 }
 
+export interface InstitutionalPublicAsset {
+  id: number | string;
+  assetKind?: string;
+  asset_kind?: string;
+  label?: string;
+  url?: string;
+  mime_type?: string;
+  size_bytes?: string;
+  position?: number;
+  isVisible?: boolean;
+}
+
 export interface InstitutionalPublicCommunication {
   id: number | string;
   title?: string;
@@ -87,6 +99,7 @@ export interface InstitutionalPublicSnapshot {
   socialLinks: InstitutionalPublicSocialLink[];
   documents: InstitutionalPublicDocument[];
   communications: InstitutionalPublicCommunication[];
+  assets: InstitutionalPublicAsset[];
   publishedAt: string | null;
 }
 
@@ -113,6 +126,7 @@ async function fetchInstitutionalSnapshot(): Promise<InstitutionalPublicSnapshot
       socialLinks: visible(list<InstitutionalPublicSocialLink>(entities.social_links)),
       documents: visible(list<InstitutionalPublicDocument>(entities.documents)),
       communications: visible(list<InstitutionalPublicCommunication>(entities.communications)),
+      assets: visible(list<InstitutionalPublicAsset>(entities.assets)),
       publishedAt: payload.publishedAt ?? null,
     };
   } catch {

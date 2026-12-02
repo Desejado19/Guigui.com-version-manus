@@ -1,4 +1,5 @@
 import { expect, test, type Page } from './fixtures';
+import { demoPasswordForEmail } from '../shared/demoCredentials.mjs';
 
 /**
  * As rotas de escrita de estado, empresas e eventos exigem sessão autenticada
@@ -13,12 +14,11 @@ import { expect, test, type Page } from './fixtures';
  * cookie manualmente no contexto do browser sem a flag Secure para que as
  * chamadas de API subsequentes via `page.request` o enviem automaticamente.
  */
-const DEMO_PASSWORD = 'Guigui@2026!';
 
 async function signInDemo(page: Page, email: string) {
   // Faz login via API para obter o `user.id` e o cookie de sessão
   const response = await page.request.post('/api/auth/login', {
-    data: { email, password: DEMO_PASSWORD },
+    data: { email, password: demoPasswordForEmail(email) },
   });
   const payload = await response.json().catch(() => ({}));
   expect(

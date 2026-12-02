@@ -13,13 +13,14 @@
  *
  * Idempotente: ids `afr-co-*`, `afr-usr-*`, `afr-ev-*`, `afr-post-*`,
  * `afr-promo-*` e upserts. Não toca em empresas showcase-* nem biz-*.
- * Contas criadas: empresa.africaNN@guigui.test / Guigui2026!
+ * Contas criadas: empresa.africaNN@guigui.test / DEMO_SEED_PASSWORD
  */
 import 'dotenv/config?override=true';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { Pool, type PoolClient } from 'pg';
 import { hashPassword } from '../server/modules/identity-access';
+import { DEMO_SEED_PASSWORD } from '../shared/demoCredentials.mjs';
 import { BUSINESSES_1 } from './africa/businesses-1';
 import { BUSINESSES_2 } from './africa/businesses-2';
 import { BUSINESSES_3 } from './africa/businesses-3';
@@ -29,7 +30,7 @@ import { EVENTS_1 } from './africa/events-1';
 import { EVENTS_2 } from './africa/events-2';
 import type { BusinessSeed, EventSeed } from './africa/types';
 
-const SEED_PASSWORD = 'Guigui2026!';
+const SEED_PASSWORD = DEMO_SEED_PASSWORD;
 const SEED_DOMAIN = 'guigui.test';
 const AFRICA_ROOT = path.resolve(process.cwd(), 'public', 'uploads', 'africa');
 
@@ -103,6 +104,12 @@ function writeAssets(business: BusinessSeed): void {
 
   const pool = photosByTheme().get(business.theme) ?? [];
   if (pool.length === 0) {
+    // Num deploy as fotos não estão no disco: os caminhos /uploads/africa/...
+    // são servidos pelo bucket via UPLOADS_CDN_BASE_URL.
+    if (process.env.UPLOADS_CDN_BASE_URL?.trim()) {
+      console.warn(`[africa] sem fotos locais para "${business.theme}"; ${business.name} usará o CDN.`);
+      return;
+    }
     throw new Error(`Sem fotos para o tema "${business.theme}" (empresa ${business.n}).`);
   }
   const start = (business.n * 3) % pool.length;

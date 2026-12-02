@@ -1,8 +1,8 @@
 import { expect, test, type Page } from './fixtures';
+import { demoPasswordForEmail } from '../shared/demoCredentials.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const PASSWORD = 'Guigui@2026!';
 const ACCOUNTS = {
   citizen: 'cidadao.teste@guigui.com',
   business: 'empresa.teste@guigui.com',
@@ -47,7 +47,7 @@ test.beforeAll(async () => {
 });
 
 async function signIn(page: Page, email: string) {
-  const response = await page.request.post('/api/auth/login', { data: { email, password: PASSWORD } });
+  const response = await page.request.post('/api/auth/login', { data: { email, password: demoPasswordForEmail(email) } });
   expect(response.ok(), await response.text()).toBeTruthy();
   const payload = await response.json();
   await page.addInitScript((user: any) => {

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from './fixtures';
+import { demoPasswordForEmail } from '../shared/demoCredentials.mjs';
 
-const DEMO_PASSWORD = 'Guigui@2026!';
 const DEMO_EMAILS = {
   citizen: 'cidadao.teste@guigui.com',
   business: 'empresa.teste@guigui.com',
@@ -9,7 +9,7 @@ const DEMO_EMAILS = {
 
 async function signIn(page: Page, email: string) {
   const response = await page.request.post('/api/auth/login', {
-    data: { email, password: DEMO_PASSWORD },
+    data: { email, password: demoPasswordForEmail(email) },
   });
   const payload = await response.json();
   if (!response.ok()) {

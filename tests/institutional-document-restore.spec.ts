@@ -1,4 +1,5 @@
 import { expect, test, type Page } from './fixtures';
+import { DEMO_CREDENTIALS } from '../shared/demoCredentials.mjs';
 
 /**
  * Restauro de versões de documentos legais.
@@ -8,8 +9,8 @@ import { expect, test, type Page } from './fixtures';
  * auditoria da operação e confirmação no painel (window.confirm).
  */
 
-const ADMIN = { email: 'admin.teste@guigui.com', password: 'Guigui@2026!' };
-const CITIZEN = { email: 'cidadao.teste@guigui.com', password: 'Guigui@2026!' };
+const ADMIN = DEMO_CREDENTIALS.admin;
+const CITIZEN = DEMO_CREDENTIALS.citizen;
 const NAME = 'Documento de Restauro Playwright';
 const SLUG = 'documento-restauro-playwright';
 const CONTENT_V1 = 'Versão inicial do documento. Texto A.';

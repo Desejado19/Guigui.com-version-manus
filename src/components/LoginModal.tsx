@@ -25,7 +25,7 @@ import {
   Store,
   Drama,
 } from 'lucide-react';
-import { GuiguiStar } from './GuiguiStar';
+import { SiteLogo } from './SiteLogo';
 import { usePersistentState } from '../utils/persistentState';
 import { getBusinessProfileCompletion } from '../utils/businessProfile';
 import { useLocationCatalog } from '../hooks/useLocationCatalog';
@@ -600,7 +600,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
 
           <div className="relative flex items-center gap-3">
             <div className="flex h-14 w-14 items-center justify-center rounded-full bg-white shadow-lg">
-              <GuiguiStar className="h-9 w-9" />
+              <SiteLogo className="h-9 w-9" title="Guigui.com" />
             </div>
             <div>
               <div className="text-3xl font-black leading-none tracking-tight">
@@ -661,7 +661,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
             {/* Compact brand on small screens */}
             <div className="mb-4 flex items-center gap-2.5 pr-12 lg:hidden sm:mb-6">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#0B3B37] shadow-sm sm:h-11 sm:w-11">
-                <GuiguiStar className="h-6 w-6 sm:h-7 sm:w-7" />
+                <SiteLogo className="h-6 w-6 sm:h-7 sm:w-7" title="Guigui.com" />
               </div>
               <div className="min-w-0">
                 <div className="text-lg font-black leading-none text-slate-900 dark:text-[#EEF7F4] sm:text-xl">

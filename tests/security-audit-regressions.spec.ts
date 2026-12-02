@@ -1,14 +1,14 @@
 import { expect, request as playwrightRequest, test, type APIRequestContext } from './fixtures';
+import { demoPasswordForEmail } from '../shared/demoCredentials.mjs';
 
 const BASE_URL = `http://localhost:${process.env.PW_PORT?.trim() || '3000'}`;
-const DEMO_PASSWORD = 'Guigui@2026!';
 const CITIZEN_EMAIL = 'cidadao.teste@guigui.com';
 const BUSINESS_EMAIL = 'empresa.teste@guigui.com';
 const ADMIN_EMAIL = 'admin.teste@guigui.com';
 
 async function login(request: APIRequestContext, email: string): Promise<void> {
   const response = await request.post('/api/auth/login', {
-    data: { email, password: DEMO_PASSWORD },
+    data: { email, password: demoPasswordForEmail(email) },
   });
   expect(response.ok(), `login de ${email}`).toBeTruthy();
 }

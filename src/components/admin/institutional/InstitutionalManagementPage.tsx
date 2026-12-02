@@ -26,6 +26,8 @@ import {
   Wrench,
 } from 'lucide-react'
 import { Button } from '../../ui/Button'
+import { usePaginatedList } from '../../../hooks/usePaginatedList'
+import { AdminPagination } from '../AdminPagination'
 import { InstitutionalEntityPanel } from './InstitutionalEntityPanel'
 import { InstitutionalField } from './InstitutionalField'
 import { InstitutionalPublicView } from './InstitutionalPublicView'
@@ -129,7 +131,7 @@ const GROUPS: ModuleGroup[] = [
     label: 'Media & publicação',
     items: [
       { key: 'gallery', label: 'Galeria', hint: 'Imagens institucionais com texto alternativo.', icon: ImageIcon },
-      { key: 'assets', label: 'Identidade Visual', hint: 'Logótipos, favicon, capa e restantes ativos.', icon: ImageIcon },
+      { key: 'assets', label: 'Identidade Visual', hint: 'Logótipos, favicon, capa, banner da homepage e restantes ativos.', icon: ImageIcon },
       { key: 'faq', label: 'Perguntas Frequentes', hint: 'Respostas às dúvidas mais comuns.', icon: HelpCircle },
       { key: 'documents', label: 'Políticas & Documentos', hint: 'Políticas, termos e documentos legais versionados.', icon: FileText },
       { key: 'publication', label: 'Publicação & Versões', hint: 'Validar, publicar e restaurar versões anteriores.', icon: Rocket },
@@ -167,6 +169,18 @@ const ENTITY_OPTIONS: Record<string, Array<{ value: string; label: string }>> = 
     { value: 'support', label: 'Suporte' },
     { value: 'commercial', label: 'Comercial' },
     { value: 'press', label: 'Imprensa' },
+  ],
+  asset_kind: [
+    { value: 'logo', label: 'Logótipo' },
+    { value: 'logo_dark', label: 'Logótipo para tema escuro' },
+    { value: 'logo_light', label: 'Logótipo para tema claro' },
+    { value: 'favicon', label: 'Favicon' },
+    { value: 'icon', label: 'Ícone' },
+    { value: 'cover', label: 'Capa' },
+    { value: 'hero', label: 'Banner da homepage (hero)' },
+    { value: 'institutional', label: 'Imagem institucional' },
+    { value: 'about', label: 'Imagem de apresentação' },
+    { value: 'other', label: 'Outro' },
   ],
 }
 
@@ -397,6 +411,7 @@ const AuditPanel: React.FC = () => {
   }, [entity])
 
   const entities = Array.from(new Set(entries.map((entry) => entry.entity))).sort()
+  const auditPagination = usePaginatedList(entries, { persist: false, resetKey: entity })
 
   return (
     <div className="space-y-3">
@@ -441,7 +456,7 @@ const AuditPanel: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--color-border-subtle)] dark:divide-slate-800">
-              {entries.map((entry) => (
+              {auditPagination.pageItems.map((entry) => (
                 <tr key={entry.id} className="text-slate-700 dark:text-slate-200">
                   <td className="px-3 py-2 font-medium">{new Date(entry.createdAt).toLocaleString('pt-PT')}</td>
                   <td className="px-3 py-2 font-bold">{entry.entity}</td>
@@ -453,6 +468,15 @@ const AuditPanel: React.FC = () => {
             </tbody>
           </table>
         </div>
+      )}
+      {entries.length > auditPagination.pageSize && (
+        <AdminPagination
+          currentPage={auditPagination.page}
+          pageSize={auditPagination.pageSize}
+          totalItems={auditPagination.totalItems}
+          onPageChange={auditPagination.setPage}
+          onPageSizeChange={auditPagination.setPageSize}
+        />
       )}
     </div>
   )
@@ -546,7 +570,7 @@ export const InstitutionalManagementPage: React.FC<{ onBack?: () => void }> = ({
             short_description: 'Descrição curta',
             long_description: 'Descrição longa',
             platform_info: 'Informação da plataforma',
-            logo_url: 'Logótipo',
+            logo_url: 'Logótipo do site (cabeçalho, rodapé e login)',
             favicon_url: 'Favicon',
             share_image_url: 'Imagem de partilha',
             primary_color: 'Cor principal',

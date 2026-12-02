@@ -70,6 +70,8 @@ interface CompanyDraft {
   openingHours: string;
   facebook: string;
   instagram: string;
+  tiktok: string;
+  youtube: string;
 }
 
 const OPTIONAL_PUBLIC_FIELDS: Array<{ id: 'address' | 'openingHours' | 'publicEmail' | 'whatsapp' | 'website' | 'socialLinks' | 'serviceLanguages'; label: string; help: string }> = [
@@ -78,7 +80,7 @@ const OPTIONAL_PUBLIC_FIELDS: Array<{ id: 'address' | 'openingHours' | 'publicEm
   { id: 'publicEmail', label: 'Email público', help: 'Email visível para clientes.' },
   { id: 'whatsapp', label: 'WhatsApp', help: 'Botão de conversa directa.' },
   { id: 'website', label: 'Website', help: 'Ligação para o site da empresa.' },
-  { id: 'socialLinks', label: 'Redes sociais', help: 'Facebook e Instagram.' },
+  { id: 'socialLinks', label: 'Redes sociais', help: 'Facebook, Instagram, TikTok e YouTube.' },
   { id: 'serviceLanguages', label: 'Idiomas de atendimento', help: 'Línguas faladas pela equipa.' },
 ];
 
@@ -105,6 +107,8 @@ function draftFromBusiness(business: Business): CompanyDraft {
     openingHours: business.openingHours ?? '',
     facebook: business.socialLinks?.facebook ?? '',
     instagram: business.socialLinks?.instagram ?? '',
+    tiktok: business.socialLinks?.tiktok ?? '',
+    youtube: business.socialLinks?.youtube ?? '',
   };
 }
 
@@ -232,6 +236,8 @@ export const ClientSettingsHub: React.FC<ClientSettingsHubProps> = ({
       socialLinks: {
         facebook: draft.facebook.trim() || undefined,
         instagram: draft.instagram.trim() || undefined,
+        tiktok: draft.tiktok.trim() || undefined,
+        youtube: draft.youtube.trim() || undefined,
       },
     }, 'Dados da empresa guardados.');
   };
@@ -356,6 +362,14 @@ export const ClientSettingsHub: React.FC<ClientSettingsHubProps> = ({
               <div>
                 <label className={labelClass} htmlFor="settings-company-instagram">Instagram</label>
                 <input id="settings-company-instagram" className={inputClass} value={draft.instagram} onChange={(event) => updateDraft('instagram', event.target.value)} placeholder="https://instagram.com/…" />
+              </div>
+              <div>
+                <label className={labelClass} htmlFor="settings-company-tiktok">TikTok</label>
+                <input id="settings-company-tiktok" className={inputClass} value={draft.tiktok} onChange={(event) => updateDraft('tiktok', event.target.value)} placeholder="https://tiktok.com/@…" />
+              </div>
+              <div>
+                <label className={labelClass} htmlFor="settings-company-youtube">YouTube</label>
+                <input id="settings-company-youtube" className={inputClass} value={draft.youtube} onChange={(event) => updateDraft('youtube', event.target.value)} placeholder="https://youtube.com/@…" />
               </div>
             </div>
 

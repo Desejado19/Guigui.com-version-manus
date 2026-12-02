@@ -12,11 +12,12 @@
  */
 import 'dotenv/config';
 import { Pool } from 'pg';
+import { DEMO_CREDENTIALS } from '../shared/demoCredentials.mjs';
 
 const BASE = (process.env.APP_STATE_TEST_BASE || 'http://127.0.0.1:3000').replace(/\/$/, '');
 const TAG = `APPTEST-${Date.now()}`;
-const CITIZEN = { email: 'cidadao@guigui.com', password: '123456' };
-const BUSINESS = { email: 'empresa.teste@guigui.com', password: 'Guigui@2026!' };
+const CITIZEN = DEMO_CREDENTIALS.citizen;
+const BUSINESS = DEMO_CREDENTIALS.business;
 
 let passed = 0;
 let failed = 0;
@@ -31,10 +32,30 @@ function check(condition: unknown, label: string, detail?: unknown): void {
   }
 }
 
+let csrfToken = '';
+
+/** O servidor usa duplo envio: cookie `_csrf` + cabeçalho com o mesmo valor. */
+async function csrf(): Promise<string> {
+  if (csrfToken) return csrfToken;
+  const response = await fetch(`${BASE}/api/csrf`);
+  const data = await response.json().catch(() => ({}));
+  csrfToken = String(data?.csrfToken || '');
+  if (!csrfToken) throw new Error('Não foi possível obter o token CSRF.');
+  return csrfToken;
+}
+
 async function login(email: string, password: string): Promise<{ cookie: string; user: any }> {
+  const token = await csrf();
   const response = await fetch(`${BASE}/api/auth/login`, {
     method: 'POST',
-    headers: { 'content-type': 'application/json' },
+    // O contrato anti-CSRF do servidor exige origem explícita e token em
+    // pedidos mutáveis; sem eles o login é recusado com 403.
+    headers: {
+      'content-type': 'application/json',
+      origin: BASE,
+      'x-csrf-token': token,
+      cookie: `_csrf=${token}`,
+    },
     body: JSON.stringify({ email, password }),
   });
   const data = await response.json().catch(() => ({}));
@@ -47,9 +68,16 @@ async function login(email: string, password: string): Promise<{ cookie: string;
 }
 
 async function api(path: string, cookie: string, init: RequestInit = {}) {
+  const token = await csrf();
   const response = await fetch(`${BASE}${path}`, {
     ...init,
-    headers: { 'content-type': 'application/json', cookie, ...(init.headers || {}) },
+    headers: {
+      'content-type': 'application/json',
+      origin: BASE,
+      'x-csrf-token': token,
+      cookie: `${cookie}; _csrf=${token}`,
+      ...(init.headers || {}),
+    },
   });
   const data = await response.json().catch(() => ({}));
   return { status: response.status, data };

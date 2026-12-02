@@ -195,12 +195,27 @@ export async function persistPostgresTickets(tickets: TicketForValidation[], buy
         priceXOF: ticket.priceXOF,
       });
       if (!storedTicketTypeId) throw new Error(`Tipo de bilhete inexistente para persistir o bilhete ${ticket.id}.`);
+      // Snapshot histórico: o bilhete guarda o nome, o preço e os benefícios do
+      // tipo tal como estavam no momento da compra. Edições posteriores ao
+      // catálogo não reescrevem vendas antigas.
+      const ticketSnapshot = {
+        ticketTypeId: ticket.ticketTypeId || null,
+        ticketTypeName: typeName,
+        priceXOF: Math.max(0, Number(ticket.priceXOF) || 0),
+        description: ticket.ticketDescription || null,
+        benefits: Array.isArray(ticket.ticketBenefits) ? ticket.ticketBenefits : [],
+        conditions: ticket.ticketConditions || null,
+        eventId,
+        paymentStatus: 'paid',
+        issuedAt: ticket.purchasedAt || new Date().toISOString(),
+      };
       await client.query(
-        `INSERT INTO tickets (id,order_id,event_id,ticket_type_id,qr_token,ticket_code,pin_hash,signature,status,expires_at,created_at,buyer_name,buyer_phone,holder_name,holder_phone,payment_method)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)
+        `INSERT INTO tickets (id,order_id,event_id,ticket_type_id,qr_token,ticket_code,pin_hash,signature,status,expires_at,created_at,buyer_name,buyer_phone,holder_name,holder_phone,payment_method,ticket_type_name,price_xof,ticket_snapshot)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19::jsonb)
          ON CONFLICT (id) DO UPDATE SET status=EXCLUDED.status, signature=EXCLUDED.signature, expires_at=EXCLUDED.expires_at,
-         buyer_name=EXCLUDED.buyer_name, buyer_phone=EXCLUDED.buyer_phone, holder_name=EXCLUDED.holder_name, holder_phone=EXCLUDED.holder_phone`,
-        [ticket.id, orderId, eventId, storedTicketTypeId, ticket.qrToken, ticket.ticketCode, ticket.pinCode ? hashPin(ticket.pinCode) : null, ticket.signature || 'runtime-ticket-signature', ticket.status, ticket.expiresAt || null, ticket.purchasedAt || new Date().toISOString(), ticket.buyerName, ticket.buyerPhone, ticket.holderName || null, ticket.holderPhone || null, ticket.paymentMethod || null],
+         buyer_name=EXCLUDED.buyer_name, buyer_phone=EXCLUDED.buyer_phone, holder_name=EXCLUDED.holder_name, holder_phone=EXCLUDED.holder_phone,
+         ticket_type_name=EXCLUDED.ticket_type_name, price_xof=EXCLUDED.price_xof, ticket_snapshot=EXCLUDED.ticket_snapshot`,
+        [ticket.id, orderId, eventId, storedTicketTypeId, ticket.qrToken, ticket.ticketCode, ticket.pinCode ? hashPin(ticket.pinCode) : null, ticket.signature || 'runtime-ticket-signature', ticket.status, ticket.expiresAt || null, ticket.purchasedAt || new Date().toISOString(), ticket.buyerName, ticket.buyerPhone, ticket.holderName || null, ticket.holderPhone || null, ticket.paymentMethod || null, typeName, Math.max(0, Number(ticket.priceXOF) || 0), JSON.stringify(ticketSnapshot)],
       );
     }
 
@@ -218,7 +233,8 @@ export async function listPostgresTicketsForUser(userId: string): Promise<Ticket
   if (!databasePool) return [];
   const result = await databasePool.query(
     `SELECT t.*, e.title AS event_title, e.starts_at::text AS event_starts_at, e.data AS event_data,
-            tt.name AS ticket_type_name, tt.price_xof, o.fee_policy
+            tt.name AS ticket_type_name, tt.price_xof, tt.description AS ticket_type_description,
+            tt.benefits AS ticket_type_benefits, tt.conditions AS ticket_type_conditions, o.fee_policy
      FROM tickets t
      JOIN orders o ON o.id=t.order_id
      LEFT JOIN events e ON e.id=t.event_id
@@ -237,9 +253,26 @@ export async function listPostgresTicketsForUser(userId: string): Promise<Ticket
     const eventTime = typeof snapshot.time === 'string'
       ? snapshot.time
       : startsAt ? startsAt.slice(11, 16) : undefined;
+    const ticketSnapshot = (row.ticket_snapshot && typeof row.ticket_snapshot === 'object' ? row.ticket_snapshot : {}) as Record<string, unknown>;
+    const snapshotBenefits = Array.isArray(ticketSnapshot.benefits)
+      ? ticketSnapshot.benefits.filter((benefit: unknown): benefit is string => typeof benefit === 'string')
+      : [];
+    const typeBenefits = Array.isArray(row.ticket_type_benefits)
+      ? row.ticket_type_benefits.filter((benefit: unknown): benefit is string => typeof benefit === 'string')
+      : [];
+    const benefits = snapshotBenefits.length ? snapshotBenefits : typeBenefits;
+    const description = typeof ticketSnapshot.description === 'string'
+      ? ticketSnapshot.description
+      : typeof row.ticket_type_description === 'string' ? row.ticket_type_description : undefined;
+    const conditions = typeof ticketSnapshot.conditions === 'string'
+      ? ticketSnapshot.conditions
+      : typeof row.ticket_type_conditions === 'string' ? row.ticket_type_conditions : undefined;
     return {
       id: row.id, ticketCode: row.ticket_code, qrToken: row.qr_token, eventId: row.event_id,
       eventTitle: row.event_title, ticketTypeName: row.ticket_type_name, priceXOF: row.price_xof || 0,
+      ...(description ? { ticketDescription: description } : {}),
+      ...(benefits.length ? { ticketBenefits: benefits } : {}),
+      ...(conditions ? { ticketConditions: conditions } : {}),
       ...(eventDate ? { eventDate } : {}),
       ...(eventTime ? { eventTime } : {}),
       ...(typeof snapshot.location === 'string' ? { eventLocation: snapshot.location } : {}),
@@ -254,7 +287,8 @@ export async function listPostgresTicketsForUser(userId: string): Promise<Ticket
 export async function findPostgresTicket(value: string, phone?: string): Promise<TicketForValidation | null> {
   if (!databasePool) return null;
   const result = await databasePool.query(
-    `SELECT t.*, e.title AS event_title, tt.name AS ticket_type_name, tt.price_xof
+    `SELECT t.*, e.title AS event_title, e.company_id AS business_id, e.status AS event_status, tt.name AS ticket_type_name, tt.price_xof,
+            tt.description AS ticket_type_description, tt.benefits AS ticket_type_benefits, tt.conditions AS ticket_type_conditions
      FROM tickets t LEFT JOIN events e ON e.id=t.event_id LEFT JOIN ticket_types tt ON tt.id=t.ticket_type_id
      WHERE t.qr_token=$1 OR t.ticket_code=$1 OR t.pin_hash IS NOT NULL`,
     [value],
@@ -270,9 +304,24 @@ export async function findPostgresTicket(value: string, phone?: string): Promise
       const actual = salt ? scryptSync(value, salt, 32) : Buffer.alloc(0);
       if (!expected.length || expected.length !== actual.length || !timingSafeEqual(actual, expected)) continue;
     }
+    const ticketSnapshot = (row.ticket_snapshot && typeof row.ticket_snapshot === 'object' ? row.ticket_snapshot : {}) as Record<string, unknown>;
+    const snapshotBenefits = Array.isArray(ticketSnapshot.benefits)
+      ? ticketSnapshot.benefits.filter((benefit: unknown): benefit is string => typeof benefit === 'string')
+      : [];
+    const typeBenefits = Array.isArray(row.ticket_type_benefits)
+      ? row.ticket_type_benefits.filter((benefit: unknown): benefit is string => typeof benefit === 'string')
+      : [];
+    const benefits = snapshotBenefits.length ? snapshotBenefits : typeBenefits;
+    const description = typeof ticketSnapshot.description === 'string'
+      ? ticketSnapshot.description
+      : typeof row.ticket_type_description === 'string' ? row.ticket_type_description : undefined;
     return {
       id: row.id, ticketCode: row.ticket_code, qrToken: row.qr_token, eventId: row.event_id,
+      businessId: row.business_id || undefined,
       eventTitle: row.event_title, ticketTypeName: row.ticket_type_name, priceXOF: row.price_xof || 0,
+      ...(row.event_status ? { eventStatus: String(row.event_status) } : {}),
+      ...(description ? { ticketDescription: description } : {}),
+      ...(benefits.length ? { ticketBenefits: benefits } : {}),
       buyerName: row.buyer_name || '', buyerPhone: row.buyer_phone || '', holderName: row.holder_name || undefined,
       holderPhone: row.holder_phone || undefined, status: row.status, purchasedAt: row.created_at?.toISOString?.() || row.created_at,
       expiresAt: row.expires_at?.toISOString?.() || row.expires_at, signature: row.signature, paymentMethod: row.payment_method,
@@ -285,7 +334,10 @@ export async function findPostgresTicket(value: string, phone?: string): Promise
  * Regra 10.7: validação atómica — o UPDATE condicionado a `status='valid'`
  * garante que duas leituras simultâneas nunca autorizam a mesma entrada.
  */
-export async function markPostgresTicketUsed(id: string): Promise<boolean> {
+export async function markPostgresTicketUsed(
+  id: string,
+  operator?: { userId?: string | null; companyId?: string | null; deviceId?: string | null },
+): Promise<boolean> {
   if (!databasePool) return false;
   const client = await databasePool.connect();
   try {
@@ -295,7 +347,18 @@ export async function markPostgresTicketUsed(id: string): Promise<boolean> {
       await client.query('ROLLBACK');
       return false;
     }
-    await client.query(`INSERT INTO ticket_validations (id,ticket_id,result,created_at) VALUES ($1,$2,'accepted',NOW())`, [`validation-${randomBytes(12).toString('hex')}`, id]);
+    // A entrada fica registada com data/hora (NOW) e o operador que a validou.
+    await client.query(
+      `INSERT INTO ticket_validations (id,ticket_id,operator_user_id,company_id,device_id,result,created_at)
+       VALUES ($1,$2,$3,$4,$5,'accepted',NOW())`,
+      [
+        `validation-${randomBytes(12).toString('hex')}`,
+        id,
+        operator?.userId || null,
+        operator?.companyId || null,
+        operator?.deviceId || null,
+      ],
+    );
     await client.query('COMMIT');
     return true;
   } catch (error) {

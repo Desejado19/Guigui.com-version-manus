@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import { Pool } from 'pg';
 import { expect, test } from './fixtures';
+import { DEMO_CREDENTIALS } from '../shared/demoCredentials.mjs';
 
 const EVENT_PUBLISHED = 'evt-s2-published';
 const EVENT_DRAFT = 'evt-s2-draft';
@@ -8,8 +9,8 @@ const BUSINESS_ACTIVE = 'biz-1';
 const BUSINESS_DRAFT = 'biz-s2-draft';
 const STORY_PUBLISHED = 'story-s2-published';
 const STORY_DRAFT = 'story-s2-draft';
-const BUSINESS_ACCOUNT = { email: 'empresa.teste@guigui.com', password: 'Guigui@2026!' };
-const ADMIN_ACCOUNT = { email: 'admin.teste@guigui.com', password: 'Guigui@2026!' };
+const BUSINESS_ACCOUNT = DEMO_CREDENTIALS.business;
+const ADMIN_ACCOUNT = DEMO_CREDENTIALS.admin;
 
 test.describe.configure({ mode: 'serial' });
 

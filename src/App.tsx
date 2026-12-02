@@ -44,6 +44,8 @@ import { resolveNotificationTarget, focusKeyForTarget, type NotificationTarget }
 import { calculateBusinessRating } from './utils/reviews';
 import { setPersistentStateScope, usePersistentState } from './utils/persistentState';
 import { useMarketplaceData } from './hooks/useMarketplaceData';
+import { usePaginatedList } from './hooks/usePaginatedList';
+import { AdminPagination } from './components/admin/AdminPagination';
 import { addSubscriptionPeriod, getSubscriptionAccessState, getSubscriptionAlertCode, getSubscriptionAlertMessage } from './utils/subscriptions';
 import { mergeStoredBusinessProfile } from './utils/businessProfile';
 import { DEFAULT_SUBSCRIPTION_PLANS, getBusinessPlan, getBusinessUsage, limitAllows, normaliseSubscriptionPlans } from './data/subscriptionCatalog';
@@ -1685,7 +1687,7 @@ export default function App() {
   // resposta não chega (ou sem rede), mostra-se a lista já carregada.
   // Paginação: 30 publicações na primeira página e 20 de cada vez que o
   // utilizador chega às 5 últimas carregadas, até esgotar o feed.
-  const FEED_FIRST_PAGE = 30;
+  const FEED_FIRST_PAGE = 20;
   const FEED_NEXT_PAGE = 20;
   const FEED_PRELOAD_THRESHOLD = 5;
   const [serverFeedPosts, setServerFeedPosts] = React.useState<BusinessPost[] | null>(null);
@@ -1806,6 +1808,10 @@ export default function App() {
   // Mostrar sempre as publicações mais recentes primeiro, sem reordenar o feed.
   const feedPosts = serverFeedPosts ?? localPosts;
   const feedDisplayTotal = feedTotal ?? feedPosts.length;
+  // Toda a plataforma pagina a 20 registos por página, incluindo o feed.
+  const feedPagination = usePaginatedList(feedPosts, {
+    resetKey: `${selectedNeighborhood || 'all'}|${searchQuery}|${feedRefreshToken}`,
+  });
 
   // Filter Businesses for Directory / Marketplace
   const filteredBusinesses = businesses.filter((b) => {
@@ -1833,6 +1839,11 @@ export default function App() {
       return latestPost(b) - latestPost(a);
     }
     return Number(b.featured) - Number(a.featured) || Number(b.verified) - Number(a.verified);
+  });
+
+  // O directório também mostra 20 empresas por página (lista paginada).
+  const directoryPagination = usePaginatedList(filteredBusinesses, {
+    resetKey: `${searchQuery}|${selectedCategory || 'all'}|${selectedNeighborhood || 'all'}|${onlyOpenNow}|${directorySort}`,
   });
 
   const featuredBusinesses = React.useMemo(
@@ -2749,9 +2760,9 @@ export default function App() {
                   </div>
                 )}
                 <div className="w-full space-y-0">
-                  {feedPosts.map((post, index) => {
+                  {feedPagination.pageItems.map((post, index) => {
                     const biz = businesses.find((b) => b.id === post.businessId);
-                    const showSentinel = feedHasMore && index === Math.max(0, feedPosts.length - FEED_PRELOAD_THRESHOLD);
+                    const showSentinel = feedHasMore && index === Math.max(0, feedPagination.pageItems.length - FEED_PRELOAD_THRESHOLD);
                     return (
                       <React.Fragment key={post.id}>
                         <FeedPostCard
@@ -2793,6 +2804,17 @@ export default function App() {
                     )}
                   </div>
                 </div>
+
+                {feedPosts.length > feedPagination.pageSize && (
+                  <AdminPagination
+                    currentLang={currentLang}
+                    currentPage={feedPagination.page}
+                    pageSize={feedPagination.pageSize}
+                    totalItems={feedPagination.totalItems}
+                    onPageChange={feedPagination.setPage}
+                    onPageSizeChange={feedPagination.setPageSize}
+                  />
+                )}
               </div>
             </div>
           )}
@@ -3078,7 +3100,7 @@ export default function App() {
                     id="horizontal-biz-container"
                     className="flex items-stretch gap-5 overflow-x-auto pb-4 pt-1 snap-x snap-mandatory scroll-smooth no-scrollbar"
                   >
-                    {filteredBusinesses.map((b) => (
+                    {directoryPagination.pageItems.map((b) => (
                       <div
                         key={b.id}
                         className="w-[300px] sm:w-[340px] shrink-0 snap-start flex flex-col"
@@ -3105,7 +3127,7 @@ export default function App() {
               ) : (
                 /* GRID MODE FOR BUSINESS DIRECTORY */
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-                  {filteredBusinesses.map((b) => (
+                  {directoryPagination.pageItems.map((b) => (
                     <BusinessCard
                       key={b.id}
                       business={b}
@@ -3124,6 +3146,17 @@ export default function App() {
                     />
                   ))}
                 </div>
+              )}
+
+              {filteredBusinesses.length > directoryPagination.pageSize && (
+                <AdminPagination
+                  currentLang={currentLang}
+                  currentPage={directoryPagination.page}
+                  pageSize={directoryPagination.pageSize}
+                  totalItems={directoryPagination.totalItems}
+                  onPageChange={directoryPagination.setPage}
+                  onPageSizeChange={directoryPagination.setPageSize}
+                />
               )}
             </div>
           )}

@@ -1,6 +1,8 @@
 import React, { useMemo, useState } from 'react'
 import { ArrowDown, ArrowUp, Eye, EyeOff, History, Plus, RotateCcw, Trash2 } from 'lucide-react'
 import { Button } from '../../ui/Button'
+import { usePaginatedList } from '../../../hooks/usePaginatedList'
+import { AdminPagination } from '../AdminPagination'
 import { InstitutionalField } from './InstitutionalField'
 import {
   AUDIENCE_LABELS,
@@ -71,6 +73,8 @@ export const InstitutionalEntityPanel: React.FC<{
       Object.keys(spec.fields).some((key) => String(row[key] ?? '').toLowerCase().includes(term)),
     )
   }, [query, rows, spec.fields])
+
+  const pagination = usePaginatedList(filtered, { persist: false, resetKey: `${kind}|${query}|${rows.length}` })
 
   const openNew = () => {
     setDraft(emptyDraft(kind))
@@ -271,7 +275,7 @@ export const InstitutionalEntityPanel: React.FC<{
                 </td>
               </tr>
             )}
-            {filtered.map((row) => (
+            {pagination.pageItems.map((row) => (
               <tr key={row.id} className="border-t border-[var(--color-border-subtle)] dark:border-slate-800">
                 <td className="p-2.5">
                   <div className="flex items-center gap-1">
@@ -335,6 +339,15 @@ export const InstitutionalEntityPanel: React.FC<{
           </tbody>
         </table>
       </div>
+      {filtered.length > pagination.pageSize && (
+        <AdminPagination
+          currentPage={pagination.page}
+          pageSize={pagination.pageSize}
+          totalItems={pagination.totalItems}
+          onPageChange={pagination.setPage}
+          onPageSizeChange={pagination.setPageSize}
+        />
+      )}
       {versionsFor ? (
         <div className="rounded-2xl border border-[var(--color-green-900)]/30 bg-[var(--color-bg-surface)] p-4 dark:border-slate-600 dark:bg-slate-900">
           <div className="flex flex-wrap items-center justify-between gap-2">

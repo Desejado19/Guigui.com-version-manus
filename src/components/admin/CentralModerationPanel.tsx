@@ -362,6 +362,16 @@ export const CentralModerationPanel: React.FC = () => {
           <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-2">
             <div className="space-y-2 text-[11px] text-slate-700 dark:text-slate-300">
               <p><strong>Resumo:</strong> {selected.summary || '—'}</p>
+              {(selected.payload?.changeKind === 'reschedule' || selected.payload?.changeKind === 'cancel') && (
+                <div className="rounded-xl border border-[var(--tone-warning-border)] bg-[var(--tone-warning-bg)] p-2 text-[var(--tone-warning-text)]">
+                  <p><strong>{selected.payload.changeKind === 'reschedule' ? 'Remarcação' : 'Cancelamento'}:</strong> {String(selected.payload.eventTitle || '—')}</p>
+                  {selected.payload.changeKind === 'reschedule' && (
+                    <p>{String(selected.payload.originalDate || '')} {String(selected.payload.originalTime || '')} → {String(selected.payload.proposedDate || '')} {String(selected.payload.proposedTime || '')}</p>
+                  )}
+                  <p><strong>Motivo:</strong> {String(selected.payload.reason || '—')}</p>
+                  {selected.payload.message ? <p><strong>Mensagem aos participantes:</strong> {String(selected.payload.message)}</p> : null}
+                </div>
+              )}
               <p><strong>Empresa:</strong> {selected.companyId || '—'}</p>
               <p><strong>Responsável:</strong> {selected.submittedBy || '—'}</p>
               <p><strong>Referência:</strong> {selected.referenceId || '—'}</p>

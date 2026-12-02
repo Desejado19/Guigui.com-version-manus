@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, Eye, GripVertical, Plus, Save, Star, X } from 'lucide-react';
 import type { Business } from '../../../types';
 import { matchesSearch, paginateItems, useManagementListState } from './managementState';
@@ -50,6 +50,7 @@ export const FeaturedBusinessesManagementPage: React.FC<FeaturedBusinessesManage
   const [feedback, setFeedback] = useState<{ tone: 'success' | 'error'; message: string } | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [draggingId, setDraggingId] = useState<string | null>(null);
+  const lastPublishedOrder = useRef<string | null>(null);
   const { state, setQuery, setFilter, setPage, setPageSize, reset } = useManagementListState<AvailableFilterKey>(
     'admin.management.featured.available',
     { category: 'all', location: 'all' },
@@ -57,8 +58,17 @@ export const FeaturedBusinessesManagementPage: React.FC<FeaturedBusinessesManage
     'asc',
   );
 
+  // A lista de empresas é recarregada/sincronizada em segundo plano e chega
+  // aqui como um novo array mesmo quando a ordem publicada não mudou. Só
+  // repomos a seleção quando a ordem publicada muda de facto; caso contrário
+  // uma sincronização apagaria as empresas que o administrador acabou de
+  // adicionar e ainda não guardou.
   useEffect(() => {
-    setOrderedIds(getFeaturedIds(businesses));
+    const publishedOrder = getFeaturedIds(businesses);
+    const signature = publishedOrder.join('|');
+    if (lastPublishedOrder.current === signature) return;
+    lastPublishedOrder.current = signature;
+    setOrderedIds(publishedOrder);
   }, [businesses]);
 
   const businessesById = useMemo(() => new Map(businesses.map((business) => [business.id, business])), [businesses]);

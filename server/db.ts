@@ -86,6 +86,57 @@ export function rlsEnabled(): boolean {
   return process.env.RLS_ENABLED === '1';
 }
 
+export type RlsPosture = {
+  role: string;
+  superuser: boolean;
+  bypassRls: boolean;
+  ok: boolean;
+  detail: string;
+};
+
+/**
+ * Diagnóstico do papel de ligação face ao RLS.
+ *
+ * Só um papel com BYPASSRLS (ou superuser) consegue servir a aplicação tal como
+ * está: nenhum caminho HTTP chama `withDbIdentity` com identidade real — todos
+ * usam `system: true`. Com um papel sem bypass, as políticas aplicam-se sem
+ * identidade: login e registo deixam de encontrar utilizadores, as listagens
+ * ficam no catálogo público e as escritas são recusadas.
+ */
+export async function inspectRlsPosture(): Promise<RlsPosture | null> {
+  if (!databasePool) return null;
+  const result = await databasePool.query(
+    `SELECT current_user AS role, r.rolsuper, r.rolbypassrls
+       FROM pg_roles r WHERE r.rolname = current_user`,
+  );
+  const row = result.rows[0] as { role: string; rolsuper: boolean; rolbypassrls: boolean } | undefined;
+  if (!row) return null;
+  const ok = row.rolsuper || row.rolbypassrls;
+  return {
+    role: row.role,
+    superuser: row.rolsuper,
+    bypassRls: row.rolbypassrls,
+    ok,
+    detail: ok
+      ? `ligação como \`${row.role}\` (superuser=${row.rolsuper}, bypassrls=${row.rolbypassrls}): o RLS não filtra estes pedidos.`
+      : `ligação como \`${row.role}\` sem BYPASSRLS e sem identidade por pedido: login, leituras privadas e escritas ficariam sem acesso (RLS activo, política sem identidade → zero linhas).`,
+  };
+}
+
+/** Recusa arrancar num papel de ligação que o código actual não consegue servir. */
+export async function assertRlsPosture(): Promise<void> {
+  const posture = await inspectRlsPosture();
+  if (!posture) return;
+  if (posture.ok) {
+    console.log(`[Guigui.com] RLS: ${posture.detail}`);
+    return;
+  }
+  throw new Error(
+    `[Guigui.com] Papel de base de dados inutilizável: ${posture.detail} ` +
+      'Use um papel com BYPASSRLS/superuser (ex.: ALTER ROLE <papel> BYPASSRLS) ou conclua a identidade por pedido antes de hospedar.',
+  );
+}
+
 export function withDbIdentity<T>(identity: DbIdentity, callback: () => T): T {
   return dbIdentityStorage.run(identity, callback);
 }

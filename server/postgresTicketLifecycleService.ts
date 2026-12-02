@@ -85,12 +85,33 @@ export async function requestPostgresTicketRefund(
 ): Promise<{ id: string; status: 'requested' }> {
   if (!databasePool) throw new Error('Reembolso exige base de dados configurada.');
   const id = ticketId('RFD');
-  await databasePool.query(
-    `INSERT INTO ticket_refunds (id, ticket_id, order_id, company_id, amount_xof, reason, status, requested_by)
-     VALUES ($1,$2,$3,$4,$5,$6,'requested',$7)`,
-    [id, ticket.id, ticket.orderId, ticket.companyId, ticket.priceXOF, reason, requestedBy || null],
-  );
-  await databasePool.query(`UPDATE orders SET status='refunded', updated_at=NOW() WHERE id=$1`, [ticket.orderId]);
+  const client = await databasePool.connect();
+  try {
+    await client.query('BEGIN');
+    // O bilhete tem de ser bloqueado no mesmo instante em que o reembolso é
+    // pedido. Se ficasse `valid`, o scanner continuaria a aceitá-lo e o centro
+    // de controlo contaria como vendido um bilhete cujo dinheiro vai voltar.
+    const cancelled = await client.query(
+      `UPDATE tickets SET status='cancelled', cancelled_at=NOW(), cancel_reason=$2
+        WHERE id=$1 AND status='valid' RETURNING id`,
+      [ticket.id, `Reembolso: ${reason}`],
+    );
+    if (cancelled.rowCount !== 1) {
+      throw new Error('Só é possível pedir reembolso de um bilhete ainda não utilizado.');
+    }
+    await client.query(
+      `INSERT INTO ticket_refunds (id, ticket_id, order_id, company_id, amount_xof, reason, status, requested_by)
+       VALUES ($1,$2,$3,$4,$5,$6,'requested',$7)`,
+      [id, ticket.id, ticket.orderId, ticket.companyId, ticket.priceXOF, reason, requestedBy || null],
+    );
+    await client.query(`UPDATE orders SET status='refunded', updated_at=NOW() WHERE id=$1`, [ticket.orderId]);
+    await client.query('COMMIT');
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
   return { id, status: 'requested' };
 }
 

@@ -1,7 +1,8 @@
 import { test, expect, type Page } from './fixtures';
+import { DEMO_CREDENTIALS } from '../shared/demoCredentials.mjs';
 
 const ADMIN_EMAIL = 'admin.teste@guigui.com';
-const ADMIN_PASSWORD = 'Guigui@2026!';
+const ADMIN_PASSWORD = DEMO_CREDENTIALS.admin.password;
 
 async function loginAdmin(page: Page) {
   const response = await page.request.post('/api/auth/login', {

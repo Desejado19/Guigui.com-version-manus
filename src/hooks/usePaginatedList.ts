@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import { readStoredValue } from '../utils/persistentState';
 
-export const PAGE_SIZE_OPTIONS = [10, 20, 50, 100] as const;
+// Regra do produto: todas as listas mostram exactamente 20 registos por página.
+// O seletor de quantidade deixa de permitir outros valores para que nenhum
+// módulo consiga divergir deste limite.
+export const PAGE_SIZE_OPTIONS = [20] as const;
 export const DEFAULT_PAGE_SIZE = 20;
 
 const GLOBAL_PAGE_SIZE_KEY = 'guigui_pagination_page_size';
@@ -15,8 +17,8 @@ function writeStoredValue(key: string, value: unknown) {
   }
 }
 
-function normalisePageSize(value: number, options: readonly number[]): number {
-  return options.includes(value) ? value : DEFAULT_PAGE_SIZE;
+function normalisePageSize(_value: number, _options: readonly number[]): number {
+  return DEFAULT_PAGE_SIZE;
 }
 
 export interface UsePaginatedListOptions {
@@ -59,17 +61,14 @@ export interface PaginatedList<T> {
  */
 export function usePaginatedList<T>(items: readonly T[], options: UsePaginatedListOptions = {}): PaginatedList<T> {
   const {
-    initialPageSize = DEFAULT_PAGE_SIZE,
-    pageSizeOptions = PAGE_SIZE_OPTIONS,
     resetKey,
     persistKey = GLOBAL_PAGE_SIZE_KEY,
     persist = true,
   } = options;
 
-  const [pageSize, setPageSizeState] = useState<number>(() => {
-    if (!persist) return normalisePageSize(initialPageSize, pageSizeOptions);
-    return normalisePageSize(readStoredValue<number>(persistKey, initialPageSize), pageSizeOptions);
-  });
+  // Tamanho fixo: preferencias antigas (10/50/100/200) guardadas no browser
+  // deixam de ter efeito e a lista volta a 20 por página.
+  const pageSize = DEFAULT_PAGE_SIZE;
 
   const [page, setPage] = useState(1);
 
@@ -88,8 +87,7 @@ export function usePaginatedList<T>(items: readonly T[], options: UsePaginatedLi
   }, [items, safePage, pageSize]);
 
   const setPageSize = (size: number) => {
-    const next = normalisePageSize(size, pageSizeOptions);
-    setPageSizeState(next);
+    const next = normalisePageSize(size, PAGE_SIZE_OPTIONS);
     if (persist) writeStoredValue(persistKey, next);
   };
 
@@ -101,7 +99,7 @@ export function usePaginatedList<T>(items: readonly T[], options: UsePaginatedLi
     setPage,
     pageSize,
     setPageSize,
-    pageSizeOptions,
+    pageSizeOptions: PAGE_SIZE_OPTIONS,
     totalItems,
     totalPages,
     pageItems,

@@ -1,8 +1,9 @@
 import 'dotenv/config?override=true';
 import { Pool } from 'pg';
 import { hashPassword } from '../server/modules/identity-access';
+import { DEMO_CREDENTIALS } from '../shared/demoCredentials.mjs';
 
-// Repoe a password do admin demo para 'Guigui2026!' (mesmo algoritmo scrypt da app)
+// Repoe a password do admin demo a partir da fonte única (mesmo algoritmo scrypt da app)
 
 // Ligação administrativa/migração: pode usar DATABASE_URL ou pooler/admin dedicado em ambiente real.
 // Para não interferir com o pool de runtime do servidor, este script cria a sua própria ligação e
@@ -18,8 +19,8 @@ const pool = new Pool({ connectionString });
 
 async function main() {
   try {
-    const email = 'admin.teste@guigui.com';
-    const hash = hashPassword('Guigui2026!');
+    const email = DEMO_CREDENTIALS.admin.email;
+    const hash = hashPassword(DEMO_CREDENTIALS.admin.password);
     const r = await pool.query(
       'UPDATE users SET password_hash=$1, updated_at=NOW() WHERE email=$2 RETURNING email, role',
       [hash, email]

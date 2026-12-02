@@ -92,6 +92,7 @@ export interface IdentityAccess {
   resetPassword(token: string, newPassword: string): Promise<boolean>;
   beginMfaSetup(userId: string, email: string): Promise<{ secret: string; otpauthUrl: string }>;
   enableMfa(userId: string, code: string): Promise<boolean>;
+  hasEnabledMfa(userId: string): Promise<boolean>;
   deactivateAccount(
     input: AccountLifecycleInput,
     audit: (event: AccountLifecycleAuditEvent) => void,
@@ -186,6 +187,7 @@ function asPublicIdentity(account: IdentityAccount | null): PublicIdentity | nul
     resetPassword: (token, newPassword) => resetPassword(token, newPassword, credentialDependencies),
     beginMfaSetup: (userId, email) => beginIdentityMfaSetup(userId, email, mfa),
     enableMfa: (userId, code) => enableIdentityMfa(userId, code, mfa),
+    hasEnabledMfa: (userId) => mfa.hasEnabledMfa(userId),
     deactivateAccount: (input, audit) => deactivateAccount(input, {
       accounts,
       sessions,

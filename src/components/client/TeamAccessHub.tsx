@@ -210,6 +210,7 @@ export const TeamAccessHub: React.FC<TeamAccessHubProps> = ({ business, currentU
   const [jobTitle, setJobTitle] = useState('');
   const [presetId, setPresetId] = useState('custom');
   const [access, setAccess] = useState<TeamModuleAccess>({});
+  const [creationMode, setCreationMode] = useState<'password' | 'invite'>('password');
 
   const resetForm = () => {
     setName('');
@@ -218,6 +219,7 @@ export const TeamAccessHub: React.FC<TeamAccessHubProps> = ({ business, currentU
     setJobTitle('');
     setPresetId('custom');
     setAccess({});
+    setCreationMode('password');
     setEditing(null);
     setFormOpen(false);
   };
@@ -273,6 +275,7 @@ export const TeamAccessHub: React.FC<TeamAccessHubProps> = ({ business, currentU
     setJobTitle(member.jobTitle || '');
     setPresetId(member.role || 'custom');
     setAccess(member.access || {});
+    setCreationMode('password');
     setFormOpen(true);
   };
 
@@ -287,10 +290,11 @@ export const TeamAccessHub: React.FC<TeamAccessHubProps> = ({ business, currentU
     setBusy(true);
     setError(null);
     try {
+      const sendInvite = !editing && creationMode === 'invite';
       const body = {
         name,
         email,
-        password,
+        ...(sendInvite ? {} : { password }),
         jobTitle,
         role: presetId,
         access,
@@ -302,11 +306,18 @@ export const TeamAccessHub: React.FC<TeamAccessHubProps> = ({ business, currentU
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(body),
         })
-        : await fetch('/api/team/invitations', {
+        : sendInvite
+          ? await fetch('/api/team/invitations', {
+            method: 'POST',
+            credentials: 'include',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body),
+          })
+        : await fetch('/api/business/team/members', {
           method: 'POST',
           credentials: 'include',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ name, email, jobTitle, role: presetId, access }),
+          body: JSON.stringify(body),
         });
       const payload = await response.json().catch(() => ({})) as {
         error?: string;
@@ -317,13 +328,17 @@ export const TeamAccessHub: React.FC<TeamAccessHubProps> = ({ business, currentU
         setError(payload.error || 'Não foi possível guardar o colaborador.');
         return;
       }
-      if (!editing && payload.delivery) {
-        setInviteLink(payload.delivery.activationUrl);
-        setNotice(payload.delivery.mode === 'sent'
-          ? `Convite enviado para ${email}.`
-          : `Convite de ${name} registado. O e-mail não está configurado, use o link de ativação abaixo.`);
-      } else {
+      if (editing) {
         setNotice('Acessos do colaborador actualizados.');
+      } else if (sendInvite) {
+        const delivery = payload.delivery;
+        setInviteLink(delivery?.activationUrl ?? null);
+        setNotice(delivery?.mode === 'sent'
+          ? `Convite enviado para ${email.trim()}. O colaborador define a palavra-passe ao aceitar.`
+          : `Convite criado para ${email.trim()}. O envio de e-mail não está configurado; partilhe o link de ativação abaixo.`);
+      } else {
+        setInviteLink(null);
+        setNotice(`Conta de ${name.trim()} criada. O colaborador entra em Guigui.com com ${email.trim()} e a palavra-passe que definiu.`);
       }
       resetForm();
       await load();
@@ -487,13 +502,48 @@ export const TeamAccessHub: React.FC<TeamAccessHubProps> = ({ business, currentU
           <div className="flex items-start justify-between gap-2">
             <h3 className="flex items-center gap-2 text-sm font-black text-slate-900 dark:text-white">
               {editing ? <KeyRound className="h-4 w-4 text-emerald-600" /> : <Plus className="h-4 w-4 text-emerald-600" />}
-              {editing ? `Editar acessos de ${editing.name}` : 'Convidar colaborador'}
+              {editing ? `Editar acessos de ${editing.name}` : 'Criar colaborador'}
             </h3>
             <button type="button" onClick={resetForm} className="rounded-lg border border-[var(--color-border-default)] p-1.5 text-slate-500 dark:border-slate-600" aria-label="Fechar formulário">
               <X className="h-3.5 w-3.5" />
             </button>
           </div>
           <form className="mt-3 space-y-3" onSubmit={submit}>
+            {!editing && (
+              <fieldset className="rounded-xl border border-[var(--color-border-subtle)] bg-slate-50 p-2.5 dark:border-slate-700 dark:bg-slate-900">
+                <legend className="px-1 text-[10px] font-black uppercase tracking-wide text-slate-500">Primeiro acesso do colaborador</legend>
+                <div className="mt-1 grid gap-2 sm:grid-cols-2">
+                  <label className={`flex cursor-pointer items-start gap-2 rounded-xl border p-2.5 transition ${creationMode === 'password' ? 'border-emerald-500 bg-emerald-50/60 dark:bg-emerald-950/20' : 'border-[var(--color-border-default)] bg-white dark:border-slate-700 dark:bg-slate-800'}`}>
+                    <input
+                      type="radio"
+                      name="creation-mode"
+                      value="password"
+                      checked={creationMode === 'password'}
+                      onChange={() => setCreationMode('password')}
+                      className="mt-0.5 h-4 w-4 accent-emerald-700"
+                    />
+                    <span className="min-w-0">
+                      <span className="block text-[11px] font-black text-slate-800 dark:text-slate-100">Definir palavra-passe agora</span>
+                      <span className="mt-0.5 block text-[9.5px] font-semibold leading-snug text-slate-500 dark:text-slate-400">Cria a conta de imediato e partilha as credenciais por um canal seguro.</span>
+                    </span>
+                  </label>
+                  <label className={`flex cursor-pointer items-start gap-2 rounded-xl border p-2.5 transition ${creationMode === 'invite' ? 'border-emerald-500 bg-emerald-50/60 dark:bg-emerald-950/20' : 'border-[var(--color-border-default)] bg-white dark:border-slate-700 dark:bg-slate-800'}`}>
+                    <input
+                      type="radio"
+                      name="creation-mode"
+                      value="invite"
+                      checked={creationMode === 'invite'}
+                      onChange={() => setCreationMode('invite')}
+                      className="mt-0.5 h-4 w-4 accent-emerald-700"
+                    />
+                    <span className="min-w-0">
+                      <span className="block text-[11px] font-black text-slate-800 dark:text-slate-100">Enviar convite por e-mail</span>
+                      <span className="mt-0.5 block text-[9.5px] font-semibold leading-snug text-slate-500 dark:text-slate-400">O colaborador recebe um convite e escolhe a própria palavra-passe.</span>
+                    </span>
+                  </label>
+                </div>
+              </fieldset>
+            )}
             <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
               <label className="text-[10px] font-black uppercase tracking-wide text-slate-500">Nome completo
                 <input required value={name} onChange={(event) => setName(event.target.value)} className="mt-1 min-h-9 w-full rounded-xl border border-[var(--color-border-default)] bg-white px-2.5 text-xs font-bold text-slate-900 dark:border-slate-600 dark:bg-slate-900 dark:text-white" />
@@ -504,12 +554,30 @@ export const TeamAccessHub: React.FC<TeamAccessHubProps> = ({ business, currentU
               <label className="text-[10px] font-black uppercase tracking-wide text-slate-500">Cargo / função
                 <input value={jobTitle} onChange={(event) => setJobTitle(event.target.value)} placeholder="Ex.: Gestor de eventos" className="mt-1 min-h-9 w-full rounded-xl border border-[var(--color-border-default)] bg-white px-2.5 text-xs font-bold text-slate-900 dark:border-slate-600 dark:bg-slate-900 dark:text-white" />
               </label>
-              {editing && (
-                <label className="text-[10px] font-black uppercase tracking-wide text-slate-500">Nova palavra-passe (opcional)
-                  <input type="password" minLength={8} value={password} onChange={(event) => setPassword(event.target.value)} className="mt-1 min-h-9 w-full rounded-xl border border-[var(--color-border-default)] bg-white px-2.5 text-xs font-bold text-slate-900 dark:border-slate-600 dark:bg-slate-900 dark:text-white" />
+              {(editing || creationMode === 'password') && (
+                <label className="text-[10px] font-black uppercase tracking-wide text-slate-500">
+                  {editing ? 'Nova palavra-passe (opcional)' : 'Palavra-passe inicial'}
+                  <input
+                    type="password"
+                    minLength={8}
+                    required={!editing}
+                    autoComplete="new-password"
+                    value={password}
+                    onChange={(event) => setPassword(event.target.value)}
+                    placeholder="Mínimo 8 caracteres"
+                    className="mt-1 min-h-9 w-full rounded-xl border border-[var(--color-border-default)] bg-white px-2.5 text-xs font-bold text-slate-900 dark:border-slate-600 dark:bg-slate-900 dark:text-white"
+                  />
+                  <span className="mt-1 block text-[9px] font-bold normal-case tracking-normal text-slate-500 dark:text-slate-400">
+                    Partilhe estas credenciais com o colaborador por um canal seguro. Ele entra na conta da empresa e vê apenas os módulos atribuídos.
+                  </span>
                 </label>
               )}
             </div>
+            {!editing && creationMode === 'invite' && (
+              <p className="rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-[10px] font-semibold leading-relaxed text-sky-900 dark:border-sky-900 dark:bg-sky-950/30 dark:text-sky-200">
+                O convite é enviado para <strong>{email.trim() || 'o e-mail indicado'}</strong>. Se o envio de e-mail não estiver configurado no servidor, será mostrado um link de ativação para partilhar com o colaborador.
+              </p>
+            )}
             <label className="block text-[10px] font-black uppercase tracking-wide text-slate-500">Função predefinida (modelo de permissões)
               <select value={presetId} onChange={(event) => applyPreset(event.target.value)} className="mt-1 min-h-9 w-full max-w-sm rounded-xl border border-[var(--color-border-default)] bg-white px-2.5 text-xs font-black text-slate-800 dark:border-slate-600 dark:bg-slate-900 dark:text-white">
                 {BUSINESS_ACCESS_PRESETS.map((preset) => <option key={preset.id} value={preset.id}>{preset.label}</option>)}
@@ -519,7 +587,7 @@ export const TeamAccessHub: React.FC<TeamAccessHubProps> = ({ business, currentU
             <AccessMatrix access={access} onChange={setAccess} disabled={busy} />
             <div className="flex flex-wrap items-center gap-2">
               <button type="submit" disabled={busy} className="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-emerald-700 px-3 py-1.5 text-[11px] font-black text-white transition hover:bg-emerald-800 disabled:opacity-60">
-                <Check className="h-4 w-4" /> {editing ? 'Guardar acessos' : 'Enviar convite'}
+                <Check className="h-4 w-4" /> {editing ? 'Guardar acessos' : creationMode === 'invite' ? 'Enviar convite' : 'Criar conta com acesso'}
               </button>
               <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400">
                 {Object.keys(access).length} módulo(s) autorizado(s)

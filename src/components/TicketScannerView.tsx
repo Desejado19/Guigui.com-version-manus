@@ -48,6 +48,17 @@ interface TicketScannerViewProps {
   currentLang: Language;
   purchaseOrders?: PurchaseOrder[];
   onValidatePurchaseOrder?: (orderId: string, redeemedBy: string) => void;
+  /**
+   * Scanner aberto a partir do Centro de Controlo de um evento: fica preso a
+   * esse evento (sem seletor) e sem histórico fictício. O código de portaria
+   * pedido no login é o código único da plataforma (SCANNER_DOOR_CODE no
+   * servidor), não um código do evento.
+   */
+  boundEvent?: EventItem | null;
+  /** Notifica o Centro de Controlo para recarregar entradas e bilhetes usados. */
+  onValidated?: () => void;
+  /** Entradas já registadas no evento antes de abrir o scanner. */
+  initialEnteredCount?: number;
 }
 
 interface ScanHistoryEntry {
@@ -70,6 +81,8 @@ type ScanResult = {
     buyerPhone?: string;
     eventTitle?: string;
     ticketTypeName?: string;
+    ticketBenefits?: string[];
+    ticketDescription?: string;
     priceXOF?: number;
     validatedAt?: string;
     previousValidationTime?: string;
@@ -82,6 +95,8 @@ interface DoorStaffLoginProps {
   events: EventItem[];
   selectedEvent: EventItem | null;
   doorCode: string;
+  /** Evento fixo (Centro de Controlo): não se escolhe outro evento. */
+  lockedEvent?: boolean;
   onSelectEvent: (event: EventItem | null) => void;
   onDoorCodeChange: (value: string) => void;
   onSubmit: (event: React.FormEvent) => void;
@@ -125,7 +140,7 @@ const manifestKey = (eventId: string) => `guigui_scanner_manifest_${eventId}`;
 const queueKey = (eventId: string) => `guigui_scanner_offline_queue_${eventId}`;
 
 
-const DoorStaffLogin: React.FC<DoorStaffLoginProps & { currentLang: Language }> = ({ events, selectedEvent, doorCode, onSelectEvent, onDoorCodeChange, onSubmit, currentLang }) => {
+const DoorStaffLogin: React.FC<DoorStaffLoginProps & { currentLang: Language }> = ({ events, selectedEvent, doorCode, lockedEvent = false, onSelectEvent, onDoorCodeChange, onSubmit, currentLang }) => {
   const t = (key: string) => getTranslation(currentLang, key);
   return (
   <div className="bg-white dark:bg-slate-900 border border-[var(--color-border-subtle)] dark:border-slate-700 rounded-3xl p-6 sm:p-8 max-w-md mx-auto shadow-md space-y-5 text-center">
@@ -143,33 +158,38 @@ const DoorStaffLogin: React.FC<DoorStaffLoginProps & { currentLang: Language }> 
 
     <form onSubmit={onSubmit} className="space-y-4 text-xs text-left">
       <div>
-        <label className="block text-slate-700 font-bold mb-1">Selecione o Evento</label>
-        <select
-          value={selectedEvent?.id}
-          onChange={(e) => onSelectEvent(events.find((ev) => ev.id === e.target.value) || events[0] || null)}
-          className="w-full bg-slate-50 dark:bg-slate-800 border border-[var(--color-border-default)] dark:border-slate-600 rounded-xl p-3 text-slate-900 font-bold focus:outline-none focus:border-blue-500"
-        >
-          {events.map((ev) => (
-            <option key={ev.id} value={ev.id}>
-              {ev.title} · {ev.neighborhood}
-            </option>
-          ))}
-        </select>
+        <label className="block text-slate-700 font-bold mb-1">{lockedEvent ? 'Evento do Centro de Controlo' : 'Selecione o Evento'}</label>
+        {lockedEvent ? (
+          <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3">
+            <p className="font-black text-emerald-900">{selectedEvent?.title || 'Evento do Centro de Controlo'}</p>
+            <p className="mt-0.5 text-[10px] font-bold text-emerald-800">Scanner vinculado a este evento. Não é possível validar bilhetes de outros eventos.</p>
+          </div>
+        ) : (
+          <select
+            value={selectedEvent?.id}
+            onChange={(e) => onSelectEvent(events.find((ev) => ev.id === e.target.value) || events[0] || null)}
+            className="w-full bg-slate-50 dark:bg-slate-800 border border-[var(--color-border-default)] dark:border-slate-600 rounded-xl p-3 text-slate-900 font-bold focus:outline-none focus:border-blue-500"
+          >
+            {events.map((ev) => (
+              <option key={ev.id} value={ev.id}>
+                {ev.title} · {ev.neighborhood}
+              </option>
+            ))}
+          </select>
+        )}
       </div>
 
       <div>
-        <div className="flex justify-between items-center mb-1">
-          <label className="block text-slate-700 font-bold">{t('scannerStaffPin')}</label>
-          <span className="text-[10px] text-slate-500 font-mono">Demo: PORTA2026</span>
-        </div>
+        <label className="block text-slate-700 font-bold mb-1">{t('scannerStaffPin')}</label>
         <input
           type="password"
           required
           value={doorCode}
           onChange={(e) => onDoorCodeChange(e.target.value)}
-          placeholder="Ex: PORTA2026"
+          placeholder="••••••••"
           className="w-full bg-slate-50 dark:bg-slate-800 border border-[var(--color-border-default)] dark:border-slate-600 rounded-xl p-3 text-slate-900 font-mono tracking-widest text-center text-base font-bold focus:outline-none focus:border-blue-500"
         />
+        <p className="mt-1 text-[10px] leading-snug text-slate-500">{t('scannerDoorCodeHint')}</p>
       </div>
 
       <button
@@ -217,6 +237,16 @@ const ScanFeedback: React.FC<{ lastScanResult: ScanResult | null; selectedEvent:
                 {lastScanResult.ticket?.ticketTypeName || 'Entrada Oficial'}
               </span>
             </div>
+            {!!lastScanResult.ticket?.ticketBenefits?.length && (
+              <div className="py-1 border-b border-emerald-100">
+                <span className="text-slate-600 font-medium">Benefícios:</span>
+                <ul className="mt-1 space-y-0.5">
+                  {lastScanResult.ticket.ticketBenefits.slice(0, 4).map((benefit) => (
+                    <li key={benefit} className="text-[11px] font-semibold text-emerald-900">• {benefit}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
             <div className="flex justify-between py-1 border-b border-emerald-100">
               <span className="text-slate-600 font-medium">{t('scannerTicketNumber')}</span>
               <span className="font-mono font-extrabold text-slate-900">
@@ -282,7 +312,7 @@ const ScanFeedback: React.FC<{ lastScanResult: ScanResult | null; selectedEvent:
           </div>
 
           <p className="text-xs text-rose-800 bg-white p-3.5 rounded-xl border border-rose-200 font-medium">
-            {t('scannerInvalidHint')}
+            {lastScanResult.message || t('scannerInvalidHint')}
           </p>
         </div>
       )}
@@ -351,12 +381,24 @@ export const TicketScannerView: React.FC<TicketScannerViewProps> = ({
   currentLang,
   purchaseOrders = [],
   onValidatePurchaseOrder,
+  boundEvent = null,
+  onValidated,
+  initialEnteredCount,
 }) => {
   const t = (key: string) => getTranslation(currentLang, key);
+  const isBoundToEvent = Boolean(boundEvent);
 
   const [doorCode, setDoorCode] = useState('');
   const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [selectedEvent, setSelectedEvent] = useState<EventItem | null>(events[0] || null);
+  const [selectedEvent, setSelectedEvent] = useState<EventItem | null>(boundEvent || events[0] || null);
+
+  // Vinculado ao evento do Centro de Controlo: nunca troca de evento. O código
+  // de portaria continua a ser pedido porque o servidor valida um código único
+  // da plataforma (SCANNER_DOOR_CODE), igual para todos os eventos.
+  useEffect(() => {
+    if (!boundEvent) return;
+    setSelectedEvent(boundEvent);
+  }, [boundEvent]);
 
   // Sound and Mode Settings
   const [soundEnabled, setSoundEnabled] = useState(true);
@@ -489,6 +531,7 @@ export const TicketScannerView: React.FC<TicketScannerViewProps> = ({
     }, ...prev.slice(0, 19)]);
     setFlashFeedback('success');
     playSyntheticSound('success');
+    onValidated?.();
     return true;
   };
 
@@ -516,8 +559,8 @@ export const TicketScannerView: React.FC<TicketScannerViewProps> = ({
   selectedEventRef.current = selectedEvent;
 
   // Attendance stats & entry history
-  const [enteredCount, setEnteredCount] = useState(142);
-  const [entryHistory, setEntryHistory] = useState<ScanHistoryEntry[]>([
+  const [enteredCount, setEnteredCount] = useState(initialEnteredCount ?? (isBoundToEvent ? 0 : 142));
+  const [entryHistory, setEntryHistory] = useState<ScanHistoryEntry[]>(isBoundToEvent ? [] : [
     {
       id: 'scan-1',
       ticketCode: 'GUI-2026-EVT-000458',
@@ -788,6 +831,7 @@ export const TicketScannerView: React.FC<TicketScannerViewProps> = ({
         setFlashFeedback('success');
         playSyntheticSound('success');
         setEnteredCount((prev) => prev + 1);
+        onValidated?.();
         setEntryHistory((prev) => [
           {
             id: 'scan-' + Date.now(),
@@ -944,9 +988,10 @@ export const TicketScannerView: React.FC<TicketScannerViewProps> = ({
       {!isAuthenticated ? (
         <DoorStaffLogin
           currentLang={currentLang}
-          events={events}
+          events={boundEvent ? [boundEvent] : events}
           selectedEvent={selectedEvent}
           doorCode={doorCode}
+          lockedEvent={isBoundToEvent}
           onSelectEvent={setSelectedEvent}
           onDoorCodeChange={setDoorCode}
           onSubmit={handleDoorLogin}
@@ -976,12 +1021,22 @@ export const TicketScannerView: React.FC<TicketScannerViewProps> = ({
               {offlineNotice}
             </div>
           )}
+          {isBoundToEvent && (
+            <div className="rounded-2xl border border-blue-200 bg-blue-50 p-3 text-[11px] font-bold text-blue-900" role="status">
+              Scanner vinculado a este evento: só são aceites bilhetes de {selectedEvent?.title}. Bilhetes de outros eventos e bilhetes já validados são recusados.
+            </div>
+          )}
           {/* Top Info Header */}
           <div className="bg-white dark:bg-slate-900 border border-[var(--color-border-subtle)] dark:border-slate-700 rounded-3xl p-5 flex flex-wrap items-center justify-between gap-4 shadow-xs">
             <div className="space-y-0.5">
               <div className="flex items-center gap-2">
                 <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-200">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse" />{t('scannerSession')}</span>
+                {isBoundToEvent && (
+                  <span className="inline-flex items-center gap-1 rounded-full border border-blue-200 bg-blue-100 px-2.5 py-0.5 text-[10px] font-extrabold text-blue-800">
+                    Evento vinculado
+                  </span>
+                )}
                 <span className="text-[11px] text-slate-500 font-medium">{selectedEvent?.neighborhood || t('business.Todos')}</span>
               </div>
               <h2 className="text-lg font-black text-slate-900">{selectedEvent?.title}</h2>
@@ -1043,12 +1098,14 @@ export const TicketScannerView: React.FC<TicketScannerViewProps> = ({
                 </button>
               </div>
 
-              <button type="button"
-                onClick={() => { stopCamera(); setIsAuthenticated(false); }}
-                className="text-xs bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 px-3 py-2 rounded-xl border border-[var(--color-border-subtle)] dark:border-slate-700 font-bold transition"
-              >
-                Encerrar
-              </button>
+              {!isBoundToEvent && (
+                <button type="button"
+                  onClick={() => { stopCamera(); setIsAuthenticated(false); }}
+                  className="text-xs bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 px-3 py-2 rounded-xl border border-[var(--color-border-subtle)] dark:border-slate-700 font-bold transition"
+                >
+                  Encerrar
+                </button>
+              )}
             </div>
           </div>
 
@@ -1202,6 +1259,7 @@ export const TicketScannerView: React.FC<TicketScannerViewProps> = ({
 
               {/* Quick Preset Buttons for Instant Demo & Real Tickets */}
               <div className="pt-2 space-y-2">
+                {!isBoundToEvent && (
                 <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
                   <span className="text-slate-500 font-bold">{t('scannerSimulations')}</span>
                   <button type="button"
@@ -1231,6 +1289,7 @@ export const TicketScannerView: React.FC<TicketScannerViewProps> = ({
                     <span>Testar Som</span>
                   </button>
                 </div>
+                )}
 
                 {/* Real-time Issued Tickets in DB Selector */}
                 {availableTickets.length > 0 && (

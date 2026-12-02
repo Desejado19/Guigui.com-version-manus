@@ -1,5 +1,6 @@
+import { DEMO_CREDENTIALS } from '../shared/demoCredentials.mjs';
+
 const BASE_URL = 'http://127.0.0.1:3000';
-const DEMO_PASSWORD = 'Guigui@2026!';
 
 async function apiRequest(method, path, body, cookie) {
   const headers = { 'Content-Type': 'application/json' };
@@ -18,7 +19,7 @@ async function main() {
   let sessionCookie = '';
 
   // 1. Login como cidadão via API
-  const loginRes = await apiRequest('POST', '/api/auth/login', { email: 'cidadao.teste@guigui.com', password: DEMO_PASSWORD });
+  const loginRes = await apiRequest('POST', '/api/auth/login', { email: DEMO_CREDENTIALS.citizen.email, password: DEMO_CREDENTIALS.citizen.password });
   console.log('✓ Login cidadão:', loginRes.ok ? 'sucesso' : `falha (${loginRes.status})`, loginRes.body);
   if (loginRes.setCookie) {
     sessionCookie = loginRes.setCookie.split(';')[0];
@@ -31,7 +32,7 @@ async function main() {
   }
 
   // 2. Testa escrita de estado via API
-  const loginJsonRes = await apiRequest('POST', '/api/auth/login', { email: 'cidadao.teste@guigui.com', password: DEMO_PASSWORD });
+  const loginJsonRes = await apiRequest('POST', '/api/auth/login', { email: DEMO_CREDENTIALS.citizen.email, password: DEMO_CREDENTIALS.citizen.password });
   const loginJson = await loginJsonRes.json();
   const userId = loginJson.user?.id;
   console.log('  userId:', userId);
@@ -52,7 +53,7 @@ async function main() {
   }
 
   // 3. Login como admin e testa escrita de negócios e eventos
-  const adminLoginRes = await apiRequest('POST', '/api/auth/login', { email: 'admin.teste@guigui.com', password: DEMO_PASSWORD });
+  const adminLoginRes = await apiRequest('POST', '/api/auth/login', { email: DEMO_CREDENTIALS.admin.email, password: DEMO_CREDENTIALS.admin.password });
   console.log('✓ Login admin:', adminLoginRes.ok ? 'sucesso' : `falha (${adminLoginRes.status})`, adminLoginRes.body);
   const adminCookie = adminLoginRes.setCookie ? adminLoginRes.setCookie.split(';')[0] : '';
 

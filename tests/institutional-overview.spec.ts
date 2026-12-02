@@ -1,13 +1,13 @@
 import { expect, test, type Page } from './fixtures';
+import { DEMO_CREDENTIALS } from '../shared/demoCredentials.mjs';
 import type { Business } from '../src/types';
 import { DEFAULT_MONETIZATION_CATALOG } from '../src/data/monetizationCatalog';
 
-const DEMO_PASSWORD = 'Guigui@2026!';
 
 async function signInAdmin(page: Page) {
   await page.goto('/');
   const response = await page.request.post('/api/auth/login', {
-    data: { email: 'admin.teste@guigui.com', password: DEMO_PASSWORD },
+    data: { email: DEMO_CREDENTIALS.admin.email, password: DEMO_CREDENTIALS.admin.password },
   });
   const payload = await response.json().catch(() => ({})) as { user?: Record<string, unknown>; error?: string };
   expect(response.ok(), `login admin falhou: ${payload.error || response.status()}`).toBeTruthy();

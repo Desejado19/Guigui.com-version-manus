@@ -77,6 +77,8 @@ export const ClientBusinessProfile: React.FC<ClientBusinessProfileProps> = ({
   const [website, setWebsite] = useState(business.website || '');
   const [facebookUrl, setFacebookUrl] = useState(business.socialLinks?.facebook || '');
   const [instagramUrl, setInstagramUrl] = useState(business.socialLinks?.instagram || '');
+  const [tiktokUrl, setTiktokUrl] = useState(business.socialLinks?.tiktok || '');
+  const [youtubeUrl, setYoutubeUrl] = useState(business.socialLinks?.youtube || '');
   const [logo, setLogo] = useState(business.logo);
   const [coverImage, setCoverImage] = useState(business.coverImage || '');
   const [gallery, setGallery] = useState<string[]>(business.gallery || []);
@@ -104,6 +106,8 @@ export const ClientBusinessProfile: React.FC<ClientBusinessProfileProps> = ({
     setWebsite(business.website || '');
     setFacebookUrl(business.socialLinks?.facebook || '');
     setInstagramUrl(business.socialLinks?.instagram || '');
+    setTiktokUrl(business.socialLinks?.tiktok || '');
+    setYoutubeUrl(business.socialLinks?.youtube || '');
     setLogo(business.logo);
     setCoverImage(business.coverImage || '');
     setGallery(business.gallery || []);
@@ -157,7 +161,7 @@ export const ClientBusinessProfile: React.FC<ClientBusinessProfileProps> = ({
     { field: 'publicEmail', label: 'Email público', provided: Boolean(publicEmail.trim()) },
     { field: 'whatsapp', label: 'WhatsApp', provided: Boolean(whatsapp.trim()) },
     { field: 'website', label: 'Website', provided: Boolean(website.trim()) },
-    { field: 'socialLinks', label: 'Redes sociais', provided: Boolean(facebookUrl.trim() || instagramUrl.trim()) },
+    { field: 'socialLinks', label: 'Redes sociais', provided: Boolean(facebookUrl.trim() || instagramUrl.trim() || tiktokUrl.trim() || youtubeUrl.trim()) },
     { field: 'serviceLanguages', label: 'Idiomas de atendimento', provided: serviceLanguages.length > 0 },
   ];
   const missingRecommendedFields = recommendedFields
@@ -178,6 +182,8 @@ export const ClientBusinessProfile: React.FC<ClientBusinessProfileProps> = ({
     if (field === 'socialLinks') {
       setFacebookUrl('');
       setInstagramUrl('');
+      setTiktokUrl('');
+      setYoutubeUrl('');
     }
     if (field === 'serviceLanguages') setServiceLanguages([]);
   };
@@ -265,6 +271,8 @@ export const ClientBusinessProfile: React.FC<ClientBusinessProfileProps> = ({
       socialLinks: {
         facebook: facebookUrl.trim() || undefined,
         instagram: instagramUrl.trim() || undefined,
+        tiktok: tiktokUrl.trim() || undefined,
+        youtube: youtubeUrl.trim() || undefined,
       },
       logo,
       coverImage,
@@ -565,6 +573,10 @@ export const ClientBusinessProfile: React.FC<ClientBusinessProfileProps> = ({
                 <input id="business-facebook" type="url" disabled={notApplicableFields.includes('socialLinks')} value={facebookUrl} onChange={(e) => setFacebookUrl(e.target.value)} className={textInputClass} placeholder="URL do Facebook" />
                 <label htmlFor="business-instagram" className="sr-only">Instagram</label>
                 <input id="business-instagram" type="url" disabled={notApplicableFields.includes('socialLinks')} value={instagramUrl} onChange={(e) => setInstagramUrl(e.target.value)} className={textInputClass} placeholder="URL do Instagram" />
+                <label htmlFor="business-tiktok" className="sr-only">TikTok</label>
+                <input id="business-tiktok" type="url" disabled={notApplicableFields.includes('socialLinks')} value={tiktokUrl} onChange={(e) => setTiktokUrl(e.target.value)} className={textInputClass} placeholder="URL do TikTok" />
+                <label htmlFor="business-youtube" className="sr-only">YouTube</label>
+                <input id="business-youtube" type="url" disabled={notApplicableFields.includes('socialLinks')} value={youtubeUrl} onChange={(e) => setYoutubeUrl(e.target.value)} className={textInputClass} placeholder="URL do YouTube" />
                 {renderNotApplicableToggle('socialLinks', 'Redes sociais')}
               </div>
             </div>

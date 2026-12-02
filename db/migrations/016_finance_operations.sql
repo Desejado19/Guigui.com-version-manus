@@ -57,10 +57,12 @@ ON CONFLICT (provider) DO NOTHING;
 -- o ciclo autorização -> processamento, rejeição e estorno, mantendo a ligação
 -- obrigatória à transação original.
 ALTER TABLE refunds DROP CONSTRAINT IF EXISTS refunds_status_check;
+ALTER TABLE refunds DROP CONSTRAINT IF EXISTS refunds_status_check;
 ALTER TABLE refunds ADD CONSTRAINT refunds_status_check
   CHECK (status IN ('requested', 'authorized', 'processed', 'rejected', 'failed'));
 
 ALTER TABLE refunds ADD COLUMN IF NOT EXISTS kind TEXT NOT NULL DEFAULT 'refund';
+ALTER TABLE refunds DROP CONSTRAINT IF EXISTS refunds_kind_check;
 ALTER TABLE refunds DROP CONSTRAINT IF EXISTS refunds_kind_check;
 ALTER TABLE refunds ADD CONSTRAINT refunds_kind_check CHECK (kind IN ('refund', 'reversal'));
 ALTER TABLE refunds ADD COLUMN IF NOT EXISTS original_reference TEXT;

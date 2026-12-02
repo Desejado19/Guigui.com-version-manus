@@ -1,4 +1,5 @@
 import { expect, patchApiContext, request as apiRequest, test, type APIRequestContext, type Page } from './fixtures';
+import { DEMO_CREDENTIALS } from '../shared/demoCredentials.mjs';
 
 /**
  * JORNADA COMPLETA DO UTILIZADOR — óptica de quem usa a plataforma.
@@ -15,7 +16,6 @@ import { expect, patchApiContext, request as apiRequest, test, type APIRequestCo
  * cidadão, porque é o fluxo que um visitante realmente percorre.
  */
 
-const DEMO_PASSWORD = 'Guigui@2026!';
 // A empresa de demonstração é a primeira da seed (scripts/seed-demo-dataset.ts):
 // Cantina Sabores de Bandim (seed-co-01) — já não a antiga Restaurante Coqueiros.
 const BUSINESS_ACCOUNT = { email: 'empresa.seed01@guigui.test', password: 'Guigui2026!' } as const;
@@ -29,9 +29,9 @@ const ACCOUNTS = {
 
 type Role = keyof typeof ACCOUNTS;
 const PASSWORDS: Record<Role, string> = {
-  citizen: DEMO_PASSWORD,
-  business: BUSINESS_ACCOUNT.password,
-  admin: DEMO_PASSWORD,
+  citizen: DEMO_CREDENTIALS.citizen.password,
+  business: DEMO_CREDENTIALS.business.password,
+  admin: DEMO_CREDENTIALS.admin.password,
 };
 const ENTRY_LABELS: Record<Role, string> = {
   citizen: 'A minha área pessoal',
@@ -183,7 +183,7 @@ test.describe('jornada do cidadão', () => {
     const email = page.locator('input[type="email"]').first();
     await expect(email).toBeVisible({ timeout: 10_000 });
     await email.fill(ACCOUNTS.citizen);
-    await page.locator('input[type="password"]').first().fill(DEMO_PASSWORD);
+    await page.locator('input[type="password"]').first().fill(DEMO_CREDENTIALS.citizen.password);
     await page.locator('button[type="submit"]').first().click();
 
     // Sessão iniciada → entra na área pessoal pelo menu de sessão.
@@ -215,7 +215,7 @@ test.describe('jornada do cidadão', () => {
     const businessContext: APIRequestContext = patchApiContext(await apiRequest.newContext({ baseURL }));
     try {
       const citizenLogin = await citizenContext.post('/api/auth/login', {
-        data: { email: ACCOUNTS.citizen, password: DEMO_PASSWORD },
+        data: { email: ACCOUNTS.citizen, password: DEMO_CREDENTIALS.citizen.password },
       });
       expect(citizenLogin.ok(), await citizenLogin.text()).toBeTruthy();
 
@@ -226,7 +226,7 @@ test.describe('jornada do cidadão', () => {
       expect(created.ok(), `criar conversa falhou: ${await created.text()}`).toBeTruthy();
 
       const businessLogin = await businessContext.post('/api/auth/login', {
-        data: { email: ACCOUNTS.business, password: PASSWORDS.business },
+        data: { email: ACCOUNTS.business, password: DEMO_CREDENTIALS.business.password },
       });
       expect(businessLogin.ok(), await businessLogin.text()).toBeTruthy();
 

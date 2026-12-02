@@ -71,6 +71,18 @@ export const CommercialModule: React.FC<CommercialModuleProps> = ({ onOpenSectio
     >
       {error && <CommercialMessage tone="error">{error}</CommercialMessage>}
 
+      {!loading && (
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-8">
+          {kpis.map((kpi) => (
+            <div key={kpi.label} className={`rounded-2xl border p-3.5 shadow-sm ${kpi.tone}`}>
+              <div className="text-[9px] font-black uppercase tracking-[0.15em] opacity-70">{kpi.label}</div>
+              <div className="mt-1.5 text-[19px] font-black leading-tight tabular-nums">{kpi.value}</div>
+              <div className="mt-1 text-[9.5px] font-medium opacity-70">{kpi.hint}</div>
+            </div>
+          ))}
+        </div>
+      )}
+
       <ModuleNav
         items={SECTIONS}
         onSelect={(key) => onOpenSection(key as CommercialSection)}
@@ -100,16 +112,6 @@ export const CommercialModule: React.FC<CommercialModuleProps> = ({ onOpenSectio
         <CommercialLoading />
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-8">
-            {kpis.map((kpi) => (
-              <div key={kpi.label} className={`rounded-2xl border p-3.5 shadow-sm ${kpi.tone}`}>
-                <div className="text-[9px] font-black uppercase tracking-[0.15em] opacity-70">{kpi.label}</div>
-                <div className="mt-1.5 text-[19px] font-black leading-tight tabular-nums">{kpi.value}</div>
-                <div className="mt-1 text-[9.5px] font-medium opacity-70">{kpi.hint}</div>
-              </div>
-            ))}
-          </div>
-
           {usageAlerts.length > 0 && (
             <div className="rounded-2xl border border-[var(--tone-warning-border)] bg-white p-4 shadow-sm">
               <div className="flex flex-wrap items-center justify-between gap-2">

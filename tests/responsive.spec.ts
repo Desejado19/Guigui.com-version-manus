@@ -1,4 +1,5 @@
 import { expect, test, type Page } from './fixtures';
+import { demoPasswordForEmail } from '../shared/demoCredentials.mjs';
 
 /**
  * Auditoria de responsividade.
@@ -34,7 +35,6 @@ const DASHBOARD_VIEWPORTS = [
   { width: 1440, height: 900 },
 ];
 
-const DEMO_PASSWORD = 'Guigui@2026!';
 
 const DEMO_EMAILS = {
   citizen: 'cidadao.teste@guigui.com',
@@ -48,7 +48,7 @@ function format(findings: Finding[]) {
 
 async function signIn(page: Page, email: string) {
   const response = await page.request.post('/api/auth/login', {
-    data: { email, password: DEMO_PASSWORD },
+    data: { email, password: demoPasswordForEmail(email) },
   });
   const payload = await response.json();
   expect(response.ok(), `login de demonstração falhou para ${email}: ${JSON.stringify(payload)}`).toBeTruthy();

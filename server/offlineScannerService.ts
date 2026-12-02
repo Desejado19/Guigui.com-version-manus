@@ -98,6 +98,7 @@ export type BatchOutcome = {
 export async function syncOfflineValidations(
   records: OfflineValidationRecord[],
   companyId?: string,
+  operatorUserId?: string,
 ): Promise<BatchOutcome[]> {
   if (!databasePool) throw new Error('A sincronização exige base de dados configurada.');
   if (!companyId) throw new Error('A sincronização exige a empresa organizadora.');
@@ -105,7 +106,7 @@ export async function syncOfflineValidations(
 
   for (const record of records) {
     const result = await databasePool.query(
-      `SELECT t.id, t.status, t.expires_at
+      `SELECT t.id, t.status, t.expires_at, e.status AS event_status
        FROM tickets t
        JOIN events e ON e.id = t.event_id
        WHERE (t.ticket_code=$1 OR t.qr_token=$1) AND e.company_id=$2
@@ -125,6 +126,10 @@ export async function syncOfflineValidations(
       outcomes.push({ code: record.code, result: 'cancelled', message: 'Bilhete cancelado depois da validação offline.' });
       continue;
     }
+    if (row.event_status === 'cancelled') {
+      outcomes.push({ code: record.code, result: 'cancelled', message: 'Evento cancelado — entrada não permitida.' });
+      continue;
+    }
     if (row.expires_at && new Date(row.expires_at).getTime() <= Date.now()) {
       outcomes.push({ code: record.code, result: 'expired', message: 'Bilhete expirado.' });
       continue;
@@ -139,9 +144,17 @@ export async function syncOfflineValidations(
       outcomes.push({ code: record.code, result: 'already_used', message: 'Bilhete já utilizado noutro terminal.' });
       continue;
     }
+    // A entrada sincronizada mantém data/hora, operador e terminal de origem.
     await databasePool.query(
-      `INSERT INTO ticket_validations (id, ticket_id, result, created_at) VALUES ($1,$2,'accepted',NOW())`,
-      [`offline-validation-${Date.now()}-${Math.random().toString(16).slice(2, 8)}`, row.id],
+      `INSERT INTO ticket_validations (id, ticket_id, operator_user_id, company_id, device_id, result, created_at)
+       VALUES ($1,$2,$3,$4,$5,'accepted',NOW())`,
+      [
+        `offline-validation-${Date.now()}-${Math.random().toString(16).slice(2, 8)}`,
+        row.id,
+        operatorUserId || null,
+        companyId,
+        record.deviceId || null,
+      ],
     );
     outcomes.push({ code: record.code, result: 'accepted', message: 'Entrada confirmada na sincronização.' });
   }

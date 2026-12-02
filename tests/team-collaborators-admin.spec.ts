@@ -1,4 +1,5 @@
 import { expect, test, type APIRequestContext } from './fixtures';
+import { DEMO_CREDENTIALS } from '../shared/demoCredentials.mjs';
 
 /**
  * Colaboradores da Administração: convite, ativação, módulos restritos,
@@ -9,7 +10,7 @@ import { expect, test, type APIRequestContext } from './fixtures';
  * aceita os dois casos mas exige sempre um link com token real.
  */
 
-const ADMIN = { email: 'admin.teste@guigui.com', password: 'Guigui@2026!' };
+const ADMIN = DEMO_CREDENTIALS.admin;
 const COLLABORATOR_PASSWORD = 'Colab2026!';
 
 async function login(request: APIRequestContext, credentials: { email: string; password: string }) {

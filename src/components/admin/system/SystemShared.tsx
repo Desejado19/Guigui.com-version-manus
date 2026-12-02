@@ -1,5 +1,7 @@
 import React from 'react';
 import { AlertTriangle, CircleCheck, CircleDashed, Info, Loader2 } from 'lucide-react';
+import { usePaginatedList } from '../../../hooks/usePaginatedList';
+import { AdminPagination } from '../AdminPagination';
 import { SYSTEM_STATUS_LABELS } from './systemApi';
 
 export const systemTone: Record<string, string> = {
@@ -97,48 +99,67 @@ export const SystemMetricTile: React.FC<{
   );
 };
 
-/** Tabela simples e acessível. Colunas nunca inventam linhas: mostram vazio. */
+/**
+ * Tabela simples e acessível. Colunas nunca inventam linhas: mostram vazio.
+ * Listas com mais de 20 registos são paginadas a 20 por página, como o resto
+ * da plataforma (regra única de paginação).
+ */
 export const SystemTable: React.FC<{
   headers: string[];
   rows: React.ReactNode[][];
   empty: string;
   rowKeys?: string[];
-}> = ({ headers, rows, empty, rowKeys }) => (
-  <div className="overflow-hidden rounded-xl border border-[var(--color-border-default)]">
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[720px] border-collapse text-left text-[10.5px]">
-        <thead className="bg-[var(--color-bg-subtle)]">
-          <tr>
-            {headers.map((header) => (
-              <th key={header} scope="col" className="border-b border-[var(--color-border-default)] px-2.5 py-2 text-[9px] font-black uppercase tracking-[0.12em] text-slate-500">
-                {header}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.length === 0 ? (
-            <tr>
-              <td colSpan={headers.length} className="px-3 py-8 text-center text-[11px] font-medium text-slate-500">
-                {empty}
-              </td>
-            </tr>
-          ) : (
-            rows.map((row, index) => (
-              <tr key={rowKeys?.[index] ?? index} className="border-b border-[var(--color-border-subtle)] last:border-0 hover:bg-[var(--color-bg-subtle)]">
-                {row.map((cell, cellIndex) => (
-                  <td key={cellIndex} className="px-2.5 py-2 align-top text-slate-700">
-                    {cell}
-                  </td>
+}> = ({ headers, rows, empty, rowKeys }) => {
+  const pagination = usePaginatedList(rows, { persist: false, resetKey: rows.length });
+  const offset = (pagination.page - 1) * pagination.pageSize;
+  return (
+    <div className="space-y-2">
+      <div className="overflow-hidden rounded-xl border border-[var(--color-border-default)]">
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[720px] border-collapse text-left text-[10.5px]">
+            <thead className="bg-[var(--color-bg-subtle)]">
+              <tr>
+                {headers.map((header) => (
+                  <th key={header} scope="col" className="border-b border-[var(--color-border-default)] px-2.5 py-2 text-[9px] font-black uppercase tracking-[0.12em] text-slate-500">
+                    {header}
+                  </th>
                 ))}
               </tr>
-            ))
-          )}
-        </tbody>
-      </table>
+            </thead>
+            <tbody>
+              {rows.length === 0 ? (
+                <tr>
+                  <td colSpan={headers.length} className="px-3 py-8 text-center text-[11px] font-medium text-slate-500">
+                    {empty}
+                  </td>
+                </tr>
+              ) : (
+                pagination.pageItems.map((row, index) => (
+                  <tr key={rowKeys?.[offset + index] ?? offset + index} className="border-b border-[var(--color-border-subtle)] last:border-0 hover:bg-[var(--color-bg-subtle)]">
+                    {row.map((cell, cellIndex) => (
+                      <td key={cellIndex} className="px-2.5 py-2 align-top text-slate-700">
+                        {cell}
+                      </td>
+                    ))}
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      {rows.length > pagination.pageSize && (
+        <AdminPagination
+          currentPage={pagination.page}
+          pageSize={pagination.pageSize}
+          totalItems={pagination.totalItems}
+          onPageChange={pagination.setPage}
+          onPageSizeChange={pagination.setPageSize}
+        />
+      )}
     </div>
-  </div>
-);
+  );
+};
 
 export const UnavailableMetric: React.FC<{ label: string; reason?: string }> = ({ label, reason }) => (
   <div className="flex items-start gap-2 rounded-xl border border-dashed border-[var(--color-border-default)] bg-slate-50 p-2.5">

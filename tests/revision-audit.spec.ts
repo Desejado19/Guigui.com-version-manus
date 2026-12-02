@@ -1,4 +1,5 @@
 import { expect, test, type Page } from './fixtures';
+import { DEMO_CREDENTIALS } from '../shared/demoCredentials.mjs';
 
 /**
  * Revisão funcional dos pontos alterados: faturação mensal, paginação do
@@ -6,9 +7,8 @@ import { expect, test, type Page } from './fixtures';
  * integração do módulo Exportação dentro de Relatórios.
  */
 
-const PASSWORD = 'Guigui@2026!';
-const BUSINESS = { email: 'empresa.teste@guigui.com', password: PASSWORD };
-const ADMIN = { email: 'admin.teste@guigui.com', password: PASSWORD };
+const BUSINESS = DEMO_CREDENTIALS.business;
+const ADMIN = DEMO_CREDENTIALS.admin;
 const OWN_EVENT = 'evt-1';
 
 async function signIn(page: Page, account: { email: string; password: string }) {

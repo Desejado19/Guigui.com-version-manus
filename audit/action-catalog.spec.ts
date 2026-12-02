@@ -1,12 +1,9 @@
 import { expect, test, type Page } from '../tests/fixtures';
 import fs from 'node:fs';
 import path from 'node:path';
+import { DEMO_CREDENTIALS } from '../shared/demoCredentials.mjs';
 
-const DEMO = {
-  citizen: { email: 'cidadao.teste@guigui.com', password: 'Guigui@2026!' },
-  business: { email: 'empresa.teste@guigui.com', password: 'Guigui@2026!' },
-  admin: { email: 'admin.teste@guigui.com', password: 'Guigui2026!' },
-} as const;
+const DEMO = DEMO_CREDENTIALS;
 
 const ENTRY_LABEL = {
   citizen: 'A minha área pessoal',

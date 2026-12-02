@@ -1,4 +1,5 @@
 import { expect, test, type Page } from './fixtures';
+import { demoPasswordForEmail } from '../shared/demoCredentials.mjs';
 
 /**
  * Auditoria de glassmorphism.
@@ -9,7 +10,6 @@ import { expect, test, type Page } from './fixtures';
  * fundo opaco, para evitar que o efeito regresse através de classes utilitárias.
  */
 
-const PASSWORD = 'Guigui@2026!';
 const ACCOUNTS = {
   citizen: 'cidadao.teste@guigui.com',
   business: 'empresa.teste@guigui.com',
@@ -18,7 +18,7 @@ const ACCOUNTS = {
 
 async function signIn(page: Page, email: string) {
   const response = await page.request.post('/api/auth/login', {
-    data: { email, password: PASSWORD },
+    data: { email, password: demoPasswordForEmail(email) },
   });
   expect(response.ok(), await response.text()).toBeTruthy();
   const payload = await response.json();

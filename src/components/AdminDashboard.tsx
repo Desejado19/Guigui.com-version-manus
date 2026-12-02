@@ -129,6 +129,7 @@ import {
   PaymentUseCase,
   PaymentStatus,
   AdminStaffMember,
+  AdminPermissionKey,
   AuditLogEntry,
   AppNotification,
   NotificationPreferences,
@@ -149,6 +150,29 @@ import { Badge, Button, Card, EmptyState, IconButton } from './ui';
 import { ADMIN_NAVIGATION } from '../config/navigation';
 import { BottomNav } from './navigation/BottomNav';
 import { ModuleSubnav } from './navigation/ModuleSubnav';
+
+// Cada permissão da matriz corresponde a um módulo real de acesso do painel.
+// Assim, bloquear ou desbloquear qualquer linha grava efectivamente o acesso,
+// em vez de alterar apenas o estado visual da matriz.
+const ADMIN_PERMISSION_ACCESS: Record<AdminPermissionKey, { module: string; actions: string[] }> = {
+  manageBusinesses: { module: 'businesses', actions: ['view', 'edit', 'approve', 'reject'] },
+  manageUsers: { module: 'users', actions: ['view', 'edit'] },
+  contentModeration: { module: 'moderation', actions: ['view', 'approve', 'reject'] },
+  manageContent: { module: 'sobre_nos', actions: ['view', 'create', 'edit', 'delete'] },
+  manageEvents: { module: 'events', actions: ['view', 'edit'] },
+  manageSubscriptions: { module: 'pricing', actions: ['view', 'manage'] },
+  manageAdvertising: { module: 'pricing', actions: ['view', 'manage'] },
+  financialAudit: { module: 'financials', actions: ['view', 'export'] },
+  manageAdmins: { module: 'admin_staff', actions: ['view', 'create', 'edit', 'delete', 'manage'] },
+  viewAuditLogs: { module: 'audit_logs', actions: ['view'] },
+  exportReports: { module: 'reports', actions: ['view', 'export'] },
+  managePricing: { module: 'pricing', actions: ['view', 'edit', 'manage'] },
+  manageCategories: { module: 'categories', actions: ['view', 'edit'] },
+  manageSupport: { module: 'support', actions: ['view', 'edit'] },
+  manageSecurity: { module: 'security', actions: ['view', 'manage'] },
+  manageBackups: { module: 'architecture', actions: ['view', 'manage'] },
+  validateTickets: { module: 'tickets', actions: ['view', 'approve'] },
+};
 
 interface AdminDashboardProps {
   businesses: Business[];
@@ -174,6 +198,8 @@ interface AdminDashboardProps {
   focusSupportId?: string | null;
   initialTab?: 'profile' | 'overview' | 'businesses' | 'moderation' | 'pricing' | 'categories' | 'roles' | 'admin_staff' | 'audit_logs' | 'events' | 'financials' | 'architecture' | 'reports' | 'notifications' | 'support' | 'external_email' | 'sobre-nos';
   currentUser?: UserProfile | null;
+  /** Grava os dados do perfil do administrador em PATCH /api/account/profile. */
+  onProfileChange?: (profile: Partial<UserProfile>) => void | Promise<void>;
   onLogout?: () => void;
   sidebarCollapsed?: boolean;
   onSidebarCollapsedChange?: (collapsed: boolean) => void;
@@ -219,6 +245,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   focusSupportId,
   initialTab = 'overview',
   currentUser,
+  onProfileChange,
   onLogout,
   sidebarCollapsed: controlledSidebarCollapsed,
   onSidebarCollapsedChange,
@@ -432,6 +459,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   // Equipa administrativa real: a matriz de permissões e os resumos usam a
   // lista devolvida pelo servidor, não dados estáticos.
   const [staffList, setStaffList] = useState<AdminStaffMember[]>([]);
+  const [rolePermissionDefaults, setRolePermissionDefaults] = usePersistentState<Record<string, Partial<Record<AdminPermissionKey, boolean>>>>(
+    'guigui_admin_role_permissions',
+    {},
+  );
   useEffect(() => {
     let cancelled = false;
     void (async () => {
@@ -452,13 +483,22 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             status: member.status === 'active' ? 'active' : member.status === 'suspended' ? 'suspended' : 'revoked',
             permissions: {
               manageBusinesses: modules.includes('businesses'),
+              manageUsers: modules.includes('users'),
               contentModeration: modules.includes('moderation'),
+              manageContent: modules.includes('sobre_nos'),
+              manageEvents: modules.includes('events'),
+              manageSubscriptions: modules.includes('pricing'),
+              manageAdvertising: modules.includes('pricing'),
               financialAudit: modules.includes('financials'),
               manageAdmins: modules.includes('admin_staff'),
               viewAuditLogs: modules.includes('audit_logs'),
               exportReports: modules.includes('reports'),
               managePricing: modules.includes('pricing'),
-              validateTickets: modules.includes('events'),
+              manageCategories: modules.includes('categories'),
+              manageSupport: modules.includes('support'),
+              manageSecurity: modules.includes('security'),
+              manageBackups: modules.includes('architecture'),
+              validateTickets: modules.includes('tickets'),
             },
             twoFactorEnabled: false,
             lastLoginAt: member.lastActiveAt,
@@ -487,15 +527,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
   const staffAccessFromMember = (member: AdminStaffMember): Record<string, string[]> => {
     const access: Record<string, string[]> = { overview: ['view'] };
-    const grant = (module: string, actions: string[]) => { access[module] = actions; };
-    if (member.permissions.manageBusinesses) grant('businesses', ['view', 'edit', 'approve', 'reject']);
-    if (member.permissions.contentModeration) grant('moderation', ['view', 'approve', 'reject']);
-    if (member.permissions.financialAudit) grant('financials', ['view', 'export']);
-    if (member.permissions.manageAdmins) grant('admin_staff', ['view', 'create', 'edit', 'delete', 'manage']);
-    if (member.permissions.viewAuditLogs) grant('audit_logs', ['view']);
-    if (member.permissions.exportReports) grant('reports', ['view', 'export']);
-    if (member.permissions.managePricing) grant('pricing', ['view', 'edit', 'manage']);
-    if (member.permissions.validateTickets) grant('events', ['view', 'edit']);
+    (Object.keys(ADMIN_PERMISSION_ACCESS) as AdminPermissionKey[]).forEach((key) => {
+      if (!member.permissions[key]) return;
+      const { module, actions } = ADMIN_PERMISSION_ACCESS[key];
+      access[module] = [...new Set([...(access[module] || []), ...actions])];
+    });
     return access;
   };
 
@@ -519,6 +555,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   };
 
   const handleAddStaff = (newStaff: AdminStaffMember) => {
+    const defaults = rolePermissionDefaults[newStaff.accessLevel];
+    if (defaults) {
+      newStaff = { ...newStaff, permissions: { ...newStaff.permissions, ...defaults } };
+    }
     // A criação real exige e-mail e palavra-passe; a área «Equipa» é o caminho
     // oficial. Aqui só actualizamos a lista após o servidor confirmar.
     void fetch('/api/admin/team/members', {
@@ -1789,7 +1829,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           currentThemeMode={currentThemeMode}
           onLanguageChange={onLanguageChange}
           onThemeModeChange={onThemeModeChange}
-          onNavigateTab={navigateAdminTab}
+          currentUser={currentUser}
+          notificationPreferences={notificationPreferences}
+          onNotificationPreferencesChange={onNotificationPreferencesChange}
+          onProfileChange={onProfileChange}
         />
       )}
 
@@ -2066,9 +2109,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           {/* Categories Grid (16 Primary Categories) */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {categoriesList.length === 0 && !categoriesBusy && !categoriesError && (
-              <p className="md:col-span-2 lg:col-span-3 rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] p-6 text-center text-xs font-semibold text-slate-500">
-                Ainda não existem categorias principais. Crie a primeira com o botão acima.
-              </p>
+              <div className="md:col-span-2 lg:col-span-3 rounded-2xl border border-dashed border-[var(--color-border-default)] bg-[var(--color-bg-surface)] p-6 text-center">
+                <p className="text-xs font-semibold text-slate-500">Ainda não existem categorias principais.</p>
+                <button
+                  type="button"
+                  onClick={() => setShowAddCategoryModal(true)}
+                  className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-purple-700 px-4 py-2 text-[11px] font-black text-white hover:bg-purple-800"
+                >
+                  <Plus className="h-3.5 w-3.5" /> Adicionar primeira categoria
+                </button>
+              </div>
             )}
             {categoriesList.map((cat, index) => {
               const isCulturalEventCat = cat.id === 'cat-14';
@@ -2174,6 +2224,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 </div>
               );
             })}
+            <button
+              type="button"
+              onClick={() => setShowAddCategoryModal(true)}
+              disabled={categoriesBusy}
+              className="flex min-h-[180px] flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-purple-300 bg-purple-50/50 p-5 text-purple-800 transition hover:border-purple-500 hover:bg-purple-50 disabled:opacity-60"
+            >
+              <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-purple-700 text-white"><Plus className="h-5 w-5" /></span>
+              <span className="text-xs font-black">Adicionar nova categoria</span>
+              <span className="text-[10px] font-semibold text-purple-700">Criar categoria principal e subcategorias iniciais</span>
+            </button>
           </div>
 
           {/* Modal: New Primary Category */}
@@ -2274,6 +2334,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               currentLang={currentLang}
               staffList={staffList}
               onUpdateStaff={handleUpdateStaff}
+              roleDefaults={rolePermissionDefaults}
+              onUpdateRoleDefault={(accessLevel, key, value) => setRolePermissionDefaults((current) => ({
+                ...current,
+                [accessLevel]: { ...(current[accessLevel] || {}), [key]: value },
+              }))}
               onLogAuditAction={(entry) => {
                 const newLogs = [
                   {

@@ -1,58 +1,133 @@
-# Fundação PostgreSQL
+# Base de dados PostgreSQL
 
-Esta pasta contém a primeira migração relacional do Guigui.com.
+Esta pasta é a **única** origem de DDL do Guigui.com. O servidor nunca cria
+tabelas em runtime: o utilizador de produção pode não ter `CREATE TABLE`, e uma
+migração em falta deve falhar no deploy, não no primeiro pedido.
 
-## Estado atual
+```
+db/
+  migrations/   DDL versionado (única fonte de verdade do esquema)
+  seeds/        dados sintéticos de grande volume (não usados em produção)
+```
 
-O runtime usa PostgreSQL quando `DATABASE_URL` está configurada e mantém
-fallback explícito para os repositórios JSON durante desenvolvimento e migração.
-Os domínios principais (utilizadores, sessões, empresas, eventos, bilhetes,
-pagamentos, auditoria, moderação, comunicações e monetização) já têm serviços
-PostgreSQL; preferências de interface continuam no `localStorage`.
+O runtime usa PostgreSQL quando `DATABASE_URL` (ou `DATABASE_POOLER_URL`) está
+definida e recorre aos repositórios JSON apenas como fallback explícito de
+desenvolvimento.
 
-## Preparação local
+## Comandos
 
-1. Copie `.env.example` para `.env`.
-2. Substitua `DATABASE_URL` por uma ligação PostgreSQL local ou de teste.
-3. Crie a base de dados vazia.
-4. Execute `db/migrations/001_initial_schema.sql` com uma ferramenta de
-   migração controlada.
-5. Só depois migre um domínio por vez: utilizadores, sessões, empresas,
-   eventos, pedidos, pagamentos, bilhetes e auditoria.
+| Comando | O que faz |
+| --- | --- |
+| `npm run db:migrate` | Aplica as migrações pendentes e regista o checksum. |
+| `npm run db:check` | Só verifica (sem DDL); sai 1 se houver pendentes/divergentes. |
+| `npm run audit:db` | Auditoria do esquema: migrações, RLS, índices e registo. |
+| `npm run verify:rls` | Prova de acesso RLS por identidade, numa sessão real do papel. |
+| `npm run audit:consistency` | Auditoria de coerência dos dados (somente leitura). |
+| `npm run repair:consistency` | Reparação idempotente dos dados (dry-run por omissão). |
+| `npm run backup:postgres` | Backup lógico antes de mexer em dados. |
 
-Em produção, defina também `SESSION_COOKIE_SECRET`, `TICKET_SIGNING_SECRET`,
-`PAYMENT_WEBHOOK_SECRET` e `SCANNER_DOOR_CODE`. As contas demo só ficam
-disponíveis fora de produção ou quando `ENABLE_DEMO_ACCOUNTS=true` é definido
-explicitamente; mantenha essa variável como `false` em produção.
+`audit:db` é o gate antes de hospedar: falha se houver migração pendente ou
+divergente, tabela sem RLS/política, chave estrangeira sem índice, índice
+duplicado ou registo de migrações legado.
+
+## Regras das migrações
+
+1. **Prefixo único de três dígitos** (`042_descricao.sql`). Novos ficheiros não
+   podem repetir um número já usado.
+2. **Idempotência obrigatória**: `IF NOT EXISTS`, `DROP … IF EXISTS` antes de
+   `ADD CONSTRAINT`, `ON CONFLICT` em inserções. O migrador reaplica ficheiros
+   cujo checksum mudou, por isso um comando não idempotente quebra o deploy.
+3. **Ficheiros aplicados são imutáveis.** Corrigir uma migração antiga altera o
+   checksum, marca-a como divergente e força reaplicação. Preferir sempre uma
+   migração nova. (As migrações `016`, `017` e `020` foram apenas endurecidas
+   com `DROP CONSTRAINT IF EXISTS`, sem mudar o efeito.)
+4. **Duplicados históricos congelados**: `002_*`, `003_*` foram aplicados antes
+   desta regra. Renomeá-los desalinharia `guigui_schema_migrations`; ficam como
+   estão e o `audit:db` avisa (não falha) enquanto existirem.
+5. Uma migração com DML deve ser segura em segunda execução (ex.: `034` só toca
+   pedidos com `fee_policy IS NULL`).
+
+O registo é `guigui_schema_migrations` (`filename`, `checksum`, `applied_at`).
+A antiga `schema_migrations` foi removida pela `041` por estar vazia.
+
+## Row Level Security
+
+O papel `guigui_app` (sem login, sem superuser, sem `BYPASSRLS`) é criado na
+`012`; as políticas usam `app.user_id`, `app.role` e `app.business_id`.
+
+- `012` — tabelas relacionais principais.
+- `013` — `app_state` e sessões.
+- `014` — comunicação, moderação, catálogo, RBAC e infraestrutura.
+- `041` — fecha o inventário: **todas** as tabelas criadas em `015–040` passam a
+  ter RLS e política (catálogo público, âmbito de empresa/utilizador, stories e
+  infraestrutura só para administração).
+- `042` — desacopla as políticas do nome do papel (`TO PUBLIC`). Isto é o que
+  impede o cenário "RLS activo + papel sem política = zero linhas": qualquer
+  papel com privilégio de tabela fica sujeito às mesmas regras, decididas por
+  `app.user_id`/`app.role`/`app.business_id`.
+- `043` — a leitura pública de `story_highlight_items` deixa de ser `USING
+  (true)`: exige a story do item pública (active, aprovada, `public`, não
+  expirada) e a capa do destaque público, quando existe.
+
+Estado actual do runtime: liga-se como `postgres` (superuser, `BYPASSRLS`) e só
+usa `withDbIdentity(..., { system: true })`, que não faz `SET ROLE`. As políticas
+são, por isso, defesa em profundidade **dormente**.
+
+### Papel de ligação em produção
+
+Há duas posturas válidas, e a escolha tem consequências diferentes:
+
+1. **Ligação com `BYPASSRLS`/superuser (actual).** O RLS não filtra nada; a
+   separação depende do código Express. Simples, mas sem defesa em profundidade.
+2. **Ligação de menor privilégio (`NOLOGIN` + membro de `guigui_app`) com
+   `RLS_ENABLED=1`.** Nesse modo, `db.ts` faz `SET LOCAL ROLE guigui_app` +
+   `set_config` por consulta. As consultas que corram *sem* identidade (login,
+   registo, saúde, seeds) passam a ver apenas o catálogo público e falham
+   escritas — têm de ser explicitamente marcadas `system: true` e a ligação
+   precisa de `BYPASSRLS` para elas, ou de correr noutro pool.
+
+Regra: **nunca** ligar em produção com um papel sem `BYPASSRLS` enquanto
+`RLS_ENABLED` não estiver a 1 e todos os caminhos de sistema estiverem marcados.
+O arranque recusa servir nesse caso (`assertRlsPosture` em `server/db.ts`), porque
+nenhum caminho HTTP aplica hoje identidade real: login, listagens e escritas
+ficariam sem acesso, silenciosamente. A `042` garante que, uma vez ligado, nenhuma
+política fica presa a `guigui_app` e deixa o papel sem acesso por engano.
+
+`npm run verify:rls` prova, numa transacção com `SET LOCAL ROLE`, que anónimo,
+cidadão, empresa e admin vêem o que devem (o admin vê exactamente o mesmo que o
+dono em todas as tabelas) e que um papel novo, sem privilégios especiais, vê o
+mesmo que `guigui_app`. `npm run audit:db` garante que nenhuma tabela nova fica
+sem RLS/política e que nenhuma política volta a ficar presa a um papel.
+
+## Índices
+
+Toda a chave estrangeira deve ter índice na coluna de origem. A `039` cobriu as
+consultas quentes; a `041` completou as restantes 65 e removeu um índice
+duplicado em `stories`. Antes de adicionar um índice, confirme que não existe um
+índice composto que já sirva a primeira coluna.
 
 ## Testes de integração
-Os serviços PostgreSQL (`postgresAuthService`, `postgresPaymentService`,
-`postgresModerationService`, entre outros) têm testes de integração que correm
-contra uma base de dados real:
 
-1. Crie uma base de dados vazia para testes.
-2. Defina `TEST_DATABASE_URL` (por exemplo
-   `postgres://user:pass@localhost:5432/guigui_test`).
-3. Execute `npm run test:integration`.
+1. Criar uma base vazia para testes.
+2. Definir `TEST_DATABASE_URL` (ex.: `postgres://user:pass@localhost:5432/guigui_test`).
+3. `npm run test:integration`.
 
-Os testes criam o subconjunto de schema que precisam, limpam as tabelas entre
-casos e cobrem os caminhos CRUD e de erro. Sem `TEST_DATABASE_URL`, estes testes
-são ignorados automaticamente, pelo que `npm run test:unit` continua a passar sem
-base de dados.
-
-## Regras
-
-- Nunca coloque credenciais reais em `.env.example`.
-- Não apague os JSON atuais durante a migração.
-- Faça backup antes de cada migração de dados.
-- Valide contagens e referências depois de cada importação.
-- O fallback para JSON deve ser explícito e observável, nunca silencioso.
+Sem `TEST_DATABASE_URL`, estes testes são ignorados e `npm run test:unit`
+continua a passar sem base de dados.
 
 ## Operação, RPO e RTO
 
 - RPO alvo local: 24 horas até existir backup externo automatizado.
-- RTO alvo local: 4 horas, condicionado à disponibilidade de PostgreSQL e do snapshot JSON.
-- Antes de uma migração, executar `npm run backup:json` e guardar o diretório gerado fora do processo da aplicação.
-- Restaurar primeiro a base PostgreSQL num ambiente de teste, aplicar a migração SQL e importar os snapshots por domínio.
-- Validar `/api/health`, contagens por domínio e os fluxos de pagamento/bilhete antes de reabrir tráfego.
-- Backups externos, encriptação em repouso e teste automatizado de restauração ainda são requisitos de produção pendentes.
+- RTO alvo local: 4 horas, condicionado a PostgreSQL e ao snapshot JSON.
+- Antes de migrar: `npm run backup:postgres` e `npm run backup:json`; guardar
+  fora do processo da aplicação.
+- Restaurar primeiro num ambiente de teste, aplicar `db:migrate` e validar
+  contagens, `audit:consistency` e os fluxos de pagamento/bilhete.
+- Backups externos, encriptação em repouso e teste automatizado de restauração
+  continuam pendentes para produção.
+
+## Regras gerais
+
+- Nunca colocar credenciais reais em `.env.example`.
+- Não apagar os JSON durante a migração; o fallback deve ser explícito.
+- Validar contagens e referências depois de cada importação.

@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Download, FileSpreadsheet, FileText, X } from 'lucide-react';
-import { matchesSearch, paginateItems, useManagementListState } from './managementState';
+import { MANAGEMENT_PAGE_SIZES, matchesSearch, paginateItems, useManagementListState } from './managementState';
 import {
   ManagementActionButton,
   ManagementFilter,
@@ -51,6 +51,8 @@ interface RecordsManagementPageProps<Row> {
   emptyMessage?: string;
   notice?: React.ReactNode;
   rowActions?: (row: Row) => React.ReactNode;
+  /** Limite máximo de registos por página (ex.: sessões: 20). */
+  maxPageSize?: number;
 }
 
 const initialFilterRecord = (filters: RecordsFilterConfig[]) =>
@@ -80,6 +82,7 @@ export function RecordsManagementPage<Row>({
   emptyMessage,
   notice,
   rowActions,
+  maxPageSize,
 }: RecordsManagementPageProps<Row>) {
   const list = useManagementListState<string>(storageKey, initialFilterRecord(filters), defaultSortKey, defaultSortDirection);
   const { state, setQuery, setFilter } = list;
@@ -97,7 +100,11 @@ export function RecordsManagementPage<Row>({
     });
   }, [matchesFilters, rows, searchFields, sortValue, state.filters, state.query, state.sortDirection, state.sortKey]);
 
-  const page = paginateItems(filtered, state.page, state.pageSize);
+  const effectivePageSize = maxPageSize ? Math.min(state.pageSize, maxPageSize) : state.pageSize;
+  const pageSizeOptions = maxPageSize
+    ? MANAGEMENT_PAGE_SIZES.filter((size) => size <= maxPageSize)
+    : undefined;
+  const page = paginateItems(filtered, state.page, effectivePageSize);
 
   const runExport = (format: 'csv' | 'xlsx' | 'pdf') => {
     const exportRows = filtered.map(exportSpec.row);
@@ -190,10 +197,11 @@ export function RecordsManagementPage<Row>({
 
       <ManagementPagination
         page={page.page}
-        pageSize={state.pageSize}
+        pageSize={effectivePageSize}
         totalItems={page.totalItems}
         onPageChange={list.setPage}
         onPageSizeChange={list.setPageSize}
+        pageSizeOptions={pageSizeOptions}
       />
 
       {detailRow && detail && (

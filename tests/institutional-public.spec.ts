@@ -1,4 +1,5 @@
 import { expect, test } from './fixtures';
+import { DEMO_CREDENTIALS } from '../shared/demoCredentials.mjs';
 
 // O estado de publicação é global: os testes deste ficheiro têm de correr em
 // série para que a despublicação não apanhe os testes públicos a meio.
@@ -64,7 +65,7 @@ test('Sobre o Guigui.com mostra contactos e canais oficiais', async ({ page }) =
 test.describe('Despublicação do site institucional', () => {
   test('despublicar retira os dados do site e publicar repõe', async ({ page }) => {
     const login = await page.request.post('/api/auth/login', {
-      data: { email: 'admin.teste@guigui.com', password: 'Guigui@2026!' },
+      data: DEMO_CREDENTIALS.admin,
     });
     expect(login.ok(), await login.text()).toBeTruthy();
 

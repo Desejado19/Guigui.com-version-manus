@@ -642,6 +642,8 @@ export interface Business {
   socialLinks?: {
     facebook?: string;
     instagram?: string;
+    tiktok?: string;
+    youtube?: string;
   };
   /** Idiomas em que o negócio consegue atender clientes (exibido no perfil público). */
   serviceLanguages?: Language[];
@@ -704,12 +706,35 @@ export interface BusinessTeamAuditEntry {
   createdAt: string;
 }
 
+export type EventTicketTypeStatus = 'active' | 'paused' | 'closed' | 'archived';
+
 export interface EventTicketType {
   id: string;
-  name: string; // e.g., "Normal", "VIP", "Mesa 4 Pessoas"
+  name: string; // Nome livre definido pela empresa ("Normal", "VIP", "Backstage"…)
   priceXOF: number;
   availableQuantity: number;
   soldQuantity: number;
+  /** Texto completo mostrado na página do evento e no checkout. */
+  description?: string;
+  /** Benefícios personalizados, sem limite fixo de itens. */
+  benefits?: string[];
+  /** Condições de acesso (traje, documento, regras da organização…). */
+  conditions?: string;
+  /** Idade mínima recomendada, quando aplicável. */
+  minAge?: number;
+  /** Limite de bilhetes deste tipo por comprador. */
+  maxPerBuyer?: number;
+  /** Janela de comercialização (ISO). Vazio significa sem limite. */
+  salesStartAt?: string;
+  salesEndAt?: string;
+  /** Estado de venda. 'paused'/'closed' escondem a compra sem apagar o tipo. */
+  status?: EventTicketTypeStatus;
+  /** Destaque na página pública. */
+  highlighted?: boolean;
+  /** Oculto da página pública, mantendo vendas e histórico. */
+  hidden?: boolean;
+  /** Ordem de apresentação na página e no checkout. */
+  sortOrder?: number;
 }
 
 export type ReminderTimeframe = 'immediate_test' | 'at_start' | '1h_before' | '24h_before' | '3d_before';
@@ -743,13 +768,30 @@ export interface EventItem {
   neighborhood: string;
   coverImage: string;
   mediaType?: 'image' | 'video';
+  gallery?: string[];
+  contactPhone?: string;
+  contactEmail?: string;
+  socialLinks?: { facebook?: string; instagram?: string; whatsapp?: string };
+  entryConditions?: string;
   description: string;
   status: 'active' | 'draft' | 'cancelled' | 'ended';
+  /** Estado da comercialização definido no Centro de Controlo. */
+  salesOpen?: boolean;
+  salesSuspendedReason?: string;
+  salesSuspendedAt?: string | null;
+  cancelledAt?: string;
+  cancellationReason?: string;
+  cancellationMessage?: string;
+  rescheduledFrom?: { date?: string; time?: string };
+  rescheduleReason?: string;
   organizer?: string;
   ticketTypes: EventTicketType[];
   totalTicketsSold: number;
   totalRevenueXOF: number;
-  scannerDoorCode: string; // Password code for door scanner team
+  // Legado: o código de portaria é único para toda a plataforma (variável
+  // SCANNER_DOOR_CODE no servidor) e não é definido por evento. Este campo já
+  // não é mostrado nem usado na validação.
+  scannerDoorCode: string;
 }
 
 export interface Ticket {
@@ -759,6 +801,9 @@ export interface Ticket {
   eventTitle: string;
   ticketTypeName: string;
   priceXOF: number;
+  /** Snapshot dos benefícios/condições no momento da compra. */
+  ticketBenefits?: string[];
+  ticketConditions?: string;
   buyerName: string;
   buyerPhone: string;
   holderName?: string;

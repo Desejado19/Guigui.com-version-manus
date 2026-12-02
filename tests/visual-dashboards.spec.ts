@@ -1,4 +1,5 @@
 import { expect, test, patchApiContext, type Page } from './fixtures';
+import { DEMO_CREDENTIALS } from '../shared/demoCredentials.mjs';
 
 type Language = 'pt' | 'en' | 'fr' | 'es';
 type Role = 'user' | 'business' | 'admin';
@@ -9,7 +10,11 @@ const ACCOUNTS: Record<Role, string> = {
   business: 'empresa.teste@guigui.com',
   admin: 'admin.teste@guigui.com',
 };
-const PASSWORD = 'Guigui@2026!';
+const PASSWORDS: Record<Role, string> = {
+  user: DEMO_CREDENTIALS.citizen.password,
+  business: DEMO_CREDENTIALS.business.password,
+  admin: DEMO_CREDENTIALS.admin.password,
+};
 const HEADINGS: Record<Role, string[]> = {
   // O banner RoleWorkspaceHeader (titulo "A minha experiencia Guigui" / "Centro
   // de governacao") foi removido dos tres paineis. Os titulos validados passam
@@ -27,7 +32,7 @@ async function authenticate(page: Page, role: Role, language: Language, { retrie
   // por isso o adaptador CSRF tem de ser aplicado aqui.
   patchApiContext(page.request);
   for (let attempt = 0; attempt <= retries; attempt += 1) {
-    const login = await page.request.post('/api/auth/login', { data: { email: ACCOUNTS[role], password: PASSWORD } });
+    const login = await page.request.post('/api/auth/login', { data: { email: ACCOUNTS[role], password: PASSWORDS[role] } });
     const payload = await login.json().catch(() => ({}));
     if (login.ok()) {
       const user = payload.user as { id: string; preferredLanguage?: Language };
@@ -67,7 +72,7 @@ async function authenticate(page: Page, role: Role, language: Language, { retrie
     await page.waitForTimeout(baseDelayMs * (attempt + 1));
   }
   // fallback (unreachable unless all retries exhausted on non-rate-limit error)
-  const fallback = await page.request.post('/api/auth/login', { data: { email: ACCOUNTS[role], password: PASSWORD } });
+  const fallback = await page.request.post('/api/auth/login', { data: { email: ACCOUNTS[role], password: PASSWORDS[role] } });
   const fallbackPayload = await fallback.json().catch(() => ({}));
   const user = fallbackPayload.user as { id: string; preferredLanguage?: Language };
   const setCookie = fallback.headers()['set-cookie'];
