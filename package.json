@@ -31,6 +31,7 @@
     "audit:consistency": "tsx scripts/audit-data-consistency.ts",
     "audit:db": "tsx scripts/audit-db-schema.ts",
     "verify:rls": "tsx scripts/verify-rls-access.ts",
+    "db:view": "tsx scripts/db-inspector.ts",
     "repair:consistency": "tsx scripts/repair-ticket-consistency.ts",
     "email:check": "tsx scripts/email-check.ts",
     "test:monetization": "tsx scripts/audit-monetization-engine.ts",
