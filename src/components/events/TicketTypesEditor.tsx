@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, Check, Copy, Gift, Plus, RefreshCw, Save, Ticket, Trash2 } from 'lucide-react';
 import type { EventTicketType } from '../../types';
 import { ConfirmModal } from '../../ui/ConfirmModal';
+import { useToast } from '../../ui/ToastContext';
 
 /**
  * Editor do catálogo de bilhetes do evento.
@@ -72,6 +73,7 @@ const normaliseForEditor = (types: EventTicketType[]): EventTicketType[] =>
   }));
 
 export const TicketTypesEditor: React.FC<TicketTypesEditorProps> = ({ eventId, types, onSaved, canEdit = true }) => {
+  const toast = useToast();
   const [draft, setDraft] = useState<EventTicketType[]>(() => normaliseForEditor(types));
   const [openId, setOpenId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -194,15 +196,20 @@ export const TicketTypesEditor: React.FC<TicketTypesEditorProps> = ({ eventId, t
       });
       const body = await response.json().catch(() => ({})) as { error?: string; ticketTypes?: EventTicketType[] };
       if (!response.ok) {
-        setError(body.error || 'Não foi possível guardar os tipos de bilhete.');
+        const msg = body.error || 'Não foi possível guardar os tipos de bilhete.';
+        setError(msg);
+        toast.error('Falha ao guardar', msg);
         return;
       }
       const saved = Array.isArray(body.ticketTypes) ? body.ticketTypes : payload;
       setDraft(normaliseForEditor(saved));
       setNotice('Tipos de bilhete guardados. A página pública e o checkout já usam estes valores.');
+      toast.success('Tipos de bilhete guardados', 'A página pública e o checkout já usam estes valores.');
       onSaved?.(saved as EventTicketType[]);
     } catch {
-      setError('Falha de rede ao guardar os tipos de bilhete.');
+      const msg = 'Falha de rede ao guardar os tipos de bilhete.';
+      setError(msg);
+      toast.error('Falha ao guardar', msg);
     } finally {
       setBusy(false);
     }

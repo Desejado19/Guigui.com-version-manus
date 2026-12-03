@@ -21,6 +21,8 @@ export interface ModalProps {
   statusMessage?: React.ReactNode;
   className?: string;
   overlayClassName?: string;
+  plain?: boolean;
+  ariaLabel?: string;
   initialFocusRef?: React.RefObject<HTMLElement | null>;
 }
 
@@ -47,6 +49,8 @@ export const Modal: React.FC<ModalProps> = ({
   statusMessage,
   className = '',
   overlayClassName = '',
+  plain = false,
+  ariaLabel,
   initialFocusRef,
 }) => {
   const panelRef = useRef<HTMLDivElement>(null);
@@ -117,7 +121,7 @@ export const Modal: React.FC<ModalProps> = ({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.15 }}
-          className={`fixed inset-0 z-[1000] flex items-center justify-center p-3 sm:p-4 overflow-y-auto bg-slate-900/60 backdrop-blur-[1px] ${overlayClassName}`}
+          className={`fixed inset-0 z-[1000] flex items-center justify-center p-3 sm:p-4 overflow-y-auto ${overlayClassName ? overlayClassName : 'bg-slate-900/60 backdrop-blur-[1px]'}`}
           onClick={(e) => {
             if (closeOnOverlayClick && e.target === e.currentTarget) onClose();
           }}
@@ -127,6 +131,7 @@ export const Modal: React.FC<ModalProps> = ({
             ref={panelRef}
             role="dialog"
             aria-modal="true"
+            aria-label={ariaLabel}
             aria-labelledby={title ? 'modal-title' : undefined}
             aria-describedby={description ? 'modal-description' : undefined}
             tabIndex={-1}
@@ -135,7 +140,7 @@ export const Modal: React.FC<ModalProps> = ({
             exit={{ opacity: 0, scale: 0.96, y: 8 }}
             transition={{ duration: 0.18, ease: 'easeOut' }}
             onKeyDown={handleKeyDown}
-            className={`relative w-full ${sizeClasses[size]} bg-[var(--color-bg-surface)] rounded-2xl shadow-2xl border border-[var(--color-border-subtle)] flex flex-col max-h-[90vh] overflow-hidden ${className}`}
+            className={`relative w-full ${sizeClasses[size]} flex flex-col max-h-[90vh] overflow-hidden ${plain ? '' : 'bg-[var(--color-bg-surface)] rounded-2xl shadow-2xl border border-[var(--color-border-subtle)]'} ${className}`}
             onClick={(e) => e.stopPropagation()}
           >
             {(title || showCloseButton) && (
@@ -165,7 +170,7 @@ export const Modal: React.FC<ModalProps> = ({
               </div>
             )}
 
-            <div className="flex-1 overflow-y-auto px-5 py-4">
+            <div className={`flex-1 overflow-y-auto ${plain ? '' : 'px-5 py-4'}`}>
               {status !== 'idle' && statusMessage && (
                 <div
                   className={`mb-4 flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold ${

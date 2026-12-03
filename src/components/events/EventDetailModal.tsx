@@ -9,6 +9,7 @@ import {
 } from '../../data/monetizationCatalog';
 import { formatEventDateLong, lowestTicketPrice } from './EventCard';
 import { downloadBuyerListCsv } from '../../utils/buyerListExport';
+import { Modal } from '../../ui/Modal';
 
 const POLICY_VERSION = '1.0';
 const PHONE_PATTERN = /^\+?[0-9][0-9\s().-]{6,23}$/;
@@ -218,15 +219,7 @@ export const EventDetailModal: React.FC<EventDetailModalProps> = ({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-[300] overflow-y-auto bg-[rgba(8,26,22,0.72)] px-3 py-4 sm:px-6 sm:py-8"
-      role="dialog"
-      aria-modal="true"
-      aria-label={event.title}
-      onClick={(clickEvent) => {
-        if (clickEvent.target === clickEvent.currentTarget) onClose();
-      }}
-    >
+    <Modal open={true} onClose={onClose} size="full" showCloseButton={false} plain ariaLabel={event.title} overlayClassName="bg-[rgba(8,26,22,0.72)]">
       <div className="mx-auto w-full max-w-[1180px] overflow-hidden rounded-[26px] bg-[var(--color-neutral-50)] dark:bg-slate-900 shadow-[0_30px_80px_rgba(8,26,22,0.35)]">
         {/* Hero */}
         <header className="relative h-[280px] w-full overflow-hidden bg-[var(--color-green-950)] sm:h-[320px]">
@@ -707,7 +700,7 @@ export const EventDetailModal: React.FC<EventDetailModalProps> = ({
           </aside>
         </div>
       </div>
-    </div>
+    </Modal>
   );
 };
 

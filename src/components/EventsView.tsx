@@ -31,6 +31,7 @@ import { SubmoduleNavbar } from './navigation/SubmoduleNavbar';
 import { SectionHeader } from './ui/SectionHeader';
 import { EventCard } from './events/EventCard';
 import { EventDetailModal } from './events/EventDetailModal';
+import { useToast } from '../ui/ToastContext';
 import { TicketVoucher } from './events/TicketVoucher';
 import { AdminPagination } from './admin/AdminPagination';
 import { smsService } from '../services/smsService';
@@ -38,7 +39,7 @@ import { usePersistentState } from '../utils/persistentState';
 import { TicketPurchaseModal } from './TicketPurchaseModal';
 import type { BusinessModelConfig, MonetizationCatalog } from '../types';
 import { DEFAULT_MONETIZATION_CATALOG, calculateTicketFees, normaliseMonetizationCatalog } from '../data/monetizationCatalog';
-import { Badge, Button, Card, EmptyState, LocationFilter } from './ui';
+import { Badge, Button, Card, EmptyState, LocationFilter, SkeletonCard } from './ui';
 import { useLocationCatalog } from '../hooks/useLocationCatalog';
 import { locationMatches } from '../../shared/bissauLocations';
 
@@ -111,6 +112,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
   onContactOrganizer,
 }) => {
   const t = (key: string, variables?: Record<string, string | number>) => getTranslation(currentLang, key, variables);
+  const toast = useToast();
   const [businessModelConfig] = usePersistentState<BusinessModelConfig>('guigui_admin_business_model_config', {
     ticketCommissionPercent: 10,
     ticketFixedFeeXOF: 200,
@@ -366,8 +368,10 @@ export const EventsView: React.FC<EventsViewProps> = ({
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
-        setNotificationStatusNotice(errorData.error || errorData.message || 'Erro ao comprar bilhete.');
+        const msg = errorData.error || errorData.message || 'Erro ao comprar bilhete.';
+        setNotificationStatusNotice(msg);
         setTimeout(() => setNotificationStatusNotice(null), 4000);
+        toast.error('Falha na compra', msg);
         return;
       }
 
@@ -384,8 +388,10 @@ export const EventsView: React.FC<EventsViewProps> = ({
         return;
       }
       if (!result.success || !result.ticket) {
-        setNotificationStatusNotice(result.message || 'A API não confirmou a emissão do bilhete.');
+        const msg = result.message || 'A API não confirmou a emissão do bilhete.';
+        setNotificationStatusNotice(msg);
         setTimeout(() => setNotificationStatusNotice(null), 4000);
+        toast.warning('Compra pendente', msg);
         return;
       }
 
@@ -422,6 +428,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
           ticketCodes: issuedTickets.map((ticket: TicketType) => ticket.ticketCode),
         });
       }
+      toast.success('Bilhete comprado', `Compra de ${issuedTickets.length} bilhete(s) para ${event.title} confirmada.`);
       setPurchaseReceipt({
         transactionId: typeof result.transaction?.id === 'string' ? result.transaction.id : '',
         providerMode: result.transaction?.providerMode,
@@ -436,8 +443,10 @@ export const EventsView: React.FC<EventsViewProps> = ({
       });
       setIsPurchaseModalOpen(false);
     } catch (error) {
-      setNotificationStatusNotice('Erro de conexão ao comprar bilhete.');
+      const msg = 'Erro de conexão ao comprar bilhete.';
+      setNotificationStatusNotice(msg);
       setTimeout(() => setNotificationStatusNotice(null), 4000);
+      toast.error('Falha na compra', msg);
     } finally {
       setIsSubmitting(false);
     }
@@ -481,8 +490,10 @@ export const EventsView: React.FC<EventsViewProps> = ({
       return;
     }
     if (!('Notification' in window)) {
-      setNotificationStatusNotice('O seu navegador não suporta notificações de sistema. Os alertas aparecerão na interface do Guigui.');
+      const msg = 'O seu navegador não suporta notificações de sistema. Os alertas aparecerão na interface do Guigui.';
+      setNotificationStatusNotice(msg);
       setTimeout(() => setNotificationStatusNotice(null), 4000);
+      toast.info('Notificações do navegador', msg);
       return;
     }
 
@@ -765,12 +776,10 @@ export const EventsView: React.FC<EventsViewProps> = ({
       {/* TAB 1: ALL EVENTS GRID */}
       {activeTab === 'all' && (
         loading ? (
-          <div
-            role="status"
-            className="flex flex-col items-center justify-center gap-3 rounded-3xl border border-[var(--color-border-subtle)] bg-white py-16 dark:border-slate-700 dark:bg-slate-900"
-          >
-            <Loader2 className="h-6 w-6 animate-spin text-[var(--color-green-700)]" aria-hidden="true" />
-            <p className="text-sm font-bold text-slate-600 dark:text-slate-300">A carregar os eventos da agenda...</p>
+          <div role="status" aria-label="A carregar eventos" className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <SkeletonCard key={`sk-event-${i}`} withImage imageHeight="10rem" lines={3} />
+            ))}
           </div>
         ) : agendaEvents.length === 0 ? (
           <EmptyState

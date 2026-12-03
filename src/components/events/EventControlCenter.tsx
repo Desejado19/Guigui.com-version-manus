@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { SkeletonList } from '../../ui';
 import {
   AlertTriangle,
   BarChart3,
@@ -24,6 +25,7 @@ import { formatCurrencyXOF } from '../../utils/i18n';
 import type { EventItem } from '../../types';
 import { AdminPagination } from '../admin/AdminPagination';
 import { usePaginatedList } from '../../hooks/usePaginatedList';
+import { useToast } from '../../ui/ToastContext';
 import { Button, Card, EmptyState } from '../ui';
 import { TicketScannerView } from '../TicketScannerView';
 import { TicketTypesEditor } from './TicketTypesEditor';
@@ -356,6 +358,7 @@ export const EventControlCenter: React.FC<{
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<EventControlTab>(initialTab);
   const [notice, setNotice] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
+  const toast = useToast();
   const [exporting, setExporting] = useState<string | null>(null);
   const [sections, setSections] = useState<string[]>(EXPORT_OPTIONS.map((option) => option.key));
 
@@ -463,6 +466,7 @@ export const EventControlCenter: React.FC<{
     const selected = overrideSections ?? sections;
     if (selected.length === 0) {
       setNotice({ tone: 'error', text: 'Selecione pelo menos uma secção para exportar.' });
+      toast.warning('Exportação', 'Selecione pelo menos uma secção para exportar.');
       return;
     }
     setExporting(format);
@@ -482,8 +486,10 @@ export const EventControlCenter: React.FC<{
         `evento-${eventId}.${format}`,
       );
       setNotice({ tone: 'success', text: `Exportação ${format.toUpperCase()} gerada com os dados atuais do evento.` });
+      toast.success('Exportação concluída', `Exportação ${format.toUpperCase()} gerada com os dados atuais do evento.`);
     } catch (exportError) {
       setNotice({ tone: 'error', text: exportError instanceof Error ? exportError.message : 'Falha ao exportar.' });
+      toast.error('Falha na exportação', exportError instanceof Error ? exportError.message : 'Falha ao exportar.');
     } finally {
       setExporting(null);
     }
@@ -604,9 +610,9 @@ export const EventControlCenter: React.FC<{
 
         <div className="max-h-[74vh] overflow-y-auto p-3 sm:p-4">
           {loading && !data ? (
-            <p className="flex items-center gap-2 p-4 text-[11px] font-bold text-slate-500">
-              <Loader2 className="h-4 w-4 animate-spin" /> A carregar dados do evento…
-            </p>
+            <div className="p-4">
+              <SkeletonList items={4} withAvatar={false} lines={2} />
+            </div>
           ) : null}
 
           {error ? (

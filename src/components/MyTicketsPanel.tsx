@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import type { Language } from '../types';
 import { getTranslation } from '../utils/i18n';
-import { Button, Card, EmptyState } from './ui';
+import { Button, Card, EmptyState, SkeletonCard } from './ui';
 import { QRCodeDisplay } from './QRCodeDisplay';
 import { AdminPagination } from './admin/AdminPagination';
 import { buildTicketPdf, ticketPdfFileName } from '../utils/ticketPdf';
@@ -417,13 +417,9 @@ export const MyTicketsPanel: React.FC<{
       )}
 
       {loading ? (
-        <div className="mt-4 grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3" aria-hidden="true">
-          {[0, 1, 2, 3, 4, 5].map((index) => (
-            <div key={index} className="animate-pulse rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-bg-subtle)] p-3">
-              <div className="h-3 w-2/3 rounded bg-[var(--color-border-subtle)]" />
-              <div className="mt-2 h-2.5 w-1/3 rounded bg-[var(--color-border-subtle)]" />
-              <div className="mt-2 h-2.5 w-1/2 rounded bg-[var(--color-border-subtle)]" />
-            </div>
+        <div className="mt-4 grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3" aria-hidden="true" role="status" aria-label="A carregar bilhetes">
+          {Array.from({ length: 6 }).map((_, index) => (
+            <SkeletonCard key={`sk-ticket-${index}`} lines={3} />
           ))}
         </div>
       ) : tickets.length === 0 ? (

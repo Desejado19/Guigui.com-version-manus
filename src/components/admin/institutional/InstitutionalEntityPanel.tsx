@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react'
 import { ConfirmModal } from '../../../ui/ConfirmModal'
+import { SkeletonList } from '../../../ui'
 import { ArrowDown, ArrowUp, Eye, EyeOff, History, Plus, RotateCcw, Trash2 } from 'lucide-react'
 import { Button } from '../../ui/Button'
 import { usePaginatedList } from '../../../hooks/usePaginatedList'
@@ -371,7 +372,7 @@ export const InstitutionalEntityPanel: React.FC<{
             </button>
           </div>
           {versionsLoading ? (
-            <p className="mt-2 text-[11px] font-bold text-slate-500">A carregar histórico…</p>
+            <SkeletonList items={3} withAvatar={false} lines={1} className="mt-2" />
           ) : versions.length === 0 ? (
             <p className="mt-2 text-[11px] text-slate-500">Ainda não existem versões guardadas para este documento.</p>
           ) : (

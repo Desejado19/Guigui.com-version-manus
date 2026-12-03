@@ -34,6 +34,7 @@ import {
 import { useLocationCatalog } from '../../hooks/useLocationCatalog';
 import type { BusinessProfileNotApplicableField } from '../../types';
 import type { BusinessProfileRequiredField } from '../../utils/businessProfile';
+import { useToast } from '../../ui/ToastContext';
 
 interface ClientBusinessProfileProps {
   business: Business;
@@ -91,6 +92,7 @@ export const ClientBusinessProfile: React.FC<ClientBusinessProfileProps> = ({
   const [isSaved, setIsSaved] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
+  const toast = useToast();
   const [showPreview, setShowPreview] = useState(false);
 
   useEffect(() => {
@@ -252,7 +254,9 @@ export const ClientBusinessProfile: React.FC<ClientBusinessProfileProps> = ({
     event.preventDefault();
     const trimmedDescription = description.trim();
     if (trimmedDescription.length < BUSINESS_PROFILE_DESCRIPTION_MIN_LENGTH) {
-      setSaveError(`A descrição da empresa é obrigatória e deve ter pelo menos ${BUSINESS_PROFILE_DESCRIPTION_MIN_LENGTH} caracteres.`);
+      const msg = `A descrição da empresa é obrigatória e deve ter pelo menos ${BUSINESS_PROFILE_DESCRIPTION_MIN_LENGTH} caracteres.`;
+      setSaveError(msg);
+      toast.warning('Descrição insuficiente', msg);
       return;
     }
     const updated: Business = {
@@ -288,9 +292,12 @@ export const ClientBusinessProfile: React.FC<ClientBusinessProfileProps> = ({
     try {
       await onUpdateBusiness(updated);
       setIsSaved(true);
+      toast.success('Perfil guardado', 'As alterações foram guardadas.');
       window.setTimeout(() => setIsSaved(false), 4000);
     } catch (error) {
-      setSaveError(error instanceof Error ? error.message : 'Não foi possível guardar o perfil da empresa.');
+      const msg = error instanceof Error ? error.message : 'Não foi possível guardar o perfil da empresa.';
+      setSaveError(msg);
+      toast.error('Falha ao guardar', msg);
     } finally {
       setIsSaving(false);
     }

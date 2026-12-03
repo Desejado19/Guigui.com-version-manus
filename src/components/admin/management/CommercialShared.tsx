@@ -1,11 +1,12 @@
 import React from 'react';
 import { Loader2, X } from 'lucide-react';
+import { SkeletonList } from '../../../ui';
 import { ManagementActionButton, ManagementPage, type ManagementKpi } from './ManagementUi';
 import { commercialStatusLabel } from './commercialApi';
 
 export const CommercialLoading: React.FC<{ label?: string }> = ({ label = 'A carregar o catálogo comercial…' }) => (
-  <div className="flex items-center justify-center gap-2 rounded-2xl border border-[var(--color-border-default)] bg-white p-8 text-[11px] font-bold text-slate-500 shadow-sm">
-    <Loader2 className="h-4 w-4 animate-spin" /> {label}
+  <div className="rounded-2xl border border-[var(--color-border-default)] bg-white p-4 shadow-sm">
+    <SkeletonList items={5} withAvatar={false} lines={2} />
   </div>
 );
 

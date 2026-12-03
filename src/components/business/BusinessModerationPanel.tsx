@@ -1,4 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { SkeletonList } from '../ui';
+import { useToast } from '../../ui/ToastContext';
 import { AlertTriangle, CheckCircle2, Clock, Loader2, RefreshCw, Send, ShieldCheck, XCircle } from 'lucide-react';
 
 type SubmissionStatus =
@@ -71,6 +73,7 @@ export const BusinessModerationPanel: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const toast = useToast();
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [resubmitting, setResubmitting] = useState<string | null>(null);
 
@@ -98,6 +101,7 @@ export const BusinessModerationPanel: React.FC = () => {
     const changesNote = (notes[submission.id] || '').trim();
     if (changesNote.length < 5) {
       setError('Descreva as alterações efetuadas (mínimo 5 caracteres).');
+      toast.warning('Alterações insuficientes', 'Descreva as alterações efetuadas (mínimo 5 caracteres).');
       return;
     }
     setResubmitting(submission.id);
@@ -112,11 +116,15 @@ export const BusinessModerationPanel: React.FC = () => {
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data?.error || 'Não foi possível reenviar a submissão.');
-      setNotice(`Submissão "${submission.title}" reenviada para aprovação.`);
+      const msg = `Submissão "${submission.title}" reenviada para aprovação.`;
+      setNotice(msg);
+      toast.success('Submissão reenviada', msg);
       setNotes((prev) => ({ ...prev, [submission.id]: '' }));
       await load();
     } catch (resubmitError) {
-      setError(resubmitError instanceof Error ? resubmitError.message : 'Erro ao reenviar a submissão.');
+      const msg = resubmitError instanceof Error ? resubmitError.message : 'Erro ao reenviar a submissão.';
+      setError(msg);
+      toast.error('Falha ao reenviar', msg);
     } finally {
       setResubmitting(null);
     }
@@ -177,9 +185,7 @@ export const BusinessModerationPanel: React.FC = () => {
       )}
 
       {loading ? (
-        <div className="flex items-center justify-center gap-2 p-6 text-xs font-bold text-slate-500">
-          <Loader2 className="h-4 w-4 animate-spin" /> A carregar…
-        </div>
+        <SkeletonList items={4} withAvatar={false} lines={2} className="p-2" />
       ) : items.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-[var(--color-border-default)] p-6 text-center text-[11px] text-slate-500">
           Ainda não existem submissões para esta conta.

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ConfirmModal } from '../../ui/ConfirmModal';
+import { SkeletonList } from '../../ui';
 import {
   AlertTriangle,
   Check,
@@ -17,6 +18,7 @@ import {
   X,
 } from 'lucide-react';
 import type { Business, BusinessTeamMember, Language, TeamAction, TeamModuleAccess, TeamAccessStatus, UserProfile } from '../../types';
+import { useToast } from '../../ui/ToastContext';
 import {
   BUSINESS_ACCESS_MODULES,
   BUSINESS_ACCESS_PRESETS,
@@ -197,6 +199,7 @@ export const TeamAccessHub: React.FC<TeamAccessHubProps> = ({ business, currentU
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const toast = useToast();
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [formOpen, setFormOpen] = useState(false);
@@ -328,11 +331,14 @@ export const TeamAccessHub: React.FC<TeamAccessHubProps> = ({ business, currentU
         delivery?: { mode: 'sent' | 'simulated'; activationUrl: string };
       };
       if (!response.ok) {
-        setError(payload.error || 'Não foi possível guardar o colaborador.');
+        const msg = payload.error || 'Não foi possível guardar o colaborador.';
+        setError(msg);
+        toast.error('Falha ao guardar', msg);
         return;
       }
       if (editing) {
         setNotice('Acessos do colaborador actualizados.');
+        toast.success('Colaborador actualizado', 'Acessos do colaborador actualizados.');
       } else if (sendInvite) {
         const delivery = payload.delivery;
         setInviteLink(delivery?.activationUrl ?? null);
@@ -346,7 +352,9 @@ export const TeamAccessHub: React.FC<TeamAccessHubProps> = ({ business, currentU
       resetForm();
       await load();
     } catch {
-      setError('Falha de rede ao guardar o colaborador.');
+      const msg = 'Falha de rede ao guardar o colaborador.';
+      setError(msg);
+      toast.error('Falha ao guardar', msg);
     } finally {
       setBusy(false);
     }
@@ -677,7 +685,7 @@ export const TeamAccessHub: React.FC<TeamAccessHubProps> = ({ business, currentU
         </div>
 
         {loading ? (
-          <p className="mt-4 text-xs font-bold text-slate-500 dark:text-slate-400">A carregar equipa…</p>
+          <SkeletonList items={4} withAvatar={false} lines={2} className="mt-4" />
         ) : filtered.length === 0 ? (
           <div className="mt-3 rounded-2xl border border-dashed border-[var(--color-border-default)] bg-slate-50 p-6 text-center dark:border-slate-700 dark:bg-slate-900">
             <Users className="mx-auto h-6 w-6 text-slate-500" />

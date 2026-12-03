@@ -26,7 +26,7 @@ import {
   Users,
   Wrench,
 } from 'lucide-react'
-import { Button } from '../../ui/Button'
+import { SkeletonList } from '../../../ui';import { Button } from '../../ui/Button'
 import { usePaginatedList } from '../../../hooks/usePaginatedList'
 import { AdminPagination } from '../AdminPagination'
 import { InstitutionalEntityPanel } from './InstitutionalEntityPanel'
@@ -434,9 +434,7 @@ const AuditPanel: React.FC = () => {
       </div>
 
       {loading && (
-        <p className="flex items-center gap-2 text-[11px] font-bold text-slate-500">
-          <Loader2 className="h-3.5 w-3.5 animate-spin" /> A carregar histórico…
-        </p>
+        <SkeletonList items={3} withAvatar={false} lines={1} />
       )}
       {error && (
         <p className="rounded-xl border border-[var(--tone-danger-border)] bg-[var(--tone-danger-bg)] px-3 py-2 text-[11px] font-bold text-[var(--tone-danger-text)]">{error}</p>
@@ -807,8 +805,8 @@ export const InstitutionalManagementPage: React.FC<{ onBack?: () => void }> = ({
       )}
 
       {busy && !data && (
-        <div className="flex items-center gap-2 rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] p-5 text-[11px] font-bold text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
-          <Loader2 className="h-4 w-4 animate-spin" /> A carregar módulo institucional…
+        <div className="rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] p-4 dark:border-slate-700 dark:bg-slate-900">
+          <SkeletonList items={4} withAvatar={false} lines={2} />
         </div>
       )}
 

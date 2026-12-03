@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ConfirmModal } from '../../../ui/ConfirmModal';
 import { FormModal } from '../../../ui/FormModal';
+import { SkeletonList } from '../../../ui';
 import { Activity, Download, Eye, KeyRound, Mail, MapPin, Phone, ShieldCheck, ShieldOff, UserRound, X } from 'lucide-react';
 import { AdminPagination } from '../AdminPagination';
 import { exportManagementCsv, exportManagementPdf } from './managementExports';
@@ -440,7 +441,7 @@ export const CitizensManagementPage: React.FC<{ mode: CitizenMode; onBack: () =>
   ];
 
   const renderDetail = () => {
-    if (detailLoading) return <div className="py-10 text-center text-[11px] font-bold text-slate-500">A carregar ficha…</div>;
+    if (detailLoading) return <div className="py-4"><SkeletonList items={3} withAvatar={false} lines={2} /></div>;
     if (detailError) return <div role="alert" className="rounded-xl border border-[var(--tone-danger-border)] bg-[var(--tone-danger-bg)] p-3 text-[11px] font-bold text-[var(--tone-danger-text)]">{detailError}</div>;
     if (!detail) return null;
     const user = detail.user;
@@ -551,7 +552,7 @@ export const CitizensManagementPage: React.FC<{ mode: CitizenMode; onBack: () =>
         ) : (
           <div className="space-y-4">
             {activityLoading ? (
-              <p className="py-6 text-center text-[11px] text-slate-500">A carregar histórico…</p>
+              <SkeletonList items={3} withAvatar={false} lines={1} />
             ) : (
               <>
                 <div className="max-h-[45vh] space-y-2 overflow-y-auto pr-1">

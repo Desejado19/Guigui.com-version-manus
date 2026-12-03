@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { SkeletonDashboard, SkeletonList } from '../ui';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -21,6 +22,7 @@ import {
   Wrench,
 } from 'lucide-react';
 import { downloadCSV, downloadPDFReport } from '../../utils/exportHelpers';
+import { useToast } from '../../ui/ToastContext';
 
 type Priority = 'critical' | 'high' | 'medium' | 'low';
 type FindingStatus = 'identified' | 'analyzing' | 'fixing' | 'fixed' | 'validating' | 'resolved' | 'reopened';
@@ -137,6 +139,7 @@ export const AdminQualityAuditHub: React.FC = () => {
   const [detailLoading, setDetailLoading] = useState(false);
   const [running, setRunning] = useState(false);
   const [error, setError] = useState('');
+  const toast = useToast();
   const [message, setMessage] = useState('');
   const [search, setSearch] = useState('');
   const [moduleFilter, setModuleFilter] = useState('all');
@@ -154,7 +157,9 @@ export const AdminQualityAuditHub: React.FC = () => {
     try {
       const response = await fetch(`/api/admin/quality-audit/runs/${encodeURIComponent(id)}`, { credentials: 'include' });
       if (!response.ok) {
-        setError(response.status === 503 ? 'Base de dados indisponível para a auditoria.' : 'Não foi possível carregar o relatório selecionado.');
+        const msg1 = response.status === 503 ? 'Base de dados indisponível para a auditoria.' : 'Não foi possível carregar o relatório selecionado.';
+        setError(msg1);
+        toast.error('Falha ao carregar', msg1);
         setSelectedRun(null);
         return;
       }
@@ -163,6 +168,7 @@ export const AdminQualityAuditHub: React.FC = () => {
       setSelectedRunId(data.run.id);
     } catch {
       setError('Falha de rede ao carregar o relatório de auditoria.');
+      toast.error('Falha de rede', 'Falha de rede ao carregar o relatório de auditoria.');
     } finally {
       setDetailLoading(false);
     }
@@ -174,7 +180,9 @@ export const AdminQualityAuditHub: React.FC = () => {
     try {
       const response = await fetch('/api/admin/quality-audit/runs?limit=30', { credentials: 'include' });
       if (!response.ok) {
-        setError(response.status === 503 ? 'Base de dados indisponível para a auditoria.' : 'Não foi possível carregar as execuções de auditoria.');
+        const msg2 = response.status === 503 ? 'Base de dados indisponível para a auditoria.' : 'Não foi possível carregar as execuções de auditoria.';
+        setError(msg2);
+        toast.error('Falha ao carregar', msg2);
         setRuns([]);
         setSelectedRun(null);
         return;
@@ -186,6 +194,7 @@ export const AdminQualityAuditHub: React.FC = () => {
       if (targetId) await loadRun(targetId);
     } catch {
       setError('Falha de rede ao carregar as execuções de auditoria.');
+      toast.error('Falha de rede', 'Falha de rede ao carregar as execuções de auditoria.');
     } finally {
       setLoading(false);
     }
@@ -208,7 +217,9 @@ export const AdminQualityAuditHub: React.FC = () => {
       });
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
-        setError((data as { error?: string }).error || 'Não foi possível executar as verificações automáticas.');
+        const msg3 = (data as { error?: string }).error || 'Não foi possível executar as verificações automáticas.';
+        setError(msg3);
+        toast.error('Falha na execução', msg3);
         return;
       }
       const data = await response.json() as { run: QualityRun };
@@ -216,6 +227,7 @@ export const AdminQualityAuditHub: React.FC = () => {
       await loadRuns(data.run.id);
     } catch {
       setError('Falha de rede ao executar as verificações.');
+      toast.error('Falha de rede', 'Falha de rede ao executar as verificações.');
     } finally {
       setRunning(false);
     }
@@ -234,7 +246,9 @@ export const AdminQualityAuditHub: React.FC = () => {
       });
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
-        setError((data as { error?: string }).error || 'Não foi possível atualizar o estado do problema.');
+        const msg4 = (data as { error?: string }).error || 'Não foi possível atualizar o estado do problema.';
+        setError(msg4);
+        toast.error('Falha na atualização', msg4);
         return;
       }
       setMessage(`Estado de ${finding.code} atualizado para ${STATUS_META[status].label}.`);
@@ -246,6 +260,7 @@ export const AdminQualityAuditHub: React.FC = () => {
       }
     } catch {
       setError('Falha de rede ao atualizar o problema.');
+      toast.error('Falha de rede', 'Falha de rede ao atualizar o problema.');
     } finally {
       setUpdatingId(null);
     }
@@ -443,10 +458,7 @@ export const AdminQualityAuditHub: React.FC = () => {
       </div>
 
       {loading && !selectedRun ? (
-        <div className="flex items-center justify-center rounded-2xl border border-[var(--color-border-default)] bg-white px-4 py-16 text-slate-500 dark:border-slate-700 dark:bg-slate-900">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-          A carregar a auditoria de qualidade…
-        </div>
+        <SkeletonDashboard kpis={4} tableRows={5} className="mt-4" />
       ) : !selectedRun ? (
         <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-4 py-14 text-center dark:border-slate-700 dark:bg-slate-900">
           <Database className="mx-auto mb-3 h-8 w-8 text-slate-300" />
@@ -633,7 +645,7 @@ export const AdminQualityAuditHub: React.FC = () => {
 
             <div className="mt-3 space-y-2">
               {detailLoading && (
-                <div className="flex items-center justify-center py-6 text-slate-500"><Loader2 className="mr-2 h-4 w-4 animate-spin" />A carregar detalhe…</div>
+                <SkeletonList items={3} withAvatar={false} lines={2} className="mt-2" />
               )}
               {!detailLoading && filteredFindings.length === 0 && (
                 <div className="rounded-xl border border-dashed border-slate-300 px-4 py-10 text-center text-slate-500 dark:border-slate-700">

@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { CheckCircle2, Clock3, LifeBuoy, Send, ShieldCheck, Tag, Layers } from 'lucide-react';
 import { Business, Language, SupportRequest, SupportCategory } from '../../types';
 import { getTranslation } from '../../utils/i18n';
+import { useToast } from '../../ui/ToastContext';
 
 interface AdminSupportHubProps {
   supportRequests: SupportRequest[];
@@ -51,6 +52,7 @@ export const AdminSupportHub: React.FC<AdminSupportHubProps> = ({
   const [selectedId, setSelectedId] = useState<string | null>(supportRequests[0]?.id || null);
   const [replyText, setReplyText] = useState('');
   const threadRef = useRef<HTMLDivElement | null>(null);
+  const toast = useToast();
 
   useEffect(() => {
     if (focusSupportId && supportRequests.some((request) => request.id === focusSupportId)) setSelectedId(focusSupportId);
@@ -75,6 +77,7 @@ export const AdminSupportHub: React.FC<AdminSupportHubProps> = ({
     event.preventDefault();
     if (!selected || !replyText.trim()) return;
     onReplySupport(selected.id, replyText.trim());
+    toast.success('Resposta enviada', 'A resposta foi registada no ticket.');
     setReplyText('');
   };
 

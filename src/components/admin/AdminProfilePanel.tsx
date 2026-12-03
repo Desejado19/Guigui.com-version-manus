@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { SkeletonList } from '../../ui';
 import {
   AlertCircle,
   Bell,
@@ -24,6 +25,7 @@ import type { Language, NotificationPreferences, UserProfile } from '../../types
 import { getTranslation } from '../../utils/i18n';
 import { NotificationPreferencesPanel } from '../NotificationPreferencesPanel';
 import { ChangePasswordCard } from '../security/ChangePasswordCard';
+import { useToast } from '../../ui/ToastContext';
 
 type ThemeMode = 'light' | 'dark' | 'auto';
 
@@ -152,6 +154,7 @@ const MfaCard: React.FC<{ email: string }> = ({ email }) => {
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
+  const toast = useToast();
 
   const loadStatus = useCallback(async () => {
     try {
@@ -210,8 +213,10 @@ const MfaCard: React.FC<{ email: string }> = ({ email }) => {
       setSetup(null);
       setCode('');
       setNotice({ tone: 'success', text: '2FA activada. No próximo início de sessão será pedido o código.' });
+      toast.success('2FA activada', 'No próximo início de sessão será pedido o código.');
     } catch (error) {
       setNotice({ tone: 'error', text: error instanceof Error ? error.message : 'Não foi possível activar o 2FA.' });
+      toast.error('Falha no 2FA', error instanceof Error ? error.message : 'Não foi possível activar o 2FA.');
     } finally {
       setBusy(false);
     }
@@ -324,6 +329,7 @@ export const AdminProfilePanel: React.FC<AdminProfilePanelProps> = ({
   }));
   const [savingProfile, setSavingProfile] = useState(false);
   const [profileNotice, setProfileNotice] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
+  const toast = useToast();
 
   const [sessions, setSessions] = useState<StaffSession[] | null>(null);
   const [sessionsLoading, setSessionsLoading] = useState(true);
@@ -451,8 +457,10 @@ export const AdminProfilePanel: React.FC<AdminProfilePanelProps> = ({
         avatarUrl: draft.avatarUrl.trim(),
       });
       setProfileNotice({ tone: 'success', text: 'Perfil atualizado.' });
+      toast.success('Perfil atualizado', 'As alterações foram guardadas.');
     } catch (error) {
       setProfileNotice({ tone: 'error', text: error instanceof Error ? error.message : 'Não foi possível guardar o perfil.' });
+      toast.error('Falha ao guardar', error instanceof Error ? error.message : 'Não foi possível guardar o perfil.');
     } finally {
       setSavingProfile(false);
     }
@@ -466,8 +474,10 @@ export const AdminProfilePanel: React.FC<AdminProfilePanelProps> = ({
       if (!response.ok) throw new Error('Não foi possível terminar esta sessão.');
       setSessions((previous) => (previous ?? []).filter((session) => session.id !== sessionId));
       setSessionNotice({ tone: 'success', text: 'Sessão terminada.' });
+      toast.success('Sessão terminada', 'A sessão foi encerrada.');
     } catch (error) {
       setSessionNotice({ tone: 'error', text: error instanceof Error ? error.message : 'Falha ao terminar a sessão.' });
+      toast.error('Falha na sessão', error instanceof Error ? error.message : 'Falha ao terminar a sessão.');
     } finally {
       setSessionBusy(null);
     }
@@ -658,9 +668,7 @@ export const AdminProfilePanel: React.FC<AdminProfilePanelProps> = ({
 
           <div className="mt-3 space-y-2">
             {sessionsLoading ? (
-              <p className="flex items-center gap-2 text-[11px] font-semibold text-[var(--color-text-muted)]">
-                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> A carregar sessões…
-              </p>
+              <SkeletonList items={3} withAvatar={false} lines={1} />
             ) : (sessions ?? []).length === 0 ? (
               <p className="text-[11px] font-semibold text-[var(--color-text-muted)]">Não há sessões ativas registadas.</p>
             ) : (
@@ -748,7 +756,7 @@ export const AdminProfilePanel: React.FC<AdminProfilePanelProps> = ({
           <div className="space-y-2">
             <p className={labelClass}>Atividade de acesso</p>
             {events === null ? (
-              <p className="text-[11px] font-semibold text-[var(--color-text-muted)]">A carregar…</p>
+              <SkeletonList items={3} withAvatar={false} lines={1} />
             ) : events.length === 0 ? (
               <p className="text-[11px] font-semibold text-[var(--color-text-muted)]">Sem eventos de segurança registados.</p>
             ) : (

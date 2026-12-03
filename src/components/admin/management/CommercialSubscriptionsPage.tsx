@@ -30,6 +30,7 @@ import {
   type SubscriptionDetail,
   type SubscriptionEntitlements,
 } from './commercialApi';
+import { useToast } from '../../../ui/ToastContext';
 
 const limitText = (value: number | 'unlimited' | 'negotiated' | null) => (
   value === 'unlimited' ? 'Ilimitado' : value === 'negotiated' ? 'Negociado' : value === null ? '—' : String(value)
@@ -44,6 +45,7 @@ export const CommercialSubscriptionsPage: React.FC<{ onBack: () => void }> = ({ 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const toast = useToast();
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('all');
   const [query, setQuery] = useState('');
@@ -152,10 +154,13 @@ export const CommercialSubscriptionsPage: React.FC<{ onBack: () => void }> = ({ 
       );
       setPlanChangeOpen(false);
       setNotice(`Plano alterado para ${result.planName} (${result.changeType}). Nova fotografia contratual guardada e auditada.`);
+      toast.success('Plano alterado', `Plano alterado para ${result.planName} (${result.changeType}).`);
       await openDetail(detail.subscription.id);
       await load();
     } catch (planError) {
-      setError((planError as Error).message);
+      const msg = (planError as Error).message;
+      setError(msg);
+      toast.error('Falha ao alterar plano', msg);
     } finally {
       setBusy(false);
     }
@@ -203,10 +208,13 @@ export const CommercialSubscriptionsPage: React.FC<{ onBack: () => void }> = ({ 
       });
       setExceptionsOpen(false);
       setNotice('Exceções comerciais guardadas. A fotografia contratual e o histórico foram preservados.');
+      toast.success('Exceções guardadas', 'Exceções comerciais guardadas.');
       await openDetail(detail.subscription.id);
       await load();
     } catch (exceptionError) {
-      setError((exceptionError as Error).message);
+      const msg = (exceptionError as Error).message;
+      setError(msg);
+      toast.error('Falha ao guardar exceções', msg);
     } finally {
       setBusy(false);
     }
@@ -238,10 +246,13 @@ export const CommercialSubscriptionsPage: React.FC<{ onBack: () => void }> = ({ 
       });
       setRenewOpen(false);
       setNotice('Renovação registada. A nova fotografia contratual foi guardada.');
+      toast.success('Renovação registada', 'Renovação registada com sucesso.');
       await openDetail(detail.subscription.id);
       await load();
     } catch (renewError) {
-      setError((renewError as Error).message);
+      const msg = (renewError as Error).message;
+      setError(msg);
+      toast.error('Falha na renovação', msg);
     } finally {
       setBusy(false);
     }

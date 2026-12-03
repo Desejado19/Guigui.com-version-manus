@@ -1,5 +1,6 @@
 import React from 'react';
 import { AlertTriangle, CircleCheck, CircleDashed, Info, Loader2 } from 'lucide-react';
+import { SkeletonList } from '../../../ui';
 import { usePaginatedList } from '../../../hooks/usePaginatedList';
 import { AdminPagination } from '../AdminPagination';
 import { SYSTEM_STATUS_LABELS } from './systemApi';
@@ -65,9 +66,8 @@ export const SystemMessage: React.FC<{ tone?: 'error' | 'warning' | 'info' | 'su
 };
 
 export const SystemLoading: React.FC<{ label?: string }> = ({ label = 'A recolher dados reais…' }) => (
-  <div className="flex items-center justify-center gap-2 rounded-2xl border border-[var(--color-border-default)] bg-white p-10 text-[11px] font-bold text-slate-500">
-    <Loader2 className="h-4 w-4 animate-spin" />
-    {label}
+  <div className="rounded-2xl border border-[var(--color-border-default)] bg-white p-4">
+    <SkeletonList items={4} withAvatar={false} lines={2} />
   </div>
 );
 

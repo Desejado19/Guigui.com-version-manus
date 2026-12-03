@@ -178,9 +178,9 @@ export const TicketPurchaseModal: React.FC<TicketPurchaseModalProps> = ({
 
   return (
     <Modal open={isOpen} onClose={onClose} size="lg" showCloseButton={false} className="ticket-purchase-modal ticket-surface max-h-[calc(100dvh-2rem)] overflow-y-auto">
-
+      <div className="-mx-5 -my-4">
         {/* Banner do evento (foto + metadata escura) */}
-        <div className="ticket-purchase-header relative overflow-hidden -mx-5 -mt-4 mb-4 rounded-t-[var(--radius-2xl)] bg-[var(--color-green-950)]">
+        <div className="ticket-purchase-header relative overflow-hidden rounded-t-[var(--radius-2xl)] bg-[var(--color-green-950)]">
           <img
             src={event?.coverImage || 'https://placehold.co/1200x400/0a1f16/ffffff?text=Sem+cobrir'}
             alt={event?.title || 'Banner do evento'}
@@ -477,6 +477,7 @@ export const TicketPurchaseModal: React.FC<TicketPurchaseModalProps> = ({
             <span>{isSubmitting ? 'A processar...' : `Confirmar e Pagar ${total.toLocaleString('pt-PT')} XOF`}</span>
           </Button>
         </div>
+      </div>
     </Modal>
   );
 };

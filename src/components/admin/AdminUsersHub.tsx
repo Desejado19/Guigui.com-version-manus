@@ -1,4 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { useToast } from '../../ui/ToastContext';
+import { Skeleton } from '../../ui';
 import { Search, Users, ShieldCheck, Store, Loader2, Mail, Phone, MapPin, Building2 } from 'lucide-react';
 
 type UserRole = 'user' | 'business' | 'admin';
@@ -34,6 +36,7 @@ export const AdminUsersHub: React.FC = () => {
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const toast = useToast();
   const [search, setSearch] = useState('');
   const [role, setRole] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
@@ -53,7 +56,9 @@ export const AdminUsersHub: React.FC = () => {
       params.set('limit', '100');
       const response = await fetch(`/api/admin/users?${params.toString()}`, { credentials: 'include' });
       if (!response.ok) {
-        setError(response.status === 503 ? 'Base de dados indisponivel.' : 'Nao foi possivel carregar os utilizadores.');
+        const msg = response.status === 503 ? 'Base de dados indisponivel.' : 'Nao foi possivel carregar os utilizadores.';
+        setError(msg);
+        toast.error('Falha ao carregar', msg);
         setUsers([]);
         setTotal(0);
         return;
@@ -63,6 +68,7 @@ export const AdminUsersHub: React.FC = () => {
       setTotal(Number(data.total ?? 0));
     } catch {
       setError('Falha de rede ao carregar utilizadores.');
+      toast.error('Falha de rede', 'Falha de rede ao carregar utilizadores.');
     } finally {
       setLoading(false);
     }
@@ -122,9 +128,15 @@ export const AdminUsersHub: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--color-border-subtle)]">
-              {loading && (
-                <tr><td colSpan={5} className="px-4 py-10 text-center text-slate-400"><Loader2 className="w-5 h-5 animate-spin inline mr-2" />A carregar utilizadores...</td></tr>
-              )}
+              {loading && Array.from({ length: 6 }).map((_, rowIndex) => (
+                <tr key={`sk-${rowIndex}`} className="animate-pulse">
+                  <td className="px-4 py-3"><Skeleton height="0.875rem" width="70%" /></td>
+                  <td className="px-4 py-3"><Skeleton height="0.875rem" width="80%" /><div className="mt-1"><Skeleton height="0.625rem" width="50%" /></div></td>
+                  <td className="px-4 py-3"><Skeleton height="1.25rem" width="5rem" rounded="lg" /></td>
+                  <td className="px-4 py-3"><Skeleton height="0.875rem" width="60%" /></td>
+                  <td className="px-4 py-3"><Skeleton height="0.75rem" width="4rem" /></td>
+                </tr>
+              ))}
               {!loading && users.length === 0 && (
                 <tr><td colSpan={5} className="px-4 py-10 text-center text-slate-400">Nenhum utilizador encontrado para este filtro.</td></tr>
               )}

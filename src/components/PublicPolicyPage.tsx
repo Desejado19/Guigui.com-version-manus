@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { ArrowLeft, FileText, ShieldCheck } from 'lucide-react';
 import { Footer } from './Footer';
+import { SkeletonText } from '../ui';
 import type { Language } from '../types';
 import { useInstitutionalPublic } from '../hooks/useInstitutionalPublic';
 
@@ -66,7 +67,7 @@ export const PublicPolicyPage: React.FC<{ currentLang: Language }> = ({ currentL
 
       <main className="mx-auto max-w-4xl px-4 py-8">
         {loading ? (
-          <p className="text-[12px] font-bold text-slate-500">A carregar documentos oficiais…</p>
+          <SkeletonText lines={6} className="max-w-4xl" />
         ) : null}
 
         {unavailable ? (

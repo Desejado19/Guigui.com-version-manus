@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { SkeletonTable } from '../../ui';
 import {
   AlertTriangle,
   ArrowDownRight,
@@ -659,7 +660,7 @@ export const ClientReportsHub: React.FC<ClientReportsHubProps> = ({
         })}
       </div>
 
-      {loading && <p className="text-xs font-bold text-slate-500 dark:text-slate-400">A carregar dados do servidor…</p>}
+      {loading && <SkeletonTable rows={6} columns={4} className="mt-2" />}
 
       <section className="rounded-[var(--radius-xl)] border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] p-3.5 shadow-[var(--shadow-xs)] dark:border-slate-700 dark:bg-slate-800 sm:p-4">
         <div className="flex flex-wrap items-start justify-between gap-2">

@@ -19,6 +19,7 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import { Business, EventItem, Language, PurchaseOrder } from '../../types';
+import { useToast } from '../../ui/ToastContext';
 import { getTranslation } from '../../utils/i18n';
 import { downloadBuyerListCsv } from '../../utils/buyerListExport';
 import { EventControlCenter } from '../events/EventControlCenter';
@@ -109,6 +110,7 @@ export const ClientEventsManagement: React.FC<ClientEventsManagementProps> = ({
   const [allBuyersNotice, setAllBuyersNotice] = useState<string | null>(null);
   const [finance, setFinance] = useState<BusinessFinanceSnapshot | null>(null);
   const [financeError, setFinanceError] = useState('');
+  const toast = useToast();
 
   React.useEffect(() => {
     let cancelled = false;
@@ -176,6 +178,7 @@ export const ClientEventsManagement: React.FC<ClientEventsManagementProps> = ({
     setShowCreateModal(false);
     setSuccessMsg(true);
     setTimeout(() => setSuccessMsg(false), 4000);
+    toast.success('Evento criado', `"${title}" foi registado como rascunho.`);
 
     // Reset Form
     setTitle('');

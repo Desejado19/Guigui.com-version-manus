@@ -1,4 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { useToast } from '../../ui/ToastContext';
+import { SkeletonList } from '../../ui';
 import { AlertTriangle, CheckCircle2, Clock, FileSearch, Filter, Loader2, RefreshCw, ShieldAlert, XCircle } from 'lucide-react';
 
 type SubmissionStatus =
@@ -102,6 +104,7 @@ export const CentralModerationPanel: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const toast = useToast();
   const [selected, setSelected] = useState<Submission | null>(null);
   const [reason, setReason] = useState('');
   const [acting, setActing] = useState<SubmissionAction | null>(null);
@@ -150,6 +153,7 @@ export const CentralModerationPanel: React.FC = () => {
     if (!selected) return;
     if ((action === 'reject' || action === 'request_changes') && reason.trim().length < 5) {
       setError('Indique uma justificação com pelo menos 5 caracteres.');
+      toast.warning('Justificação insuficiente', 'Indique uma justificação com pelo menos 5 caracteres.');
       return;
     }
     setActing(action);
@@ -165,12 +169,16 @@ export const CentralModerationPanel: React.FC = () => {
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data?.error || 'Não foi possível registar a decisão.');
       const updated = data.submission as Submission;
-      setNotice(`Decisão registada: ${STATUS_LABELS[updated.status] || updated.status}. O responsável foi notificado.`);
+      const msg = `Decisão registada: ${STATUS_LABELS[updated.status] || updated.status}. O responsável foi notificado.`;
+      setNotice(msg);
+      toast.success('Decisão registada', msg);
       setReason('');
       setSelected(updated);
       await load();
     } catch (decisionError) {
-      setError(decisionError instanceof Error ? decisionError.message : 'Erro ao registar a decisão.');
+      const msg = decisionError instanceof Error ? decisionError.message : 'Erro ao registar a decisão.';
+      setError(msg);
+      toast.error('Falha na decisão', msg);
     } finally {
       setActing(null);
     }
@@ -292,8 +300,8 @@ export const CentralModerationPanel: React.FC = () => {
 
       <div className="overflow-hidden rounded-2xl border border-[var(--color-border-default)] bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900">
         {loading ? (
-          <div className="flex items-center justify-center gap-2 p-8 text-xs font-bold text-slate-500">
-            <Loader2 className="h-4 w-4 animate-spin" /> A carregar submissões…
+          <div className="p-4">
+            <SkeletonList items={5} withAvatar={false} lines={2} />
           </div>
         ) : items.length === 0 ? (
           <div className="flex flex-col items-center gap-2 p-10 text-center text-xs text-slate-500">

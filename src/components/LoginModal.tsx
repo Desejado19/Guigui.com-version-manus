@@ -31,6 +31,7 @@ import { getBusinessProfileCompletion } from '../utils/businessProfile';
 import { useLocationCatalog } from '../hooks/useLocationCatalog';
 import { DEFAULT_SUBSCRIPTION_PLANS, getAnnualPlanPrice, getPlanById, limitLabel, normaliseSubscriptionPlans } from '../data/subscriptionCatalog';
 import { getTranslation } from '../utils/i18n';
+import { useToast } from '../ui/ToastContext';
 import { GOOGLE_SIGN_IN_URL, googleLoginErrorMessage, isGoogleSignInConfigured } from '../services/googleIdentity';
 import { Button } from './ui';
 
@@ -116,6 +117,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
   teamInviteToken,
 }) => {
   const t = (key: string, variables?: Record<string, string | number>) => getTranslation(currentLang, key, variables);
+  const toast = useToast();
   const { locations: bissauLocations } = useLocationCatalog();
   // Modal flow states: 'choice' (Step 0) -> 'login' (Step 1 Login) | 'register' (Step 1 Register)
   const [modalView, setModalView] = useState<'login' | 'register' | 'forgot' | 'team_invite'>('login');
@@ -332,9 +334,12 @@ export const LoginModal: React.FC<LoginModalProps> = ({
       }
       if (!response.ok || !payload.user) throw new Error(payload.error || t('requestFailed'));
       setPendingGoogleLink(null);
+      toast.success('Sessão iniciada', 'Bem-vindo de volta.');
       onLogin(payload.user as UserProfile);
     } catch (loginError) {
-      setError(loginError instanceof Error ? loginError.message : t('requestFailed'));
+      const msg = loginError instanceof Error ? loginError.message : t('requestFailed');
+      setError(msg);
+      toast.error('Falha no início de sessão', msg);
     }
   };
 
@@ -344,10 +349,11 @@ export const LoginModal: React.FC<LoginModalProps> = ({
     setResetMessage('');
     const response = await fetch('/api/auth/request-password-reset', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: resetEmail }) });
     const payload = await response.json().catch(() => ({}));
-    if (!response.ok) { setError(payload.error || t('requestFailed')); return; }
+    if (!response.ok) { setError(payload.error || t('requestFailed')); toast.error('Falha no pedido', payload.error || t('requestFailed')); return; }
     // O código chega por email; a resposta nunca o devolve.
     setResetToken('');
     setResetMessage(payload.message || t('auth.resetGenerated'));
+    toast.success('Pedido registado', payload.message || t('auth.resetGenerated'));
   };
 
   const handleResetPassword = async (event: React.FormEvent) => {

@@ -24,6 +24,8 @@ import {
 import { usePaginatedList } from '../../hooks/usePaginatedList';
 import { AdminPagination } from './AdminPagination';
 import { ConfirmModal } from '../../ui/ConfirmModal';
+import { SkeletonList } from '../../ui';
+import { useToast } from '../../ui/ToastContext';
 
 /**
  * Equipa administrativa da plataforma.
@@ -64,6 +66,7 @@ export const AdminTeamHub: React.FC<AdminTeamHubProps> = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const toast = useToast();
   const [query, setQuery] = useState('');
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<AdminStaffMember | null>(null);
@@ -198,14 +201,20 @@ export const AdminTeamHub: React.FC<AdminTeamHubProps> = () => {
       });
       const payload = await response.json().catch(() => ({})) as { error?: string };
       if (!response.ok) {
-        setError(payload.error || 'Não foi possível guardar o membro da equipa.');
+        const msg = payload.error || 'Não foi possível guardar o membro da equipa.';
+        setError(msg);
+        toast.error('Falha ao guardar', msg);
         return;
       }
-      setNotice(editing ? 'Acessos actualizados.' : `Conta administrativa de ${name} criada.`);
+      const successMsg = editing ? 'Acessos actualizados.' : `Conta administrativa de ${name} criada.`;
+      setNotice(successMsg);
+      toast.success('Membro guardado', successMsg);
       resetForm();
       await load();
     } catch {
-      setError('Falha de rede ao guardar o membro da equipa.');
+      const msg = 'Falha de rede ao guardar o membro da equipa.';
+      setError(msg);
+      toast.error('Falha ao guardar', msg);
     } finally {
       setBusy(false);
     }
@@ -222,13 +231,19 @@ export const AdminTeamHub: React.FC<AdminTeamHubProps> = () => {
       });
       if (!response.ok) {
         const payload = await response.json().catch(() => ({})) as { error?: string };
-        setError(payload.error || 'Não foi possível alterar o estado.');
+        const msg = payload.error || 'Não foi possível alterar o estado.';
+        setError(msg);
+        toast.error('Falha ao alterar', msg);
         return;
       }
-      setNotice(status === 'suspended' ? `${member.name} suspenso e sessões encerradas.` : `${member.name} reactivado.`);
+      const successMsg = status === 'suspended' ? `${member.name} suspenso e sessões encerradas.` : `${member.name} reactivado.`;
+      setNotice(successMsg);
+      toast.success('Estado alterado', successMsg);
       await load();
     } catch {
-      setError('Falha de rede ao alterar o estado.');
+      const msg = 'Falha de rede ao alterar o estado.';
+      setError(msg);
+      toast.error('Falha ao alterar', msg);
     } finally {
       setBusy(false);
     }
@@ -240,13 +255,19 @@ export const AdminTeamHub: React.FC<AdminTeamHubProps> = () => {
       const response = await fetch(`/api/admin/team/members/${member.id}`, { method: 'DELETE', credentials: 'include' });
       if (!response.ok) {
         const payload = await response.json().catch(() => ({})) as { error?: string };
-        setError(payload.error || 'Não foi possível revogar o acesso.');
+        const msg = payload.error || 'Não foi possível revogar o acesso.';
+        setError(msg);
+        toast.error('Falha ao revogar', msg);
         return;
       }
-      setNotice(`${member.name} deixou de ter acesso administrativo.`);
+      const successMsg = `${member.name} deixou de ter acesso administrativo.`;
+      setNotice(successMsg);
+      toast.success('Acesso revogado', successMsg);
       await load();
     } catch {
-      setError('Falha de rede ao revogar o acesso.');
+      const msg = 'Falha de rede ao revogar o acesso.';
+      setError(msg);
+      toast.error('Falha ao revogar', msg);
     } finally {
       setBusy(false);
     }
@@ -366,7 +387,7 @@ export const AdminTeamHub: React.FC<AdminTeamHubProps> = () => {
       </div>
 
       {loading ? (
-        <p className="text-xs font-bold text-slate-500">A carregar equipa…</p>
+        <SkeletonList items={4} withAvatar={false} lines={2} className="mt-2" />
       ) : filtered.length === 0 ? (
         <p className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-6 text-center text-xs font-bold text-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400">Sem contas administrativas.</p>
       ) : (

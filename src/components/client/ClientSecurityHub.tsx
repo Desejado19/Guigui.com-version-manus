@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ConfirmModal } from '../../ui/ConfirmModal';
+import { SkeletonList } from '../../ui';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -466,7 +467,7 @@ export const ClientSecurityHub: React.FC<ClientSecurityHubProps> = ({ business, 
           {sessionsError && <p role="alert" className="mt-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-800 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-200">{sessionsError}</p>}
 
           {sessionsLoading ? (
-            <p className="mt-4 text-xs font-bold text-slate-500 dark:text-slate-400">A carregar sessões…</p>
+            <SkeletonList items={3} withAvatar={false} lines={1} className="mt-4" />
           ) : sessions.length === 0 ? (
             <p className="mt-4 rounded-2xl bg-slate-50 p-4 text-center text-xs font-bold text-slate-500 dark:bg-slate-900 dark:text-slate-400">Nenhuma sessão activa registada.</p>
           ) : (
@@ -524,7 +525,7 @@ export const ClientSecurityHub: React.FC<ClientSecurityHubProps> = ({ business, 
           {eventsError && <p role="alert" className="mt-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-800 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-200">{eventsError}</p>}
 
           {eventsLoading ? (
-            <p className="mt-4 text-xs font-bold text-slate-500">A carregar histórico…</p>
+            <SkeletonList items={4} withAvatar={false} lines={1} className="mt-4" />
           ) : filteredEvents.length === 0 ? (
             <p className="mt-4 rounded-2xl bg-slate-50 p-4 text-center text-xs font-bold text-slate-500 dark:bg-slate-900 dark:text-slate-400">Sem operações registadas para os filtros actuais.</p>
           ) : (

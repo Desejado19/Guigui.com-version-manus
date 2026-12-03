@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { CheckCircle2, Loader2, ShieldCheck, XCircle } from 'lucide-react';
+import { SkeletonList } from '../ui';
 
 /**
  * Página de ativação de convite de colaborador.
@@ -116,9 +117,9 @@ export const TeamInviteActivation: React.FC<TeamInviteActivationProps> = ({ toke
         </header>
 
         {state === 'loading' && (
-          <p role="status" className="flex items-center gap-2 rounded-2xl border border-[var(--color-border-subtle)] bg-white p-5 text-sm font-bold dark:border-slate-700 dark:bg-slate-900">
-            <Loader2 className="h-4 w-4 animate-spin" /> A validar o convite…
-          </p>
+          <div role="status" className="rounded-2xl border border-[var(--color-border-subtle)] bg-white p-5 dark:border-slate-700 dark:bg-slate-900">
+            <SkeletonList items={3} withAvatar={false} lines={2} />
+          </div>
         )}
 
         {(state === 'unavailable' || state === 'error') && (

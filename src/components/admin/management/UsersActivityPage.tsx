@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import type { AuditLogCategory, AuditLogEntry, AuditSeverity } from '../../../types';
 import { AdminAuditLogsHub } from '../AdminAuditLogsHub';
+import { SkeletonList } from '../../../ui';
 import { ManagementActionButton, ManagementPage } from './ManagementUi';
 
 interface UsersActivityPageProps {
@@ -68,7 +69,9 @@ export const UsersActivityPage: React.FC<UsersActivityPageProps> = ({ onBack }) 
     >
       {error && <div role="alert" className="rounded-xl border border-[var(--tone-danger-border)] bg-[var(--tone-danger-bg)] px-3 py-2 text-[11px] font-bold text-[var(--tone-danger-text)]">{error}</div>}
       {loading && logs.length === 0 ? (
-        <div className="rounded-2xl border border-[var(--color-border-default)] bg-white p-8 text-center text-[11px] font-bold text-slate-500">A carregar histórico…</div>
+        <div className="rounded-2xl border border-[var(--color-border-default)] bg-white p-4">
+          <SkeletonList items={5} withAvatar={false} lines={1} />
+        </div>
       ) : (
         <AdminAuditLogsHub logs={logs} currentLang="pt" onRefreshLogs={() => void loadLogs()} />
       )}

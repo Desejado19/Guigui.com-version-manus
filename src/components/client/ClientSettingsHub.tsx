@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { SkeletonList } from '../../ui';
 import {
   AlertCircle,
   Building2,
@@ -660,9 +661,7 @@ function SecuritySection({ accountEmail }: { accountEmail?: string }) {
           </div>
 
           {loading ? (
-            <p className="flex items-center gap-2 text-xs font-semibold text-slate-500 dark:text-slate-400">
-              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> A carregar sessões…
-            </p>
+            <SkeletonList items={3} withAvatar={false} lines={1} />
           ) : sessions && sessions.length > 0 ? (
             <ul className="space-y-2">
               {sessions.map((session) => (
@@ -701,7 +700,7 @@ function SecuritySection({ accountEmail }: { accountEmail?: string }) {
         <div>
           <p className={labelClass}>Actividade recente de segurança</p>
           {loading ? (
-            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">A carregar…</p>
+            <SkeletonList items={3} withAvatar={false} lines={1} />
           ) : events && events.length > 0 ? (
             <ul className="space-y-1.5">
               {events.map((event) => (
