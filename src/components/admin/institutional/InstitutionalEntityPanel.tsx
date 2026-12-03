@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react'
+import { ConfirmModal } from '../../../ui/ConfirmModal'
 import { ArrowDown, ArrowUp, Eye, EyeOff, History, Plus, RotateCcw, Trash2 } from 'lucide-react'
 import { Button } from '../../ui/Button'
 import { usePaginatedList } from '../../../hooks/usePaginatedList'
@@ -60,6 +61,8 @@ export const InstitutionalEntityPanel: React.FC<{
   const [draft, setDraft] = useState<Record<string, string>>(() => emptyDraft(kind))
   const [visible, setVisible] = useState(true)
   const [busy, setBusy] = useState(false)
+  const [pendingRemove, setPendingRemove] = useState<EntityRow | null>(null)
+  const [pendingRestore, setPendingRestore] = useState<InstitutionalDocumentVersion | null>(null)
   const [query, setQuery] = useState('')
   // Histórico de versões (só para documentos legais).
   const [versionsFor, setVersionsFor] = useState<EntityRow | null>(null)
@@ -109,8 +112,7 @@ export const InstitutionalEntityPanel: React.FC<{
     }
   }
 
-  const remove = async (row: EntityRow) => {
-    if (!window.confirm(`Eliminar "${String(row[titleField] ?? ui.singular)}"?`)) return
+  const executeRemove = async (row: EntityRow) => {
     setBusy(true)
     try {
       await deleteEntity(kind, row.id)
@@ -121,6 +123,10 @@ export const InstitutionalEntityPanel: React.FC<{
     } finally {
       setBusy(false)
     }
+  }
+
+  const remove = (row: EntityRow) => {
+    setPendingRemove(row)
   }
 
   const move = async (row: EntityRow, direction: -1 | 1) => {
@@ -176,13 +182,11 @@ export const InstitutionalEntityPanel: React.FC<{
 
   const restoreVersion = async (version: InstitutionalDocumentVersion) => {
     if (!versionsFor) return
-    if (
-      !window.confirm(
-        `Restaurar a versão ${version.version} de "${String(versionsFor[titleField] ?? 'documento')}"? O conteúdo atual é substituído, mas continua no histórico.`,
-      )
-    ) {
-      return
-    }
+    setPendingRestore(version)
+  }
+
+  const executeRestoreVersion = async (version: InstitutionalDocumentVersion) => {
+    if (!versionsFor) return
     setBusy(true)
     try {
       const result = await restoreDocumentVersion(Number(versionsFor.id), version.id)
@@ -204,6 +208,7 @@ export const InstitutionalEntityPanel: React.FC<{
   }
 
   return (
+    <>
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         <input
@@ -407,5 +412,23 @@ export const InstitutionalEntityPanel: React.FC<{
         {rows.length} registo(s) · os itens ocultos continuam guardados mas não aparecem na página pública.
       </p>
     </div>
+      <ConfirmModal
+        open={pendingRemove !== null}
+        onClose={() => setPendingRemove(null)}
+        title="Eliminar registo"
+        message={pendingRemove ? `Eliminar "${String(pendingRemove[titleField] ?? ui.singular)}"?` : ''}
+        confirmLabel="Eliminar"
+        destructive
+        onConfirm={async () => { if (pendingRemove) await executeRemove(pendingRemove); setPendingRemove(null); }}
+      />
+      <ConfirmModal
+        open={pendingRestore !== null}
+        onClose={() => setPendingRestore(null)}
+        title="Restaurar versão"
+        message={pendingRestore && versionsFor ? `Restaurar a versão ${pendingRestore.version} de "${String(versionsFor[titleField] ?? 'documento')}"? O conteúdo atual é substituído, mas continua no histórico.` : ''}
+        confirmLabel="Restaurar"
+        onConfirm={async () => { if (pendingRestore) await executeRestoreVersion(pendingRestore); setPendingRestore(null); }}
+      />
+    </>
   )
 }

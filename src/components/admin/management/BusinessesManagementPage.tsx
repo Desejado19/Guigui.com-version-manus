@@ -21,6 +21,7 @@ import {
   type ManagementColumn,
 } from './ManagementUi';
 import { ConfirmModal } from '../../../ui/ConfirmModal';
+import { FormModal } from '../../../ui/FormModal';
 import { exportManagementCsv, exportManagementExcel, exportManagementPdf } from './managementExports';
 import { useLocationCatalog } from '../../../hooks/useLocationCatalog';
 import { locationMatches } from '../../../../shared/bissauLocations';
@@ -118,6 +119,8 @@ export const BusinessesManagementPage: React.FC<BusinessesManagementPageProps> =
   const [feedback, setFeedback] = useState<{ tone: 'success' | 'error'; message: string } | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [pendingSuspend, setPendingSuspend] = useState<Business | null>(null);
+  const [pendingReject, setPendingReject] = useState<Business | null>(null);
+  const [rejectReason, setRejectReason] = useState('');
 
   const duplicateIds = useMemo(() => buildDuplicateIds(businesses), [businesses]);
   const testIds = useMemo(() => new Set(businesses.filter(isTestRecord).map((business) => business.id)), [businesses]);
@@ -271,13 +274,33 @@ export const BusinessesManagementPage: React.FC<BusinessesManagementPageProps> =
   };
 
   const decide = async (business: Business, decision: 'approve' | 'reject') => {
+    if (decision === 'reject') {
+      setRejectReason('');
+      setPendingReject(business);
+      return;
+    }
     setBusyId(business.id);
     setFeedback(null);
     try {
       const applied = await onDecision(business.id, decision);
       if (applied === false) return;
-      applyBusinessUpdate({ ...business, status: decision === 'approve' ? 'active' : 'rejected' });
-      setFeedback({ tone: 'success', message: decision === 'approve' ? 'Empresa aprovada.' : 'Empresa rejeitada.' });
+      applyBusinessUpdate({ ...business, status: 'active' });
+      setFeedback({ tone: 'success', message: 'Empresa aprovada.' });
+    } catch (error) {
+      setFeedback({ tone: 'error', message: error instanceof Error ? error.message : 'Falha ao registar a decisão.' });
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const executeReject = async (business: Business, reason: string) => {
+    setBusyId(business.id);
+    setFeedback(null);
+    try {
+      const applied = await onDecision(business.id, 'reject', reason);
+      if (applied === false) return;
+      applyBusinessUpdate({ ...business, status: 'rejected' });
+      setFeedback({ tone: 'success', message: 'Empresa rejeitada.' });
     } catch (error) {
       setFeedback({ tone: 'error', message: error instanceof Error ? error.message : 'Falha ao registar a decisão.' });
     } finally {

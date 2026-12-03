@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from 'react';
+import { ConfirmModal } from '../ui/ConfirmModal';
+import { FormModal } from '../ui/FormModal';
 import { usePostEngagement } from './PostEngagementProvider';
 import {
   LayoutDashboard,
@@ -412,6 +414,9 @@ const [billingSection, setBillingSection] = usePersistentState<'plans' | 'servic
     setOrderItemTypeFilter(activeTab === 'tickets' ? 'ticket' : 'all');
   }, [activeTab]);
   const [teamMembers, setTeamMembers] = usePersistentState<BusinessTeamMember[]>(`guigui_business_team_${business.id}`, []);
+  const [pendingReschedule, setPendingReschedule] = useState<ScheduledItem | null>(null);
+  const [rescheduleValue, setRescheduleValue] = useState('');
+  const [pendingRemoveMember, setPendingRemoveMember] = useState<BusinessTeamMember | null>(null);
   const [teamAudit, setTeamAudit] = usePersistentState<BusinessTeamAuditEntry[]>(`guigui_business_team_audit_${business.id}`, []);
   const [teamName, setTeamName] = useState('');
   const [teamEmail, setTeamEmail] = useState('');
@@ -1323,16 +1328,20 @@ const [billingSection, setBillingSection] = usePersistentState<'plans' | 'servic
     }
   }, [business, onUpdateBusiness]);
 
+  const executeReschedule = async (item: ScheduledItem, value: string) => {
+    const response = await fetch(`/api/marketing/scheduled-items/${item.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, credentials: 'include', body: JSON.stringify({ scheduledAt: value }) });
+    if (!response.ok) alert('Não foi possível reagendar este conteúdo.');
+    await loadScheduledItems();
+  };
+
   const updateSchedule = async (item: ScheduledItem, action: 'cancel' | 'publish' | 'reschedule') => {
     if (action === 'reschedule') {
-      const value = window.prompt('Nova data e hora (formato ISO, por exemplo 2026-09-20T18:00:00):', item.scheduledAt.slice(0, 16));
-      if (!value) return;
-      const response = await fetch(`/api/marketing/scheduled-items/${item.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, credentials: 'include', body: JSON.stringify({ scheduledAt: value }) });
-      if (!response.ok) alert('Não foi possível reagendar este conteúdo.');
-    } else {
-      const response = await fetch(`/api/marketing/scheduled-items/${item.id}${action === 'publish' ? '/publish-now' : ''}`, { method: action === 'publish' ? 'POST' : 'PATCH', headers: action === 'cancel' ? { 'Content-Type': 'application/json' } : undefined, credentials: 'include', body: action === 'cancel' ? JSON.stringify({ status: 'cancelled' }) : undefined });
-      if (!response.ok) alert('Não foi possível atualizar este agendamento.');
+      setRescheduleValue(item.scheduledAt.slice(0, 16));
+      setPendingReschedule(item);
+      return;
     }
+    const response = await fetch(`/api/marketing/scheduled-items/${item.id}${action === 'publish' ? '/publish-now' : ''}`, { method: action === 'publish' ? 'POST' : 'PATCH', headers: action === 'cancel' ? { 'Content-Type': 'application/json' } : undefined, credentials: 'include', body: action === 'cancel' ? JSON.stringify({ status: 'cancelled' }) : undefined });
+    if (!response.ok) alert('Não foi possível atualizar este agendamento.');
     await loadScheduledItems();
   };
 
@@ -1734,11 +1743,15 @@ const [billingSection, setBillingSection] = usePersistentState<'plans' | 'servic
     setTeamMembers((previous) => previous.map((item) => item.id === member.id ? updated : item));
     addTeamAudit(updated, status === 'active' ? 'Acesso reactivado' : 'Acesso suspenso');
   };
-  const handleRemoveTeamMember = (member: BusinessTeamMember) => {
+  const executeRemoveTeamMember = (member: BusinessTeamMember) => {
     if (!denyPermission('profile')) return;
-    if (!window.confirm(`Remover ${member.name} da equipa?`)) return;
     setTeamMembers((previous) => previous.filter((item) => item.id !== member.id));
     addTeamAudit(member, 'Colaborador removido');
+  };
+
+  const handleRemoveTeamMember = (member: BusinessTeamMember) => {
+    if (!denyPermission('profile')) return;
+    setPendingRemoveMember(member);
   };
 
   const marketingAssets = React.useMemo<MarketingLibraryAsset[]>(() => {
@@ -6061,6 +6074,37 @@ const [billingSection, setBillingSection] = usePersistentState<'plans' | 'servic
     </div>
     </main>
       </div>
+    <ConfirmModal
+      open={pendingRemoveMember !== null}
+      onClose={() => setPendingRemoveMember(null)}
+      title="Remover colaborador"
+      message={pendingRemoveMember ? `Remover ${pendingRemoveMember.name} da equipa?` : ''}
+      confirmLabel="Remover"
+      destructive
+      onConfirm={() => { if (pendingRemoveMember) executeRemoveTeamMember(pendingRemoveMember); setPendingRemoveMember(null); }}
+    />
+    <FormModal
+      open={pendingReschedule !== null}
+      onClose={() => setPendingReschedule(null)}
+      title="Reagendar conteúdo"
+      submitLabel="Reagendar"
+      onSubmit={async () => {
+        if (!pendingReschedule) return;
+        if (!rescheduleValue.trim()) return;
+        await executeReschedule(pendingReschedule, rescheduleValue.trim());
+        setPendingReschedule(null);
+      }}
+    >
+      <label className="block text-xs font-bold text-slate-700">
+        Nova data e hora (ISO)
+        <input
+          value={rescheduleValue}
+          onChange={(e) => setRescheduleValue(e.target.value)}
+          className="mt-1 w-full rounded-xl border border-[var(--color-border-default)] px-3 py-2 text-sm"
+          placeholder="2026-09-20T18:00:00"
+        />
+      </label>
+    </FormModal>
     </div>
   );
 };

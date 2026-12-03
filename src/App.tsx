@@ -66,6 +66,7 @@ import { startCommunicationPolling } from './utils/communicationPolling';
 
 import { Navbar } from './components/Navbar';
 import { LocationFilter, Panel, PanelHeader } from './components/ui';
+import { FormModal } from './ui/FormModal';
 import { PostEngagementProvider } from './components/PostEngagementProvider';
 import { useLocationCatalog } from './hooks/useLocationCatalog';
 import { useInstitutionalPublic } from './hooks/useInstitutionalPublic';
@@ -272,6 +273,10 @@ export default function App() {
   const homeHeroImage = publishedHeroAsset?.url?.trim() || DEFAULT_HOME_HERO_IMAGE;
   // A área pública pode ser consultada sem autenticação; o login é pedido apenas para ações privadas.
   const [currentUser, setCurrentUser] = usePersistentState<UserProfile | null>('guigui_current_user', null);
+  const [pendingDeactivatePassword, setPendingDeactivatePassword] = useState('');
+  const [pendingDeletePassword, setPendingDeletePassword] = useState('');
+  const [showDeactivateModal, setShowDeactivateModal] = useState(false);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
   // Isola a cache IndexedDB por conta: cidadão, empresa e admin nunca partilham
   // mensagens, suporte, posts ou notificações privadas no mesmo browser.
   React.useEffect(() => {
@@ -1352,12 +1357,24 @@ export default function App() {
 
   const handleCitizenDeactivateAccount = async () => {
     if (currentUser?.email) {
-      const currentPassword = window.prompt('Confirme a sua palavra-passe atual para desativar a conta:');
-      if (!currentPassword) return;
-      const response = await fetch('/api/account/deactivate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: currentUser.email, currentPassword }) });
-      const payload = await response.json().catch(() => ({}));
-      if (!response.ok && response.status !== 404) throw new Error(payload.error || 'Não foi possível desativar a conta.');
+      setPendingDeactivatePassword('');
+      setShowDeactivateModal(true);
+      return;
     }
+    setCurrentUser(null);
+    setSessionGate('guest');
+    setCurrentRole('user');
+    setLoginNotice('A sua conta foi desactivada temporariamente. Para reativá-la, contacte o suporte.');
+    setShowLoginModal(true);
+  };
+
+  const executeDeactivateAccount = async () => {
+    if (!currentUser?.email) return;
+    if (!pendingDeactivatePassword) return;
+    const response = await fetch('/api/account/deactivate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: currentUser.email, currentPassword: pendingDeactivatePassword }) });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok && response.status !== 404) throw new Error(payload.error || 'Não foi possível desativar a conta.');
+    setShowDeactivateModal(false);
     setCurrentUser(null);
     setSessionGate('guest');
     setCurrentRole('user');
@@ -1367,12 +1384,24 @@ export default function App() {
 
   const handleCitizenDeleteAccount = async () => {
     if (currentUser?.email) {
-      const currentPassword = window.prompt('Confirme a sua palavra-passe atual para eliminar a conta:');
-      if (!currentPassword) return;
-      const response = await fetch('/api/account/delete', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: currentUser.email, currentPassword }) });
-      const payload = await response.json().catch(() => ({}));
-      if (!response.ok && response.status !== 404) throw new Error(payload.error || 'Não foi possível eliminar a conta.');
+      setPendingDeletePassword('');
+      setShowDeleteModal(true);
+      return;
     }
+    setCurrentUser(null);
+    setSessionGate('guest');
+    setCurrentRole('user');
+    setLoginNotice('A sua conta foi eliminada permanentemente.');
+    setShowLoginModal(true);
+  };
+
+  const executeDeleteAccount = async () => {
+    if (!currentUser?.email) return;
+    if (!pendingDeletePassword) return;
+    const response = await fetch('/api/account/delete', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: currentUser.email, currentPassword: pendingDeletePassword }) });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok && response.status !== 404) throw new Error(payload.error || 'Não foi possível eliminar a conta.');
+    setShowDeleteModal(false);
     setCurrentUser(null);
     setSessionGate('guest');
     setCurrentRole('user');
@@ -3656,6 +3685,40 @@ export default function App() {
       )}
       </div>
 
+      <FormModal
+        open={showDeactivateModal}
+        onClose={() => setShowDeactivateModal(false)}
+        title="Desativar conta"
+        submitLabel="Desativar"
+        onSubmit={async () => { await executeDeactivateAccount(); }}
+      >
+        <label className="block text-xs font-bold text-slate-700">
+          Confirme a sua palavra-passe atual
+          <input
+            type="password"
+            value={pendingDeactivatePassword}
+            onChange={(e) => setPendingDeactivatePassword(e.target.value)}
+            className="mt-1 w-full rounded-xl border border-[var(--color-border-default)] px-3 py-2 text-sm"
+          />
+        </label>
+      </FormModal>
+      <FormModal
+        open={showDeleteModal}
+        onClose={() => setShowDeleteModal(false)}
+        title="Eliminar conta"
+        submitLabel="Eliminar"
+        onSubmit={async () => { await executeDeleteAccount(); }}
+      >
+        <label className="block text-xs font-bold text-slate-700">
+          Confirme a sua palavra-passe atual
+          <input
+            type="password"
+            value={pendingDeletePassword}
+            onChange={(e) => setPendingDeletePassword(e.target.value)}
+            className="mt-1 w-full rounded-xl border border-[var(--color-border-default)] px-3 py-2 text-sm"
+          />
+        </label>
+      </FormModal>
       </PostEngagementProvider>
     </Suspense>
   );

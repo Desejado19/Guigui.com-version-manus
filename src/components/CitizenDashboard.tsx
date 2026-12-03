@@ -1,4 +1,5 @@
 import React, { useMemo, useState, useEffect } from 'react';
+import { ConfirmModal } from '../ui/ConfirmModal';
 import {
   Bell,
   CalendarDays,
@@ -118,6 +119,8 @@ export const CitizenDashboard: React.FC<CitizenDashboardProps> = ({
   const t = (key: string, variables?: Record<string, string | number>) => getTranslation(currentLang, key, variables);
   const formatXOF = (value: number) => formatCurrencyXOF(value, currentLang);
   const [section, setSection] = useState<CitizenSection>(initialSection);
+  const [pendingDeactivate, setPendingDeactivate] = useState(false);
+  const [pendingDelete, setPendingDelete] = useState(false);
   const [accountProfileTab, setAccountProfileTab] = useState<'data' | 'profile'>('data');
   const [securitySettingsTab, setSecuritySettingsTab] = useState<'privacy' | 'system'>('privacy');
 
@@ -726,12 +729,12 @@ export const CitizenDashboard: React.FC<CitizenDashboardProps> = ({
           <div className="rounded-2xl border border-[var(--color-amber-200)] bg-[var(--color-amber-50)] p-4 dark:border-[var(--color-amber-900)]/60 dark:bg-[var(--color-amber-950)]/20">
             <h3 className="text-sm font-black text-[var(--color-amber-950)] dark:text-[var(--color-amber-100)]">Desativar temporariamente a conta</h3>
             <p className="mt-1 text-xs leading-relaxed text-[var(--color-amber-900)]/75 dark:text-[var(--color-amber-200)]/80">{t('citizen.deactivateHint')}</p>
-            <Button type="button" variant="secondary" size="sm" onClick={async () => { if (window.confirm('Desativar a sua conta temporariamente? Poderá reativá-la ao voltar a iniciar sessão.')) await onDeactivateAccount?.(); }} className="mt-3 border-[var(--color-amber-300)] bg-[var(--color-bg-surface)] text-[var(--color-amber-950)] hover:bg-[var(--color-amber-100)] dark:border-[var(--color-amber-800)] dark:bg-[var(--color-amber-950)]/40 dark:text-[var(--color-amber-100)]">Desativar a minha conta</Button>
+            <Button type="button" variant="secondary" size="sm" onClick={() => setPendingDeactivate(true)} className="mt-3 border-[var(--color-amber-300)] bg-[var(--color-bg-surface)] text-[var(--color-amber-950)] hover:bg-[var(--color-amber-100)] dark:border-[var(--color-amber-800)] dark:bg-[var(--color-amber-950)]/40 dark:text-[var(--color-amber-100)]">Desativar a minha conta</Button>
           </div>
           <div className="rounded-2xl border border-[var(--color-rose-200)] bg-[var(--color-rose-50)] p-4 dark:border-[var(--color-rose-900)]/60 dark:bg-[var(--color-rose-950)]/20">
             <h3 className="text-sm font-black text-[var(--color-rose-950)] dark:text-[var(--color-rose-100)]">Eliminar a conta permanentemente</h3>
             <p className="mt-1 text-xs leading-relaxed text-[var(--color-rose-900)]/75 dark:text-[var(--color-rose-200)]/80">{t('citizen.deleteAccountHint')}</p>
-            <Button type="button" variant="danger" size="sm" onClick={async () => { if (window.confirm('Eliminar permanentemente a sua conta? Esta ação não pode ser desfeita.')) await onDeleteAccount?.(); }} className="mt-3 bg-[var(--color-rose-600)] hover:bg-[var(--color-rose-700)]">Eliminar a minha conta</Button>
+            <Button type="button" variant="danger" size="sm" onClick={() => setPendingDelete(true)} className="mt-3 bg-[var(--color-rose-600)] hover:bg-[var(--color-rose-700)]">Eliminar a minha conta</Button>
           </div>
         </div>
         <div className="rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-bg-subtle)] p-4 text-xs font-semibold leading-relaxed text-[var(--color-text-muted)] dark:border-[var(--color-border-subtle-dark)] dark:bg-[var(--color-bg-subtle-dark)] dark:text-[var(--color-text-muted-dark)]">{t('citizen.ownerActionsNote')}</div>
@@ -753,7 +756,26 @@ export const CitizenDashboard: React.FC<CitizenDashboardProps> = ({
     </section>
           </main>
         </div>
-      </div>
+      
+      <ConfirmModal
+        open={pendingDeactivate}
+        onClose={() => setPendingDeactivate(false)}
+        title="Desativar conta"
+        message="Desativar a sua conta temporariamente? Poderá reativá-la ao voltar a iniciar sessão."
+        confirmLabel="Desativar"
+        destructive
+        onConfirm={async () => { await onDeactivateAccount?.(); setPendingDeactivate(false); }}
+      />
+      <ConfirmModal
+        open={pendingDelete}
+        onClose={() => setPendingDelete(false)}
+        title="Eliminar conta"
+        message="Eliminar permanentemente a sua conta? Esta ação não pode ser desfeita."
+        confirmLabel="Eliminar"
+        destructive
+        onConfirm={async () => { await onDeleteAccount?.(); setPendingDelete(false); }}
+      />
+</div>
     );
 };
 

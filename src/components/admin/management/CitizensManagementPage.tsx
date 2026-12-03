@@ -1,4 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ConfirmModal } from '../../../ui/ConfirmModal';
+import { FormModal } from '../../../ui/FormModal';
 import { Activity, Download, Eye, KeyRound, Mail, MapPin, Phone, ShieldCheck, ShieldOff, UserRound, X } from 'lucide-react';
 import { AdminPagination } from '../AdminPagination';
 import { exportManagementCsv, exportManagementPdf } from './managementExports';
@@ -94,6 +96,9 @@ export const CitizensManagementPage: React.FC<{ mode: CitizenMode; onBack: () =>
   const [activityLoading, setActivityLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [actionBusy, setActionBusy] = useState(false);
+  const [pendingDeactivate, setPendingDeactivate] = useState(false);
+  const [deactivateReason, setDeactivateReason] = useState('');
+  const [pendingPasswordReset, setPendingPasswordReset] = useState(false);
   const [detailFeedback, setDetailFeedback] = useState<{ tone: 'success' | 'error'; message: string } | null>(null);
   const [form, setForm] = useState({
     name: '',
@@ -266,18 +271,8 @@ export const CitizensManagementPage: React.FC<{ mode: CitizenMode; onBack: () =>
     }
   };
 
-  const changeStatus = async (nextStatus: 'active' | 'deactivated') => {
+  const executeChangeStatus = async (nextStatus: 'active' | 'deactivated', reason: string) => {
     if (!detail) return;
-    let reason = '';
-    if (nextStatus === 'deactivated') {
-      const input = window.prompt('Motivo da suspensão da conta (mínimo 3 caracteres):');
-      if (input === null) return;
-      if (input.trim().length < 3) {
-        setDetailFeedback({ tone: 'error', message: 'Indique um motivo com pelo menos 3 caracteres.' });
-        return;
-      }
-      reason = input.trim();
-    }
     setActionBusy(true);
     setDetailFeedback(null);
     try {
@@ -298,9 +293,18 @@ export const CitizensManagementPage: React.FC<{ mode: CitizenMode; onBack: () =>
     }
   };
 
-  const requestPasswordReset = async () => {
+  const changeStatus = (nextStatus: 'active' | 'deactivated') => {
     if (!detail) return;
-    if (!window.confirm(`Iniciar o processo seguro de redefinição de credenciais para ${detail.user.name}?`)) return;
+    if (nextStatus === 'deactivated') {
+      setDeactivateReason('');
+      setPendingDeactivate(true);
+      return;
+    }
+    void executeChangeStatus('active', '');
+  };
+
+  const executePasswordReset = async () => {
+    if (!detail) return;
     setActionBusy(true);
     setDetailFeedback(null);
     try {
@@ -317,6 +321,11 @@ export const CitizensManagementPage: React.FC<{ mode: CitizenMode; onBack: () =>
     } finally {
       setActionBusy(false);
     }
+  };
+
+  const requestPasswordReset = () => {
+    if (!detail) return;
+    setPendingPasswordReset(true);
   };
 
   const exportAll = async (format: 'csv' | 'pdf') => {
@@ -589,6 +598,7 @@ export const CitizensManagementPage: React.FC<{ mode: CitizenMode; onBack: () =>
   };
 
   return (
+    <>
     <ManagementPage
       title={meta.title}
       description={meta.description}
@@ -662,5 +672,38 @@ export const CitizensManagementPage: React.FC<{ mode: CitizenMode; onBack: () =>
         </div>
       )}
     </ManagementPage>
+      <FormModal
+        open={pendingDeactivate}
+        onClose={() => setPendingDeactivate(false)}
+        title="Suspender conta"
+        submitLabel="Suspender"
+        onSubmit={async () => {
+          if (deactivateReason.trim().length < 3) {
+            setDetailFeedback({ tone: 'error', message: 'Indique um motivo com pelo menos 3 caracteres.' });
+            return;
+          }
+          await executeChangeStatus('deactivated', deactivateReason.trim());
+          setPendingDeactivate(false);
+        }}
+      >
+        <label className="block text-xs font-bold text-slate-700">
+          Motivo da suspensão (mínimo 3 caracteres)
+          <textarea
+            value={deactivateReason}
+            onChange={(e) => setDeactivateReason(e.target.value)}
+            className="mt-1 w-full rounded-xl border border-[var(--color-border-default)] px-3 py-2 text-sm"
+            rows={3}
+          />
+        </label>
+      </FormModal>
+      <ConfirmModal
+        open={pendingPasswordReset}
+        onClose={() => setPendingPasswordReset(false)}
+        title="Redefinir credenciais"
+        message={detail ? `Iniciar o processo seguro de redefinição de credenciais para ${detail.user.name}?` : ''}
+        confirmLabel="Iniciar"
+        onConfirm={async () => { await executePasswordReset(); setPendingPasswordReset(false); }}
+      />
+    </>
   );
 };

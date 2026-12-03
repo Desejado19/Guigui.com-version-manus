@@ -1320,13 +1320,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     ]);
   };
 
-  const handlePendingBusinessDecision = async (id: string, decision: 'approve' | 'reject'): Promise<boolean> => {
+  const handlePendingBusinessDecision = async (id: string, decision: 'approve' | 'reject', reason?: string): Promise<boolean> => {
     if (!onBusinessDecision) {
       alert('A decisão administrativa requer a ligação à base de dados.');
       return false;
     }
-    const reason = decision === 'reject' ? window.prompt('Indique o motivo da rejeição:')?.trim() : undefined;
-    if (decision === 'reject' && (!reason || reason.length < 3)) return false;
+    if (decision === 'reject' && (!reason || reason.trim().length < 3)) return false;
     try {
       await onBusinessDecision(id, decision, reason);
       setBusinessesList((previous) => previous.map((business) => business.id === id ? { ...business, status: decision === 'approve' ? 'active' : 'rejected' } : business));

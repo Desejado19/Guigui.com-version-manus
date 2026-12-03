@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import { ConfirmModal } from '../../../ui/ConfirmModal'
 import {
   AlertTriangle,
   ArrowLeft,
@@ -489,6 +490,8 @@ export const InstitutionalManagementPage: React.FC<{ onBack?: () => void }> = ({
   const [error, setError] = useState<string | null>(null)
   const [feedback, setFeedback] = useState<{ message: string; tone: 'ok' | 'error' } | null>(null)
   const [showPreview, setShowPreview] = useState(false)
+  const [pendingUnpublish, setPendingUnpublish] = useState(false)
+  const [pendingRestore, setPendingRestore] = useState<number | null>(null)
 
   const notify = useCallback((message: string, tone: 'ok' | 'error' = 'ok') => {
     setFeedback({ message, tone })
@@ -524,9 +527,8 @@ export const InstitutionalManagementPage: React.FC<{ onBack?: () => void }> = ({
     }
   }
 
-  const unpublish = async () => {
+  const executeUnpublish = async () => {
     if (!data) return
-    if (!window.confirm('Retirar o site institucional do ar? O histórico de versões é preservado e pode voltar a publicar.')) return
     setBusy(true)
     try {
       await unpublishInstitutional()
@@ -539,8 +541,12 @@ export const InstitutionalManagementPage: React.FC<{ onBack?: () => void }> = ({
     }
   }
 
-  const restore = async (id: number) => {
-    if (!window.confirm(`Restaurar a versão #${id} para o rascunho atual?`)) return
+  const unpublish = () => {
+    if (!data) return
+    setPendingUnpublish(true)
+  }
+
+  const executeRestore = async (id: number) => {
     setBusy(true)
     try {
       await restoreRelease(id)
@@ -551,6 +557,10 @@ export const InstitutionalManagementPage: React.FC<{ onBack?: () => void }> = ({
     } finally {
       setBusy(false)
     }
+  }
+
+  const restore = (id: number) => {
+    setPendingRestore(id)
   }
 
   const meta = data?.meta
@@ -754,6 +764,7 @@ export const InstitutionalManagementPage: React.FC<{ onBack?: () => void }> = ({
   const activeSpec = ENTITY_MODULES.includes(active) ? ENTITY_SPECS[active as EntityKind] : null
 
   return (
+    <>
     <div className="space-y-4">
       <header className="rounded-2xl border border-slate-800 bg-gradient-to-r from-[#0b3b37] to-slate-900 p-5 text-white">
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -861,5 +872,23 @@ export const InstitutionalManagementPage: React.FC<{ onBack?: () => void }> = ({
         </div>
       )}
     </div>
+      <ConfirmModal
+        open={pendingUnpublish}
+        onClose={() => setPendingUnpublish(false)}
+        title="Despublicar site"
+        message="Retirar o site institucional do ar? O histórico de versões é preservado e pode voltar a publicar."
+        confirmLabel="Despublicar"
+        destructive
+        onConfirm={async () => { await executeUnpublish(); setPendingUnpublish(false); }}
+      />
+      <ConfirmModal
+        open={pendingRestore !== null}
+        onClose={() => setPendingRestore(null)}
+        title="Restaurar versão"
+        message={pendingRestore !== null ? `Restaurar a versão #${pendingRestore} para o rascunho atual?` : ''}
+        confirmLabel="Restaurar"
+        onConfirm={async () => { if (pendingRestore !== null) await executeRestore(pendingRestore); setPendingRestore(null); }}
+      />
+    </>
   )
 }
