@@ -1,51 +1,12 @@
 {
-  "generatedAt": "2026-12-03T01:58:55.482Z",
+  "generatedAt": "2026-12-03T02:12:33.795Z",
   "totals": {
     "checks": 20,
-    "failed": 2,
+    "failed": 0,
     "skipped": 0,
-    "violatingRows": 10
+    "violatingRows": 0
   },
   "findings": [
-    {
-      "id": "tickets_orphan_event",
-      "severity": "critical",
-      "title": "Bilhete aponta para evento inexistente",
-      "modules": [
-        "ticketing",
-        "events",
-        "scanner"
-      ],
-      "why": "A FK impede novas escritas, mas linhas antigas ficam invisíveis: o scanner não encontra o evento e a portaria não valida.",
-      "violatingRows": 4,
-      "skipped": null,
-      "samples": [
-        {
-          "id": "demo-tk-005",
-          "ticket_code": "DEMO-0005",
-          "event_id": "demo-ev-002",
-          "status": "expired"
-        },
-        {
-          "id": "demo-tk-004",
-          "ticket_code": "DEMO-0004",
-          "event_id": "demo-ev-001",
-          "status": "cancelled"
-        },
-        {
-          "id": "demo-tk-002",
-          "ticket_code": "DEMO-0002",
-          "event_id": "demo-ev-002",
-          "status": "cancelled"
-        },
-        {
-          "id": "demo-tk-001",
-          "ticket_code": "DEMO-0001",
-          "event_id": "demo-ev-001",
-          "status": "cancelled"
-        }
-      ]
-    },
     {
       "id": "orders_paid_without_tickets",
       "severity": "critical",
@@ -69,6 +30,20 @@
         "scanner"
       ],
       "why": "Bilhete emitido sem pagamento confirmado (ou pedido mudou de estado sem propagar).",
+      "violatingRows": 0,
+      "skipped": null,
+      "samples": []
+    },
+    {
+      "id": "tickets_orphan_event",
+      "severity": "critical",
+      "title": "Bilhete aponta para evento inexistente",
+      "modules": [
+        "ticketing",
+        "events",
+        "scanner"
+      ],
+      "why": "A FK impede novas escritas, mas linhas antigas ficam invisíveis: o scanner não encontra o evento e a portaria não valida.",
       "violatingRows": 0,
       "skipped": null,
       "samples": []
@@ -127,51 +102,6 @@
       "samples": []
     },
     {
-      "id": "orders_orphan_event",
-      "severity": "high",
-      "title": "Pedido aponta para evento inexistente",
-      "modules": [
-        "orders",
-        "events",
-        "finance"
-      ],
-      "why": "Relatórios por evento perdem a receita deste pedido e o histórico fica sem organizador identificável.",
-      "violatingRows": 6,
-      "skipped": null,
-      "samples": [
-        {
-          "id": "demo-ord-006",
-          "event_id": "demo-ev-001",
-          "status": "failed",
-          "gross_amount_xof": 5000
-        },
-        {
-          "id": "demo-ord-005",
-          "event_id": "demo-ev-002",
-          "status": "refunded",
-          "gross_amount_xof": 3500
-        },
-        {
-          "id": "demo-ord-004",
-          "event_id": "demo-ev-001",
-          "status": "cancelled",
-          "gross_amount_xof": 5000
-        },
-        {
-          "id": "demo-ord-003",
-          "event_id": "demo-ev-001",
-          "status": "pending",
-          "gross_amount_xof": 5000
-        },
-        {
-          "id": "demo-ord-002",
-          "event_id": "demo-ev-002",
-          "status": "cancelled",
-          "gross_amount_xof": 3500
-        }
-      ]
-    },
-    {
       "id": "order_gross_mismatch",
       "severity": "high",
       "title": "Valor do pedido difere da soma dos bilhetes emitidos",
@@ -194,6 +124,20 @@
         "events"
       ],
       "why": "O bilhete aparece no evento errado no centro de controlo e no scanner.",
+      "violatingRows": 0,
+      "skipped": null,
+      "samples": []
+    },
+    {
+      "id": "orders_orphan_event",
+      "severity": "high",
+      "title": "Pedido aponta para evento inexistente",
+      "modules": [
+        "orders",
+        "events",
+        "finance"
+      ],
+      "why": "Relatórios por evento perdem a receita deste pedido e o histórico fica sem organizador identificável.",
       "violatingRows": 0,
       "skipped": null,
       "samples": []

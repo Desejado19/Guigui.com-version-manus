@@ -61,7 +61,8 @@ async function bulkInsert(
     const values = part
       .map((row) => `(${row.map((v) => { params.push(v); return `$${p++}`; }).join(',')})`)
       .join(',');
-    const sql = `INSERT INTO ${table} (${columns.join(',')}) VALUES ${values} ON CONFLICT ${conflict} DO NOTHING`;
+    const action = conflict.toUpperCase().includes('DO UPDATE') ? '' : ' DO NOTHING';
+    const sql = `INSERT INTO ${table} (${columns.join(',')}) VALUES ${values} ON CONFLICT ${conflict}${action}`;
     const res = await client.query(sql, params);
     inserted += res.rowCount ?? 0;
   }
@@ -741,6 +742,15 @@ async function main(): Promise<void> {
         { n: 6, ev: event1, buyer: buyers[5], status: 'failed', ticket: null, pay: 'failed' },
       ] as const;
 
+      // Numa base já semeada o pedido demo pode ter evoluído (por exemplo,
+      // cancelado por um teste e2e). O pagamento de demonstração segue o estado
+      // real do pedido, para a seed continuar idempotente e consistente.
+      const existingOrderStatus = new Map<string, string>(
+        (await client.query("select id, status from orders where id like 'demo-ord-%'")).rows.map(
+          (r: { id: string; status: string }) => [r.id, r.status],
+        ),
+      );
+
       const orderRows: unknown[][] = [];
       const ticketRows: unknown[][] = [];
       const paymentRows: unknown[][] = [];
@@ -750,6 +760,7 @@ async function main(): Promise<void> {
       for (const item of lifecycle) {
         const general = typesFor(item.ev.id)[0];
         const orderId = `${SEED}-ord-${pad(item.n)}`;
+        const orderStatus = existingOrderStatus.get(orderId) ?? item.status;
         const created = daysFromNow(-40 + item.n * 2, 10);
         const phone = item.buyer.phone || `+245 955 10 ${String(item.n).padStart(2, '0')} 00`;
         const qrToken = `${SEED}-qr-${pad(item.n)}-${hash(item.buyer.id).slice(0, 8)}`;
@@ -789,18 +800,18 @@ async function main(): Promise<void> {
         paymentRows.push([
           `${SEED}-pay-${pad(item.n)}`, orderId, 'orange_money',
           `DEMO-${pad(item.n)}-${hash(orderId).slice(0, 6).toUpperCase()}`,
-          item.pay, general.price, 0, 0, general.price, `${SEED}-pay-idem-${pad(item.n)}`,
+          orderStatus, general.price, 0, 0, general.price, `${SEED}-pay-idem-${pad(item.n)}`,
           created, created, item.buyer.name, phone, 'event_tickets', 'simulated',
-          item.pay === 'paid' ? created : null, co.id, item.ev.id, co.id, item.buyer.id,
+          orderStatus === 'paid' ? created : null, co.id, item.ev.id, co.id, item.buyer.id,
         ]);
 
         notifRows.push([
           `${SEED}-ntf-life-${pad(item.n)}`, item.buyer.id,
-          item.pay === 'paid' ? 'ticket' : 'payment',
-          item.pay === 'paid' ? 'Bilhete emitido' : 'Estado de pagamento atualizado',
-          item.pay === 'paid'
+          orderStatus === 'paid' ? 'ticket' : 'payment',
+          orderStatus === 'paid' ? 'Bilhete emitido' : 'Estado de pagamento atualizado',
+          orderStatus === 'paid'
             ? `O seu bilhete para ${item.ev.title} está disponível.`
-            : `O pagamento da encomenda ${orderId} está ${item.pay}.`,
+            : `O pagamento da encomenda ${orderId} está ${orderStatus}.`,
           null, JSON.stringify({ demo: true, orderId, eventId: item.ev.id }), created,
         ]);
       }
@@ -818,7 +829,7 @@ async function main(): Promise<void> {
           'fee_amount_xof', 'commission_amount_xof', 'net_amount_xof', 'idempotency_key',
           'created_at', 'updated_at', 'payer_name', 'payer_phone', 'use_case', 'provider_mode',
           'confirmed_at', 'business_id', 'event_id', 'company_id', 'buyer_user_id'],
-        paymentRows, '(id)');
+        paymentRows, '(id) DO UPDATE SET status=EXCLUDED.status, confirmed_at=EXCLUDED.confirmed_at');
       // O estado pendente é uma reserva temporária: o worker do sistema apaga
       // bilhetes `pending` antigos, por isso usa-se a tabela real de reservas.
       report.ticket_reservations = (report.ticket_reservations ?? 0) + await bulkInsert(client, 'ticket_reservations',
