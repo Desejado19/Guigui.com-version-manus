@@ -1,12 +1,51 @@
 {
-  "generatedAt": "2026-12-02T20:29:11.215Z",
+  "generatedAt": "2026-12-03T01:58:55.482Z",
   "totals": {
-    "checks": 18,
-    "failed": 1,
+    "checks": 20,
+    "failed": 2,
     "skipped": 0,
-    "violatingRows": 2
+    "violatingRows": 10
   },
   "findings": [
+    {
+      "id": "tickets_orphan_event",
+      "severity": "critical",
+      "title": "Bilhete aponta para evento inexistente",
+      "modules": [
+        "ticketing",
+        "events",
+        "scanner"
+      ],
+      "why": "A FK impede novas escritas, mas linhas antigas ficam invisíveis: o scanner não encontra o evento e a portaria não valida.",
+      "violatingRows": 4,
+      "skipped": null,
+      "samples": [
+        {
+          "id": "demo-tk-005",
+          "ticket_code": "DEMO-0005",
+          "event_id": "demo-ev-002",
+          "status": "expired"
+        },
+        {
+          "id": "demo-tk-004",
+          "ticket_code": "DEMO-0004",
+          "event_id": "demo-ev-001",
+          "status": "cancelled"
+        },
+        {
+          "id": "demo-tk-002",
+          "ticket_code": "DEMO-0002",
+          "event_id": "demo-ev-002",
+          "status": "cancelled"
+        },
+        {
+          "id": "demo-tk-001",
+          "ticket_code": "DEMO-0001",
+          "event_id": "demo-ev-001",
+          "status": "cancelled"
+        }
+      ]
+    },
     {
       "id": "orders_paid_without_tickets",
       "severity": "critical",
@@ -88,26 +127,47 @@
       "samples": []
     },
     {
-      "id": "paid_orders_without_paid_payment",
+      "id": "orders_orphan_event",
       "severity": "high",
-      "title": "Pedido pago sem transacção de pagamento confirmada",
+      "title": "Pedido aponta para evento inexistente",
       "modules": [
-        "payments",
-        "orders"
+        "orders",
+        "events",
+        "finance"
       ],
-      "why": "Receita apresentada sem suporte no registo de pagamentos.",
-      "violatingRows": 2,
+      "why": "Relatórios por evento perdem a receita deste pedido e o histórico fica sem organizador identificável.",
+      "violatingRows": 6,
       "skipped": null,
       "samples": [
         {
-          "id": "demo-ord-002",
-          "status": "paid",
+          "id": "demo-ord-006",
+          "event_id": "demo-ev-001",
+          "status": "failed",
+          "gross_amount_xof": 5000
+        },
+        {
+          "id": "demo-ord-005",
+          "event_id": "demo-ev-002",
+          "status": "refunded",
           "gross_amount_xof": 3500
         },
         {
-          "id": "demo-ord-001",
-          "status": "paid",
+          "id": "demo-ord-004",
+          "event_id": "demo-ev-001",
+          "status": "cancelled",
           "gross_amount_xof": 5000
+        },
+        {
+          "id": "demo-ord-003",
+          "event_id": "demo-ev-001",
+          "status": "pending",
+          "gross_amount_xof": 5000
+        },
+        {
+          "id": "demo-ord-002",
+          "event_id": "demo-ev-002",
+          "status": "cancelled",
+          "gross_amount_xof": 3500
         }
       ]
     },
@@ -147,6 +207,19 @@
         "finance"
       ],
       "why": "A lista de reembolsos e o indicador de bilhetes vendidos contradizem-se.",
+      "violatingRows": 0,
+      "skipped": null,
+      "samples": []
+    },
+    {
+      "id": "paid_orders_without_paid_payment",
+      "severity": "high",
+      "title": "Pedido pago sem transacção de pagamento confirmada",
+      "modules": [
+        "payments",
+        "orders"
+      ],
+      "why": "Receita apresentada sem suporte no registo de pagamentos.",
       "violatingRows": 0,
       "skipped": null,
       "samples": []
