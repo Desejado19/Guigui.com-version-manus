@@ -8,6 +8,7 @@
  *   3. Todas as tabelas têm RLS activo e pelo menos uma política?
  *   4. Todas as chaves estrangeiras têm índice?
  *   5. Há índices duplicados ou o registo legado de migrações?
+ *   6. Alguma linha aponta para um evento inexistente (órfão anterior à FK)?
  *
  * Uso: npm run audit:db
  * Sai com código 1 quando há falhas; avisos não alteram o código de saída.
@@ -196,6 +197,35 @@ async function main(): Promise<void> {
     else {
       for (const row of duplicateIndexes.rows) {
         warn(`índices na mesma coluna em ${row.tabela}: ${row.indices}`);
+      }
+    }
+
+    console.log('\n=== Integridade referencial (dados) ===');
+    // A chave estrangeira só protege escritas novas. Linhas criadas antes da
+    // sua validação (ou importadas com triggers desactivados) continuam a
+    // apontar para eventos inexistentes: o esquema está correcto, os dados não.
+    const referenceChecks = [
+      { name: 'bilhetes', table: 'tickets' },
+      { name: 'pedidos', table: 'orders' },
+    ];
+    for (const check of referenceChecks) {
+      const broken = await client.query<{ id: string; target: string; total: number }>(
+        `SELECT x.id, x.event_id AS target, count(*) OVER () AS total
+           FROM ${check.table} x
+           LEFT JOIN events e ON e.id = x.event_id
+          WHERE x.event_id IS NOT NULL AND e.id IS NULL
+          ORDER BY 1
+          LIMIT 10`,
+      );
+      const total = Number(broken.rows[0]?.total ?? 0);
+      if (total === 0) {
+        pass(`todos os ${check.name} apontam para um evento existente.`);
+      } else {
+        fail(
+          `${total} ${check.name} com evento inexistente: ${broken.rows
+            .map((row) => `${row.id}→${row.target}`)
+            .join(', ')}${total > broken.rows.length ? ', …' : ''}`,
+        );
       }
     }
 

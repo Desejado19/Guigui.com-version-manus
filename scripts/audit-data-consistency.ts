@@ -92,6 +92,32 @@ const CHECKS: Check[] = [
            LIMIT 20`,
   },
   {
+    id: 'tickets_orphan_event',
+    title: 'Bilhete aponta para evento inexistente',
+    severity: 'critical',
+    modules: ['ticketing', 'events', 'scanner'],
+    why: 'A FK impede novas escritas, mas linhas antigas ficam invisíveis: o scanner não encontra o evento e a portaria não valida.',
+    sql: `SELECT t.id, t.ticket_code, t.event_id, t.status
+            FROM tickets t
+            LEFT JOIN events e ON e.id = t.event_id
+           WHERE t.event_id IS NOT NULL AND e.id IS NULL
+           ORDER BY t.created_at DESC
+           LIMIT 20`,
+  },
+  {
+    id: 'orders_orphan_event',
+    title: 'Pedido aponta para evento inexistente',
+    severity: 'high',
+    modules: ['orders', 'events', 'finance'],
+    why: 'Relatórios por evento perdem a receita deste pedido e o histórico fica sem organizador identificável.',
+    sql: `SELECT o.id, o.event_id, o.status, o.gross_amount_xof
+            FROM orders o
+            LEFT JOIN events e ON e.id = o.event_id
+           WHERE o.event_id IS NOT NULL AND e.id IS NULL
+           ORDER BY o.created_at DESC
+           LIMIT 20`,
+  },
+  {
     id: 'overbooked_ticket_types',
     title: 'Tipo de bilhete com mais bilhetes emitidos do que capacidade',
     severity: 'critical',
