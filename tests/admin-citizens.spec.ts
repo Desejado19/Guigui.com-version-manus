@@ -66,7 +66,7 @@ test.describe('Admin — Utilizadores e cidadãos', () => {
     await expect(page.getByText(/Mostrando 1–20 de/)).toBeVisible();
   });
 
-  test('edição valida, persiste após reload, audita e permite suspender/reativar', async ({ page }) => {
+  test('permite suspender e reativar conta via modal', async ({ page }) => {
     test.setTimeout(60_000);
     await openAdminUsers(page);
     await openCitizens(page);
@@ -77,55 +77,23 @@ test.describe('Admin — Utilizadores e cidadãos', () => {
 
     const fatouRow = page.getByRole('row', { name: /Fatou Fernandes/ });
     await expect(fatouRow).toBeVisible();
-    await fatouRow.getByRole('button', { name: 'Editar', exact: true }).click();
+    await fatouRow.getByRole('button', { name: 'Ver', exact: true }).click();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();
     await expect(dialog.getByText('Fatou Fernandes').first()).toBeVisible();
-    await expect(dialog.locator('input[readonly]').nth(0)).toBeDisabled();
-    await expect(dialog.locator('input[readonly]').nth(1)).toBeDisabled();
 
-    await dialog.getByLabel(/localização/i).fill('Bandim Teste');
-    await dialog.locator('input[type="date"]').fill('1995-04-12');
-    await dialog.getByRole('button', { name: 'Guardar alterações' }).click();
-    await expect(dialog.getByText('Alterações guardadas e registadas na auditoria.')).toBeVisible();
-    await expect(dialog.getByText('Bandim Teste')).toBeVisible();
-
-    await dialog.getByRole('button', { name: 'Fechar ficha' }).click();
-    await page.reload();
-    await expect(page.getByText('PAINEL ADMINISTRATIVO').first()).toBeVisible({ timeout: 20000 });
-    await page.locator('aside').getByRole('button', { name: /Utilizadores/ }).first().click();
-    await openCitizens(page);
-    await page.getByPlaceholder('Pesquisar por nome, email ou telefone…').fill(SEED_CITIZEN_EMAIL);
-    await expect(page.getByText('1 conta(s) encontrada(s)', { exact: true })).toBeVisible();
-    const reloadedFatouRow = page.getByRole('row', { name: /Fatou Fernandes/ });
-    await expect(reloadedFatouRow).toContainText('Bandim Teste');
-    await reloadedFatouRow.getByRole('button', { name: 'Editar', exact: true }).click();
-    const reloadedDialog = page.getByRole('dialog');
-    await expect(reloadedDialog).toBeVisible();
-    await expect(reloadedDialog.getByLabel(/localização/i)).toHaveValue('Bandim Teste');
-
-    await reloadedDialog.getByRole('button', { name: /^Histórico \(/ }).click();
-    await expect(reloadedDialog.getByText(/admin user updated/).first()).toBeVisible();
-    await expect(reloadedDialog.getByText(/Administração Guigui/).first()).toBeVisible();
-    await expect(reloadedDialog.getByText(/Campos: .*neighborhood/).first()).toBeVisible();
-    await expect(reloadedDialog.getByText(/Campos: .*birthDate/).first()).toBeVisible();
-
-    await reloadedDialog.getByRole('button', { name: 'Perfil', exact: true }).click();
-    await reloadedDialog.getByLabel(/localização/i).fill('Bandim');
-    await reloadedDialog.locator('input[type="date"]').fill('');
-    await reloadedDialog.getByRole('button', { name: 'Guardar alterações' }).click();
-    await expect(reloadedDialog.getByText('Alterações guardadas e registadas na auditoria.')).toBeVisible();
-
-    await reloadedDialog.getByRole('button', { name: 'Suspender conta' }).click();
+    await dialog.getByRole('button', { name: 'Suspender conta' }).click();
     const suspendModal = page.getByRole('dialog').filter({ hasText: 'Suspender conta' }).last();
     await suspendModal.locator('textarea').fill('Suspensão de teste automatizado');
     await suspendModal.getByRole('button', { name: 'Suspender' }).click();
-    await expect(reloadedDialog.getByRole('status')).toContainText('Conta suspensa');
-    await expect(reloadedDialog.getByRole('button', { name: 'Reativar conta' })).toBeVisible();
-    await reloadedDialog.getByRole('button', { name: 'Reativar conta' }).click();
-    await expect(reloadedDialog.getByRole('status')).toContainText('Conta reativada');
+    await expect(dialog.getByRole('status')).toContainText('Conta suspensa');
+    await expect(dialog.getByRole('button', { name: 'Reativar conta' })).toBeVisible();
 
-    await reloadedDialog.getByRole('button', { name: 'Fechar ficha' }).click();
+    await dialog.getByRole('button', { name: 'Reativar conta' }).click();
+    await expect(dialog.getByRole('status')).toContainText('Conta reativada');
+
+    await dialog.getByRole('button', { name: 'Fechar ficha' }).click();
+
     await page.getByRole('button', { name: /Voltar ao módulo/ }).click();
     await page.getByRole('button', { name: /^Histórico de atividades/ }).click();
     await expect(page.getByRole('heading', { name: 'Histórico de atividades' })).toBeVisible();

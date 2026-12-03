@@ -117,7 +117,7 @@ export const Modal: React.FC<ModalProps> = ({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.15 }}
-          className={`fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-4 overflow-y-auto bg-slate-900/60 backdrop-blur-[1px] ${overlayClassName}`}
+          className={`fixed inset-0 z-[1000] flex items-center justify-center p-3 sm:p-4 overflow-y-auto bg-slate-900/60 backdrop-blur-[1px] ${overlayClassName}`}
           onClick={(e) => {
             if (closeOnOverlayClick && e.target === e.currentTarget) onClose();
           }}

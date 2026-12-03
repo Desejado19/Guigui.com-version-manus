@@ -8,6 +8,7 @@ import {
   Clock,
 } from 'lucide-react';
 import { Button } from './ui/Button';
+import { Modal } from '../ui/Modal';
 import type { EventItem, EventTicketType, Language, UserProfile } from '../types';
 import { DEFAULT_MONETIZATION_CATALOG, calculateTicketFees, normaliseMonetizationCatalog } from '../data/monetizationCatalog';
 const POLICY_VERSION = '1.0';
@@ -137,7 +138,6 @@ export const TicketPurchaseModal: React.FC<TicketPurchaseModalProps> = ({
     };
     return messages[currentLang]?.[key] || messages.pt[key] || key;
   };
-  if (!isOpen) return null;
   // O botão fica desactivado até a política ser aceite: sem dizer porquê, o
   // clique parece não fazer nada e o pedido nunca chega a ser emitido.
   const blockingReason = !selectedTicketType
@@ -177,24 +177,10 @@ export const TicketPurchaseModal: React.FC<TicketPurchaseModalProps> = ({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-[300] flex items-start justify-center overflow-y-auto px-2 py-4 lg:items-center"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Compra de bilhete"
-    >
-      {/* Backdrop */}
-      <div
-        className="absolute inset-0 bg-black/60"
-        onClick={onClose}
-      />
+    <Modal open={isOpen} onClose={onClose} size="lg" showCloseButton={false} className="ticket-purchase-modal ticket-surface max-h-[calc(100dvh-2rem)] overflow-y-auto">
 
-      {/* Modal */}
-      <div
-        className="ticket-purchase-modal ticket-surface relative w-full max-w-2xl mx-2 transform rounded-[var(--radius-2xl)] bg-white dark:bg-slate-900 shadow-[var(--shadow-lg)] flex flex-col animate-in fade-in zoom-in duration-300 max-h-[calc(100dvh-2rem)] overflow-y-auto"
-      >
         {/* Banner do evento (foto + metadata escura) */}
-        <div className="ticket-purchase-header relative overflow-hidden rounded-t-[var(--radius-2xl)] bg-[var(--color-green-950)]">
+        <div className="ticket-purchase-header relative overflow-hidden -mx-5 -mt-4 mb-4 rounded-t-[var(--radius-2xl)] bg-[var(--color-green-950)]">
           <img
             src={event?.coverImage || 'https://placehold.co/1200x400/0a1f16/ffffff?text=Sem+cobrir'}
             alt={event?.title || 'Banner do evento'}
@@ -491,8 +477,7 @@ export const TicketPurchaseModal: React.FC<TicketPurchaseModalProps> = ({
             <span>{isSubmitting ? 'A processar...' : `Confirmar e Pagar ${total.toLocaleString('pt-PT')} XOF`}</span>
           </Button>
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 };
 
