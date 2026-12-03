@@ -23,6 +23,7 @@ import {
 } from '../../config/teamAccess';
 import { usePaginatedList } from '../../hooks/usePaginatedList';
 import { AdminPagination } from './AdminPagination';
+import { ConfirmModal } from '../../ui/ConfirmModal';
 
 /**
  * Equipa administrativa da plataforma.
@@ -67,6 +68,7 @@ export const AdminTeamHub: React.FC<AdminTeamHubProps> = () => {
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<AdminStaffMember | null>(null);
   const [busy, setBusy] = useState(false);
+  const [pendingRevoke, setPendingRevoke] = useState<AdminStaffMember | null>(null);
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -232,8 +234,7 @@ export const AdminTeamHub: React.FC<AdminTeamHubProps> = () => {
     }
   };
 
-  const remove = async (member: AdminStaffMember) => {
-    if (!window.confirm(`Revogar o acesso de ${member.name}?`)) return;
+  const executeRemove = async (member: AdminStaffMember) => {
     setBusy(true);
     try {
       const response = await fetch(`/api/admin/team/members/${member.id}`, { method: 'DELETE', credentials: 'include' });
@@ -249,6 +250,10 @@ export const AdminTeamHub: React.FC<AdminTeamHubProps> = () => {
     } finally {
       setBusy(false);
     }
+  };
+
+  const remove = (member: AdminStaffMember) => {
+    setPendingRevoke(member);
   };
 
   const filtered = useMemo(() => {
@@ -415,6 +420,15 @@ export const AdminTeamHub: React.FC<AdminTeamHubProps> = () => {
         </div>
       )}
 
+      <ConfirmModal
+        open={pendingRevoke !== null}
+        onClose={() => setPendingRevoke(null)}
+        title="Revogar acesso"
+        message={pendingRevoke ? `Revogar o acesso de ${pendingRevoke.name}?` : ''}
+        confirmLabel="Revogar"
+        destructive
+        onConfirm={async () => { if (pendingRevoke) await executeRemove(pendingRevoke); }}
+      />
       <AdminPagination
         currentPage={paginated.page}
         pageSize={paginated.pageSize}

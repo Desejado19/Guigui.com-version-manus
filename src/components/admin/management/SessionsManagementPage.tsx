@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { ConfirmModal } from '../../../ui/ConfirmModal';
 import { formatManagementDate } from './managementState';
 import { RecordsManagementPage } from './RecordsManagementPage';
 import { ManagementActionButton } from './ManagementUi';
@@ -40,6 +41,7 @@ export const SessionsManagementPage: React.FC<SessionsManagementPageProps> = ({ 
   const [error, setError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [pendingRevoke, setPendingRevoke] = useState<AdminSessionRow | null>(null);
 
   const load = async () => {
     setLoading(true);
@@ -67,8 +69,7 @@ export const SessionsManagementPage: React.FC<SessionsManagementPageProps> = ({ 
     void load();
   }, []);
 
-  const revoke = async (session: AdminSessionRow) => {
-    if (!window.confirm(`Revogar a sessão de ${session.user_name || session.user_email}? O utilizador terá de iniciar sessão novamente.`)) return;
+  const executeRevoke = async (session: AdminSessionRow) => {
     setBusyId(session.id);
     setFeedback(null);
     try {
@@ -87,6 +88,10 @@ export const SessionsManagementPage: React.FC<SessionsManagementPageProps> = ({ 
     }
   };
 
+  const revoke = (session: AdminSessionRow) => {
+    setPendingRevoke(session);
+  };
+
   const counts = useMemo(() => ({
     active: rows.filter((row) => row.derivedStatus === 'active').length,
     expired: rows.filter((row) => row.derivedStatus === 'expired').length,
@@ -95,6 +100,7 @@ export const SessionsManagementPage: React.FC<SessionsManagementPageProps> = ({ 
   }), [rows]);
 
   return (
+    <>
     <RecordsManagementPage<AdminSessionRow>
       title="Sessões e dispositivos"
       description="Sessões autenticadas registadas na base de dados, com utilizador, função, IP, dispositivo, última atividade e estado. É possível revogar uma sessão ativa."
@@ -214,5 +220,15 @@ export const SessionsManagementPage: React.FC<SessionsManagementPageProps> = ({ 
         </div>
       )}
     />
+      <ConfirmModal
+        open={pendingRevoke !== null}
+        onClose={() => setPendingRevoke(null)}
+        title="Revogar sessão"
+        message={pendingRevoke ? `Revogar a sessão de ${pendingRevoke.user_name || pendingRevoke.user_email}? O utilizador terá de iniciar sessão novamente.` : ''}
+        confirmLabel="Revogar"
+        destructive
+        onConfirm={async () => { if (pendingRevoke) await executeRevoke(pendingRevoke); }}
+      />
+    </>
   );
 };

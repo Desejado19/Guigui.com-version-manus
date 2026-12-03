@@ -1,4 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { ConfirmModal } from '../ui/ConfirmModal';
+import { FormModal } from '../ui/FormModal';
 import {
   Archive, BarChart3, Bookmark, Check, ChevronLeft, Eye, Heart, MessageCircle,
   Pencil, Play, Plus, RefreshCw, Send, Trash2, X,
@@ -36,6 +38,10 @@ export const StoriesManagementHub: React.FC<StoriesManagementHubProps> = ({ curr
   const [composerOpen, setComposerOpen] = useState(false);
   const [editing, setEditing] = useState<Story | null>(null);
   const [selectedStats, setSelectedStats] = useState<Record<string, any> | null>(null);
+  const [pendingRemoveStory, setPendingRemoveStory] = useState<StoryApi | null>(null);
+  const [pendingRemoveHighlight, setPendingRemoveHighlight] = useState<StoryHighlightApi | null>(null);
+  const [pendingRenameHighlight, setPendingRenameHighlight] = useState<StoryHighlightApi | null>(null);
+  const [renameTitle, setRenameTitle] = useState('');
   const [highlightTitle, setHighlightTitle] = useState('');
   const [highlightCover, setHighlightCover] = useState('');
   const [highlightStories, setHighlightStories] = useState<string[]>([]);
@@ -86,14 +92,17 @@ export const StoriesManagementHub: React.FC<StoriesManagementHubProps> = ({ curr
     }
   };
 
-  const remove = async (story: StoryApi) => {
-    if (!window.confirm(`Eliminar definitivamente a story de ${story.businessName}?`)) return;
+  const executeRemoveStory = async (story: StoryApi) => {
     try {
       await storyApi.remove(story.id);
       await load();
     } catch (removeError) {
       setError(removeError instanceof Error ? removeError.message : 'Não foi possível eliminar a story.');
     }
+  };
+
+  const remove = (story: StoryApi) => {
+    setPendingRemoveStory(story);
   };
 
   const openStats = async (story: StoryApi) => {
@@ -122,8 +131,7 @@ export const StoriesManagementHub: React.FC<StoriesManagementHubProps> = ({ curr
     }
   };
 
-  const removeHighlight = async (highlight: StoryHighlightApi) => {
-    if (!window.confirm(`Eliminar o destaque "${highlight.title}"?`)) return;
+  const executeRemoveHighlight = async (highlight: StoryHighlightApi) => {
     try {
       await storyApi.deleteHighlight(highlight.id);
       setHighlights((previous) => previous.filter((entry) => entry.id !== highlight.id));
@@ -132,9 +140,12 @@ export const StoriesManagementHub: React.FC<StoriesManagementHubProps> = ({ curr
     }
   };
 
-  const renameHighlight = async (highlight: StoryHighlightApi) => {
-    const title = window.prompt('Novo nome do destaque', highlight.title);
-    if (!title?.trim()) return;
+  const removeHighlight = (highlight: StoryHighlightApi) => {
+    setPendingRemoveHighlight(highlight);
+  };
+
+  const executeRenameHighlight = async (highlight: StoryHighlightApi, title: string) => {
+    if (!title.trim()) return;
     try {
       await storyApi.updateHighlight(highlight.id, { title: title.trim(), coverStoryId: highlight.coverStoryId || null });
       await load();
@@ -143,7 +154,13 @@ export const StoriesManagementHub: React.FC<StoriesManagementHubProps> = ({ curr
     }
   };
 
+  const renameHighlight = (highlight: StoryHighlightApi) => {
+    setRenameTitle(highlight.title);
+    setPendingRenameHighlight(highlight);
+  };
+
   return (
+    <>
     <div className={embedded ? 'rounded-3xl border border-[var(--color-border-subtle)] bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900' : 'fixed inset-0 z-[115] overflow-y-auto bg-slate-950/70 p-2 sm:p-6'}>
       <div className={embedded ? '' : 'mx-auto min-h-full max-w-5xl rounded-3xl bg-white p-4 shadow-2xl dark:bg-slate-900 sm:p-6'}>
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--color-border-subtle)] pb-3 dark:border-slate-700">
@@ -273,6 +290,41 @@ export const StoriesManagementHub: React.FC<StoriesManagementHubProps> = ({ curr
         )}
       </div>
     </div>
+      <ConfirmModal
+        open={pendingRemoveStory !== null}
+        onClose={() => setPendingRemoveStory(null)}
+        title="Eliminar story"
+        message={pendingRemoveStory ? `Eliminar definitivamente a story de ${pendingRemoveStory.businessName}?` : ''}
+        confirmLabel="Eliminar"
+        destructive
+        onConfirm={async () => { if (pendingRemoveStory) await executeRemoveStory(pendingRemoveStory); }}
+      />
+      <ConfirmModal
+        open={pendingRemoveHighlight !== null}
+        onClose={() => setPendingRemoveHighlight(null)}
+        title="Eliminar destaque"
+        message={pendingRemoveHighlight ? `Eliminar o destaque "${pendingRemoveHighlight.title}"?` : ''}
+        confirmLabel="Eliminar"
+        destructive
+        onConfirm={async () => { if (pendingRemoveHighlight) await executeRemoveHighlight(pendingRemoveHighlight); }}
+      />
+      <FormModal
+        open={pendingRenameHighlight !== null}
+        onClose={() => setPendingRenameHighlight(null)}
+        title="Renomear destaque"
+        submitLabel="Guardar"
+        onSubmit={async () => { if (pendingRenameHighlight) await executeRenameHighlight(pendingRenameHighlight, renameTitle); setPendingRenameHighlight(null); }}
+      >
+        <label className="block text-xs font-bold text-slate-700">
+          Novo nome
+          <input
+            value={renameTitle}
+            onChange={(e) => setRenameTitle(e.target.value)}
+            className="mt-1 w-full rounded-xl border border-[var(--color-border-default)] px-3 py-2 text-sm"
+          />
+        </label>
+      </FormModal>
+    </>
   );
 };
 

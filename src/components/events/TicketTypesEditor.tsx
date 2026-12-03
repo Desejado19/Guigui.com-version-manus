@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, Check, Copy, Gift, Plus, RefreshCw, Save, Ticket, Trash2 } from 'lucide-react';
 import type { EventTicketType } from '../../types';
+import { ConfirmModal } from '../../ui/ConfirmModal';
 
 /**
  * Editor do catálogo de bilhetes do evento.
@@ -76,6 +77,7 @@ export const TicketTypesEditor: React.FC<TicketTypesEditorProps> = ({ eventId, t
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [pendingRemove, setPendingRemove] = useState<EventTicketType | null>(null);
 
   useEffect(() => {
     setDraft(normaliseForEditor(types));
@@ -139,7 +141,10 @@ export const TicketTypesEditor: React.FC<TicketTypesEditorProps> = ({ eventId, t
       setError(`"${type.name || 'Este tipo'}" já tem bilhetes emitidos. Oculte-o ou encerre as vendas em vez de eliminar, para preservar o histórico.`);
       return;
     }
-    if (!window.confirm(`Eliminar o tipo de bilhete "${type.name || 'sem nome'}"?`)) return;
+    setPendingRemove(type);
+  };
+
+  const executeRemove = (type: EventTicketType) => {
     setDraft((current) => current.filter((candidate) => candidate.id !== type.id).map((candidate, index) => ({ ...candidate, sortOrder: index })));
   };
 
@@ -204,6 +209,7 @@ export const TicketTypesEditor: React.FC<TicketTypesEditorProps> = ({ eventId, t
   };
 
   return (
+    <>
     <section className="rounded-2xl border border-[var(--color-border-subtle)] bg-white p-3 dark:border-slate-700 dark:bg-slate-900" data-testid="ticket-types-editor">
       <header className="flex flex-wrap items-start justify-between gap-2">
         <div>
@@ -349,6 +355,16 @@ export const TicketTypesEditor: React.FC<TicketTypesEditorProps> = ({ eventId, t
         </div>
       )}
     </section>
+      <ConfirmModal
+        open={pendingRemove !== null}
+        onClose={() => setPendingRemove(null)}
+        title="Eliminar tipo de bilhete"
+        message={pendingRemove ? `Eliminar o tipo de bilhete "${pendingRemove.name || 'sem nome'}"?` : ''}
+        confirmLabel="Eliminar"
+        destructive
+        onConfirm={() => { if (pendingRemove) executeRemove(pendingRemove); }}
+      />
+    </>
   );
 };
 

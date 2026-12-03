@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { ConfirmModal } from '../../ui/ConfirmModal';
 import {
   AlertTriangle,
   Check,
@@ -201,6 +202,8 @@ export const TeamAccessHub: React.FC<TeamAccessHubProps> = ({ business, currentU
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<BusinessTeamMember | null>(null);
   const [busy, setBusy] = useState(false);
+  const [pendingRemove, setPendingRemove] = useState<BusinessTeamMember | null>(null);
+  const [pendingRevokeInvite, setPendingRevokeInvite] = useState<ApiInvitation | null>(null);
   const [invitations, setInvitations] = useState<ApiInvitation[]>([]);
   const [inviteLink, setInviteLink] = useState<string | null>(null);
 
@@ -375,8 +378,7 @@ export const TeamAccessHub: React.FC<TeamAccessHubProps> = ({ business, currentU
     }
   };
 
-  const remove = async (member: BusinessTeamMember) => {
-    if (!window.confirm(`Remover ${member.name} da equipa? As sessões activas serão encerradas.`)) return;
+  const executeRemove = async (member: BusinessTeamMember) => {
     setBusy(true);
     setError(null);
     try {
@@ -393,6 +395,10 @@ export const TeamAccessHub: React.FC<TeamAccessHubProps> = ({ business, currentU
     } finally {
       setBusy(false);
     }
+  };
+
+  const remove = (member: BusinessTeamMember) => {
+    setPendingRemove(member);
   };
 
   const resendInvitation = async (invitation: ApiInvitation) => {
@@ -419,8 +425,7 @@ export const TeamAccessHub: React.FC<TeamAccessHubProps> = ({ business, currentU
     }
   };
 
-  const revokeInvitation = async (invitation: ApiInvitation) => {
-    if (!window.confirm(`Revogar o convite de ${invitation.name}?`)) return;
+  const executeRevokeInvitation = async (invitation: ApiInvitation) => {
     setBusy(true);
     setError(null);
     try {
@@ -437,6 +442,10 @@ export const TeamAccessHub: React.FC<TeamAccessHubProps> = ({ business, currentU
     } finally {
       setBusy(false);
     }
+  };
+
+  const revokeInvitation = (invitation: ApiInvitation) => {
+    setPendingRevokeInvite(invitation);
   };
 
   const filtered = useMemo(() => {
@@ -461,6 +470,7 @@ export const TeamAccessHub: React.FC<TeamAccessHubProps> = ({ business, currentU
   const restrictedCount = members.filter((member) => grantedModules(member.access || {}).length < BUSINESS_ACCESS_MODULES.length).length;
 
   return (
+    <>
     <div className="space-y-4" data-testid="team-access-hub">
       <section className="rounded-[var(--radius-xl)] border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] p-3.5 shadow-[var(--shadow-xs)] dark:border-slate-700 dark:bg-slate-800 sm:p-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
@@ -775,6 +785,25 @@ export const TeamAccessHub: React.FC<TeamAccessHubProps> = ({ business, currentU
         {currentUser.role === 'business' ? ' A sua conta está autenticada como conta da empresa.' : ''}
       </p>
     </div>
+      <ConfirmModal
+        open={pendingRemove !== null}
+        onClose={() => setPendingRemove(null)}
+        title="Remover colaborador"
+        message={pendingRemove ? `Remover ${pendingRemove.name} da equipa? As sessões activas serão encerradas.` : ''}
+        confirmLabel="Remover"
+        destructive
+        onConfirm={async () => { if (pendingRemove) await executeRemove(pendingRemove); }}
+      />
+      <ConfirmModal
+        open={pendingRevokeInvite !== null}
+        onClose={() => setPendingRevokeInvite(null)}
+        title="Revogar convite"
+        message={pendingRevokeInvite ? `Revogar o convite de ${pendingRevokeInvite.name}?` : ''}
+        confirmLabel="Revogar"
+        destructive
+        onConfirm={async () => { if (pendingRevokeInvite) await executeRevokeInvitation(pendingRevokeInvite); }}
+      />
+    </>
   );
 };
 

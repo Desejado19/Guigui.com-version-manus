@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { ConfirmModal } from '../../ui/ConfirmModal';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -122,6 +123,7 @@ export const ClientSecurityHub: React.FC<ClientSecurityHubProps> = ({ business, 
   const [sessionsLoading, setSessionsLoading] = useState(true);
   const [sessionsError, setSessionsError] = useState<string | null>(null);
   const [busySessionId, setBusySessionId] = useState<string | null>(null);
+  const [pendingRevokeAll, setPendingRevokeAll] = useState(false);
 
   const [events, setEvents] = useState<SecurityEvent[]>([]);
   const [eventsLoading, setEventsLoading] = useState(true);
@@ -254,8 +256,7 @@ export const ClientSecurityHub: React.FC<ClientSecurityHubProps> = ({ business, 
     }
   };
 
-  const revokeAll = async () => {
-    if (!window.confirm('Encerrar todas as sessões, incluindo esta? Terá de iniciar sessão novamente.')) return;
+  const executeRevokeAll = async () => {
     setBusySessionId('all');
     try {
       const response = await fetch('/api/auth/sessions/revoke-all', { method: 'POST', credentials: 'include' });
@@ -269,6 +270,10 @@ export const ClientSecurityHub: React.FC<ClientSecurityHubProps> = ({ business, 
     } finally {
       setBusySessionId(null);
     }
+  };
+
+  const revokeAll = () => {
+    setPendingRevokeAll(true);
   };
 
   const alerts = useMemo(() => {
@@ -335,6 +340,7 @@ export const ClientSecurityHub: React.FC<ClientSecurityHubProps> = ({ business, 
   ];
 
   return (
+    <>
     <div className="space-y-4">
       <section className="rounded-[var(--radius-xl)] border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] p-3.5 shadow-[var(--shadow-xs)] dark:border-slate-700 dark:bg-slate-800 sm:p-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
@@ -590,6 +596,16 @@ export const ClientSecurityHub: React.FC<ClientSecurityHubProps> = ({ business, 
         Conta {currentUser.email} · empresa {business.name}. As operações sensíveis são validadas e registadas no servidor.
       </p>
     </div>
+      <ConfirmModal
+        open={pendingRevokeAll}
+        onClose={() => setPendingRevokeAll(false)}
+        title="Encerrar todas as sessões"
+        message="Encerrar todas as sessões, incluindo esta? Terá de iniciar sessão novamente."
+        confirmLabel="Encerrar"
+        destructive
+        onConfirm={async () => { await executeRevokeAll(); }}
+      />
+    </>
   );
 };
 
