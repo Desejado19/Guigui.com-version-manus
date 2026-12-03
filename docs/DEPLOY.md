@@ -88,6 +88,9 @@ git push -u origin main
 
 ### Passo 2 — Criar a base de dados PostgreSQL (importante)
 
+> Guia dedicado (fornecedor, SSL, variáveis, verificação e backup):
+> [`docs/DATABASE-HOSTING.md`](./DATABASE-HOSTING.md).
+
 Sem `DATABASE_URL`, o sistema guarda tudo em ficheiros JSON na pasta `data/`,
 que **se perdem a cada reinício** no plano gratuito do Render. Para um sistema
 acessível ao público, crie uma base de dados:

@@ -159,6 +159,9 @@ continua a passar sem base de dados.
 
 ## Preparação para hospedagem
 
+Guia completo (fornecedor, SSL, variáveis, deploy e backup):
+[`docs/DATABASE-HOSTING.md`](../docs/DATABASE-HOSTING.md).
+
 1. **Criar a base e o papel de ligação.** PostgreSQL 16+ (os seeds sintéticos
    exigem 18). O papel de runtime deve poder ler/escrever as tabelas e, nesta
    fase, ter `BYPASSRLS`; caso contrário o arranque recusa servir
