@@ -53,4 +53,10 @@ UPDATE tickets t
  WHERE tt.id = t.ticket_type_id
    AND (t.ticket_type_name IS NULL OR t.price_xof IS NULL);
 
+-- O índice abaixo pressupõe `tickets.buyer_user_id`, que só existia nas bases
+-- criadas antes desta cadeia de migrações (era uma coluna manual). Numa base
+-- limpa a migração abortava aqui, por isso a coluna passa a ser criada de forma
+-- explícita. `IF NOT EXISTS` mantém a reaplicação segura nas bases actuais.
+ALTER TABLE tickets ADD COLUMN IF NOT EXISTS buyer_user_id TEXT REFERENCES users(id) ON DELETE SET NULL;
+
 CREATE INDEX IF NOT EXISTS tickets_buyer_type_idx ON tickets (buyer_user_id, ticket_type_id);

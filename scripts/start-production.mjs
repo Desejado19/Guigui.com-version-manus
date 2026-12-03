@@ -35,5 +35,15 @@ try {
     console.error(`[Guigui.com] ${error.message}`);
     process.exit(1);
   }
+  // Base configurada mas inacessível (host/porta errados, firewall, DB parada):
+  // mensagem accionável em vez da stack crua. Continua a falhar o arranque —
+  // servir sem PostgreSQL perderia estado —, mas diz o que verificar.
+  if (['ECONNREFUSED', 'ENOTFOUND', 'ETIMEDOUT', 'ECONNRESET'].includes(error?.code)) {
+    console.error(
+      `[Guigui.com] Não foi possível ligar à base de dados (${error.code} em ${error.address || 'host desconhecido'}:${error.port || '?'}). `
+      + 'Confirme DATABASE_URL/DATABASE_POOLER_URL, que o PostgreSQL aceita ligações deste host e que a firewall/SSL permitem a porta.',
+    );
+    process.exit(1);
+  }
   throw error;
 }

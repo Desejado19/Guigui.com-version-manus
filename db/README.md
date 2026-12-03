@@ -30,6 +30,31 @@ desenvolvimento.
 divergente, tabela sem RLS/política, chave estrangeira sem índice, índice
 duplicado ou registo de migrações legado.
 
+## Mapa das migrações
+
+As migrações são a única fonte de DDL e são aplicadas por ordem alfabética; por
+isso não são separadas em pastas por tipo (isso mudaria a ordem e o histórico).
+Este mapa é o índice de responsabilidades:
+
+| Intervalo | Responsabilidade |
+| --- | --- |
+| `001` | Esquema base: utilizadores, empresas, eventos, bilhetes, pedidos, pagamentos e validações. |
+| `002–011` | Funcionalidades: comunicação, marketing agendado, avaliações, ciclo de vida do bilhete, aprovação de empresas, reservas, snapshot de evento, catálogo de categorias e moderação central. |
+| `012–014` | Row Level Security: tabelas principais, `app_state`/sessões e restantes tabelas. |
+| `015–038` | Evolução funcional: perfil de admin, finanças, catálogo comercial, localidades, stories, equipas, identidade Google, institucional, recuperação de password, onboarding e monitorização. |
+| `039` | Índices em chaves estrangeiras de consultas quentes. |
+| `040–041` | Tipos de bilhete personalizáveis, inventário completo de RLS/políticas e índices em falta. |
+| `042–045` | Políticas independentes do papel (`TO PUBLIC`) e visibilidade pública de stories, destaques e engagement. |
+
+Tabelas, relações e `CONSTRAINT`s vivem nas migrações que as introduzem; não há
+views nem triggers de negócio — a lógica está nos serviços do servidor. Se no
+futuro forem necessários, entram em migrações próprias com o prefixo seguinte.
+
+`db/seeds/` contém apenas dados sintéticos de volume (1000/10000 registos),
+guardados por uma verificação de `server_version_num = 18`; não são usados em
+produção. Os dados de demonstração (30 empresas + 50 cidadãos) são criados por
+`scripts/seed-demo-dataset.ts` (`npm run db:seed-demo`, idempotente).
+
 ## Regras das migrações
 
 1. **Prefixo único de três dígitos** (`042_descricao.sql`). Novos ficheiros não
@@ -131,6 +156,36 @@ continua a passar sem base de dados.
   contagens, `audit:consistency` e os fluxos de pagamento/bilhete.
 - Backups externos, encriptação em repouso e teste automatizado de restauração
   continuam pendentes para produção.
+
+## Preparação para hospedagem
+
+1. **Criar a base e o papel de ligação.** PostgreSQL 16+ (os seeds sintéticos
+   exigem 18). O papel de runtime deve poder ler/escrever as tabelas e, nesta
+   fase, ter `BYPASSRLS`; caso contrário o arranque recusa servir
+   (`assertRlsPosture`).
+2. **Definir variáveis no painel do serviço** (nunca no repositório):
+   `DATABASE_URL` (ou `DATABASE_POOLER_URL` para o pooler), `RLS_ENABLED`,
+   `DATABASE_POOL_MIN`/`DATABASE_POOL_MAX`, `APP_URL`, `CORS_ALLOWED_ORIGINS` e
+   os segredos de sessão. Use `?sslmode=require` na connection string quando o
+   fornecedor exigir TLS.
+3. **Aplicar o esquema antes de servir.** `npm start` corre `prestart` →
+   `db:migrate`, que aplica as pendentes e falha o deploy se o esquema ficar
+   desactualizado. Para verificar sem alterar: `npm run db:check`.
+4. **Semear apenas o necessário.** Em produção não correr `db/seeds/*` nem
+   `db:seed-demo`; criar o primeiro administrador pelo fluxo da aplicação.
+5. **Validar depois do deploy:** `GET /api/health` (200 e
+   `database.connected=true`), `npm run audit:db`, `npm run audit:consistency` e
+   login/compra de teste. `database.configured=false` significa que o serviço
+   arrancou em modo JSON e vai perder estado no próximo restart.
+6. **Backups:** agendar `npm run backup:postgres` com destino fora do serviço e
+   testar a restauração numa base nova antes de confiar no RPO.
+
+Com uma base configurada mas inacessível, o arranque **falha** com a indicação
+do código (`ECONNREFUSED`/`ENOTFOUND`), host e porta a verificar. É
+intencional: servir sem PostgreSQL perderia estado em silêncio. Sem
+`DATABASE_URL` (modo JSON explícito, apenas desenvolvimento) o servidor arranca
+e `/api/health` responde `database.configured=false`, que o frontend usa para
+não ficar à espera.
 
 ## Regras gerais
 

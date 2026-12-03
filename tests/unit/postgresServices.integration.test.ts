@@ -134,6 +134,18 @@ describeIfDb('Postgres services integration (real test database)', () => {
     await pool.query('DELETE FROM users');
   });
 
+  // O esquema real tem chaves estrangeiras que o esquema mínimo criado acima não
+  // tem (ex.: companies.reviewed_by, conversations.user_id). Estes testes
+  // referenciam utilizadores fixos, por isso cada um é criado antes de ser usado.
+  async function ensureUser(id: string, role: 'user' | 'business' | 'admin' = 'admin') {
+    await pool.query(
+      `INSERT INTO users (id, name, email, phone, neighborhood, role, password_hash)
+       VALUES ($1, $2, $3, '+2459550000', 'Bissau', $4, 'fixture-not-a-login')
+       ON CONFLICT (id) DO NOTHING`,
+      [id, id, `${id}@fixture.test`, role],
+    );
+  }
+
   // ---------------------------------------------------------------------------
   // postgresAuthService
   // ---------------------------------------------------------------------------
@@ -171,7 +183,8 @@ describeIfDb('Postgres services integration (real test database)', () => {
 
       const member = await pool.query('SELECT member_role FROM company_members WHERE user_id=$1', [created!.id]);
       expect(member.rowCount).toBe(1);
-      expect(member.rows[0].member_role).toBe('manager');
+      // O titular criado no registo entra como `owner` (ver createPostgresUser).
+      expect(member.rows[0].member_role).toBe('owner');
     });
 
     it('does not create a duplicate account when the email conflicts', async () => {
@@ -220,6 +233,7 @@ describeIfDb('Postgres services integration (real test database)', () => {
 
   describe('company approval workflow', () => {
     it('persists an approval and prevents a second decision', async () => {
+      await ensureUser('admin-real');
       await pool.query(`INSERT INTO companies (id, name, status) VALUES ('approval-1', 'Empresa Pendente', 'pending')`);
       const result = await businessService.decidePostgresBusiness('approval-1', 'approve', 'admin-real', 'Documentação validada');
       expect(result).toMatchObject({ id: 'approval-1', status: 'active' });
@@ -229,6 +243,7 @@ describeIfDb('Postgres services integration (real test database)', () => {
     });
 
     it('persists a rejection with its reason and exposes only pending companies in the queue', async () => {
+      await ensureUser('admin-real');
       await pool.query(`INSERT INTO companies (id, name, status) VALUES ('approval-2', 'Empresa Rejeitada', 'pending'), ('approval-3', 'Empresa Activa', 'active')`);
       const pending = await businessService.listPendingPostgresBusinesses();
       expect(pending.map((item) => item.id)).toEqual(['approval-2']);
@@ -243,6 +258,7 @@ describeIfDb('Postgres services integration (real test database)', () => {
   // ---------------------------------------------------------------------------
   describe('postgresCommunicationService', () => {
     it('marks an existing conversation unread for the business on a new message', async () => {
+      await ensureUser('user-1', 'user');
       await pool.query(`INSERT INTO conversations (id, user_id, business_id, subject, last_message, unread_for_business) VALUES ('conversation-1', 'user-1', 'business-1', 'Initial', 'Initial message', FALSE)`);
 
       const conversationId = await communication.createPostgresConversation({

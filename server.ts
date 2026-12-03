@@ -8864,4 +8864,21 @@ async function startServer() {
 }
 
 export default app;
-void startServer();
+
+// Um erro de infraestrutura no arranque (base configurada mas inacessível) deve
+// terminar com uma mensagem accionável, não com uma stack de promise rejeitada.
+// O fail-fast é intencional: servir sem PostgreSQL perderia estado em silêncio.
+startServer().catch((error: unknown) => {
+  const code = (error as { code?: unknown } | null)?.code;
+  const address = (error as { address?: unknown } | null)?.address;
+  const port = (error as { port?: unknown } | null)?.port;
+  if (typeof code === 'string' && ['ECONNREFUSED', 'ENOTFOUND', 'ETIMEDOUT', 'ECONNRESET', '57P01', '57P03'].includes(code)) {
+    console.error(
+      `[Guigui.com] Não foi possível ligar à base de dados (${code} em ${String(address ?? 'host desconhecido')}:${String(port ?? '?')}). `
+      + 'Confirme DATABASE_URL/DATABASE_POOLER_URL, que o PostgreSQL aceita ligações deste host e que a firewall/SSL permitem a porta.',
+    );
+  } else {
+    console.error('[Guigui.com] Falha no arranque:', error instanceof Error ? error.message : error);
+  }
+  process.exit(1);
+});
