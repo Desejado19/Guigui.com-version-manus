@@ -116,8 +116,10 @@ test.describe('Admin — Utilizadores e cidadãos', () => {
     await reloadedDialog.getByRole('button', { name: 'Guardar alterações' }).click();
     await expect(reloadedDialog.getByText('Alterações guardadas e registadas na auditoria.')).toBeVisible();
 
-    page.once('dialog', (prompt) => prompt.accept('Suspensão de teste automatizado'));
     await reloadedDialog.getByRole('button', { name: 'Suspender conta' }).click();
+    const suspendModal = page.getByRole('dialog').filter({ hasText: 'Suspender conta' }).last();
+    await suspendModal.locator('textarea').fill('Suspensão de teste automatizado');
+    await suspendModal.getByRole('button', { name: 'Suspender' }).click();
     await expect(reloadedDialog.getByRole('status')).toContainText('Conta suspensa');
     await expect(reloadedDialog.getByRole('button', { name: 'Reativar conta' })).toBeVisible();
     await reloadedDialog.getByRole('button', { name: 'Reativar conta' }).click();
