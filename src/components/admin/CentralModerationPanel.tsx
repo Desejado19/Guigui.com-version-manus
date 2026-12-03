@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useToast } from '../../ui/ToastContext';
+import { Tooltip } from '../../ui/Tooltip';
 import { SkeletonList } from '../../ui';
 import { AlertTriangle, CheckCircle2, Clock, FileSearch, Filter, Loader2, RefreshCw, ShieldAlert, XCircle } from 'lucide-react';
 
@@ -329,9 +330,11 @@ export const CentralModerationPanel: React.FC = () => {
                       {TYPE_LABELS[item.type] || item.type}
                     </span>
                     {item.priority !== 'normal' && (
-                      <span className="rounded bg-[var(--tone-danger-bg)] px-1.5 py-0.5 text-[9px] font-black uppercase text-[var(--tone-danger-text)]">
-                        {PRIORITY_LABELS[item.priority] || item.priority}
-                      </span>
+                      <Tooltip content={`Prioridade ${PRIORITY_LABELS[item.priority] || item.priority}: trate com urgência.`}>
+                        <span className="rounded bg-[var(--tone-danger-bg)] px-1.5 py-0.5 text-[9px] font-black uppercase text-[var(--tone-danger-text)]">
+                          {PRIORITY_LABELS[item.priority] || item.priority}
+                        </span>
+                      </Tooltip>
                     )}
                   </div>
                   <p className="mt-1 truncate text-xs font-extrabold text-slate-900 dark:text-white">{item.title}</p>

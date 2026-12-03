@@ -1,5 +1,6 @@
 import React from 'react';
 import { StatTone, accentVar } from './tones';
+import { Tooltip } from '../../ui/Tooltip';
 
 export type { StatTone };
 
@@ -17,6 +18,8 @@ interface StatCardProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onClick
   active?: boolean;
   /** Acção secundária no rodapé, sem tornar todo o cartão num botão. */
   action?: { label: string; onClick: () => void; ariaLabel?: string };
+  /** Explicação curta mostrada em tooltip (opt-in). */
+  tooltip?: React.ReactNode;
   className?: string;
 }
 
@@ -39,7 +42,7 @@ const deltaArrow: Record<'up' | 'down' | 'flat', string> = {
  * grelhas de métricas clicáveis (overview admin), onde a borda e o anel
  * refletem a métrica em destaque no gráfico.
  */
-export const StatCard: React.FC<StatCardProps> = ({ value, label, icon: Icon, tone = 'primary', delta, hint, action, onClick, active = false, className = '', ...rest }) => {
+export const StatCard: React.FC<StatCardProps> = ({ value, label, icon: Icon, tone = 'primary', delta, hint, action, onClick, active = false, tooltip, className = '', ...rest }) => {
   const interactive = Boolean(onClick);
   const accent = accentVar[tone];
   const shell = `group relative flex w-full flex-col overflow-hidden rounded-[14px] border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] shadow-[0_1px_2px_rgba(15,23,42,0.04),0_10px_30px_-26px_rgba(15,23,42,0.35)] transition-[transform,box-shadow,border-color] duration-[var(--duration-normal)] ease-[var(--ease-standard)] ${interactive ? 'hover:-translate-y-0.5 hover:border-[var(--color-border-strong)] hover:shadow-[0_2px_4px_rgba(15,23,42,0.05),0_18px_40px_-28px_rgba(15,23,42,0.4)]' : ''} ${active ? 'shadow-[var(--shadow-md)]' : ''} ${className}`;
@@ -94,22 +97,23 @@ export const StatCard: React.FC<StatCardProps> = ({ value, label, icon: Icon, to
     </div>
   ) : null;
 
-  if (interactive) {
-    return (
-      <div style={borderStyle} className={shell} data-dashboard-stat="true">
-        <button
-          type="button"
-          onClick={onClick}
-          aria-pressed={active}
-          className="flex w-full flex-1 flex-col text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)]"
-          {...rest}
-        >
-          {content}
-        </button>
-        {actionFooter}
-      </div>
-    );
-  }
+  const card = interactive ? (
+    <div style={borderStyle} className={shell} data-dashboard-stat="true">
+      <button
+        type="button"
+        onClick={onClick}
+        aria-pressed={active}
+        className="flex w-full flex-1 flex-col text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)]"
+        {...rest}
+      >
+        {content}
+      </button>
+      {actionFooter}
+    </div>
+  ) : (
+    <div style={borderStyle} className={shell} data-dashboard-stat="true" {...rest}>{content}{actionFooter}</div>
+  );
 
-  return <div style={borderStyle} className={shell} data-dashboard-stat="true" {...rest}>{content}{actionFooter}</div>;
+  if (!tooltip) return card;
+  return <Tooltip content={tooltip}>{card}</Tooltip>;
 };

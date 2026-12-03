@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useToast } from '../../ui/ToastContext';
 import { Skeleton } from '../../ui';
+import { Tooltip } from '../../ui/Tooltip';
 import { Search, Users, ShieldCheck, Store, Loader2, Mail, Phone, MapPin, Building2 } from 'lucide-react';
 
 type UserRole = 'user' | 'business' | 'admin';
@@ -155,9 +156,11 @@ export const AdminUsersHub: React.FC = () => {
                       {u.phone && <div className="flex items-center gap-1 text-xs text-slate-400 mt-0.5"><Phone className="w-3 h-3" />{u.phone}</div>}
                     </td>
                     <td className="px-4 py-3">
-                      <span className={`inline-flex items-center gap-1 text-xs font-bold px-2 py-1 rounded-lg border ${meta.className}`}>
-                        {meta.icon}{meta.label}
-                      </span>
+                      <Tooltip content={`Perfil de acesso: ${meta.label}.`}>
+                        <span className={`inline-flex items-center gap-1 text-xs font-bold px-2 py-1 rounded-lg border ${meta.className}`}>
+                          {meta.icon}{meta.label}
+                        </span>
+                      </Tooltip>
                     </td>
                     <td className="px-4 py-3 text-slate-600">
                       {u.companyName ? (

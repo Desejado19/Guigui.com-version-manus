@@ -27,6 +27,7 @@ export {
   type CardProps,
 } from './card';
 export { Text, type TextProps, type TextSize, type TextTone } from './text';
+export { Tooltip, type TooltipProps, type TooltipPosition } from './Tooltip';
 export {
   Panel,
   PanelHeader,

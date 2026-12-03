@@ -74,6 +74,7 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { LoginModal } from './components/LoginModal';
 import { ToastTestHarness } from './components/ToastTestHarness';
 import { SkeletonTestHarness } from './components/SkeletonTestHarness';
+import { TooltipTestHarness } from './components/TooltipTestHarness';
 import { StoriesBar } from './components/StoriesBar';
 import { CreatePostBox } from './components/CreatePostBox';
 import { FeedPostCard } from './components/FeedPostCard';
@@ -2479,6 +2480,7 @@ export default function App() {
     <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-slate-50 text-sm font-bold text-slate-600 dark:bg-slate-950 dark:text-slate-300">A carregar o painel...</div>}>
       {(import.meta.env.DEV || (typeof window !== 'undefined' && window.location.search.includes('__toasttest=1'))) && <ToastTestHarness />}
       {(import.meta.env.DEV || (typeof window !== 'undefined' && window.location.search.includes('__skeltest=1'))) && <SkeletonTestHarness />}
+      {(import.meta.env.DEV || (typeof window !== 'undefined' && window.location.search.includes('__tooltiptest=1'))) && <TooltipTestHarness />}
 
       {activationToken && (
         <div className="fixed inset-0 z-[200] overflow-y-auto bg-slate-50 dark:bg-slate-950">

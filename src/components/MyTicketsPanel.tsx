@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import type { Language } from '../types';
 import { getTranslation } from '../utils/i18n';
-import { Button, Card, EmptyState, SkeletonCard } from './ui';
+import { Button, Card, EmptyState, SkeletonCard, Tooltip } from './ui';
 import { QRCodeDisplay } from './QRCodeDisplay';
 import { AdminPagination } from './admin/AdminPagination';
 import { buildTicketPdf, ticketPdfFileName } from '../utils/ticketPdf';
@@ -454,7 +454,9 @@ export const MyTicketsPanel: React.FC<{
                     <p className="line-clamp-2 text-[12.5px] font-black leading-snug text-[var(--color-text-strong)]">{ticket.eventTitle || t('events.all')}</p>
                     <p className="mt-0.5 truncate text-[10.5px] font-semibold text-[var(--color-text-muted)]">{ticket.ticketTypeName || 'Entrada'}</p>
                   </div>
-                  <span className={`shrink-0 rounded-full border px-2 py-0.5 text-[9px] font-black uppercase ${STATUS_STYLES[ticket.status] || STATUS_STYLES.used}`}>{label}</span>
+                  <Tooltip content={`Estado do bilhete: ${label}.`}>
+                    <span className={`shrink-0 rounded-full border px-2 py-0.5 text-[9px] font-black uppercase ${STATUS_STYLES[ticket.status] || STATUS_STYLES.used}`}>{label}</span>
+                  </Tooltip>
                 </div>
 
                 <dl className="mt-2 grid gap-1 text-[10.5px] text-[var(--color-text-muted)]">
