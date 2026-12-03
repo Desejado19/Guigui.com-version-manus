@@ -20,6 +20,7 @@ import {
   ManagementToolbar,
   type ManagementColumn,
 } from './ManagementUi';
+import { ConfirmModal } from '../../../ui/ConfirmModal';
 import { exportManagementCsv, exportManagementExcel, exportManagementPdf } from './managementExports';
 import { useLocationCatalog } from '../../../hooks/useLocationCatalog';
 import { locationMatches } from '../../../../shared/bissauLocations';
@@ -116,6 +117,7 @@ export const BusinessesManagementPage: React.FC<BusinessesManagementPageProps> =
   const [detailId, setDetailId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ tone: 'success' | 'error'; message: string } | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [pendingSuspend, setPendingSuspend] = useState<Business | null>(null);
 
   const duplicateIds = useMemo(() => buildDuplicateIds(businesses), [businesses]);
   const testIds = useMemo(() => new Set(businesses.filter(isTestRecord).map((business) => business.id)), [businesses]);
@@ -237,10 +239,7 @@ export const BusinessesManagementPage: React.FC<BusinessesManagementPageProps> =
     onBusinessesChanged(businesses.map((business) => (business.id === updated.id ? { ...business, ...updated } : business)));
   };
 
-  const changeStatus = async (business: Business, status: 'active' | 'suspended') => {
-    if (status === 'suspended' && !window.confirm(`Suspender "${business.name}"? A empresa deixa de aparecer publicamente sem perder a configuração de destaque.`)) {
-      return;
-    }
+  const executeStatusChange = async (business: Business, status: 'active' | 'suspended') => {
     setBusyId(business.id);
     setFeedback(null);
     try {
@@ -261,6 +260,14 @@ export const BusinessesManagementPage: React.FC<BusinessesManagementPageProps> =
     } finally {
       setBusyId(null);
     }
+  };
+
+  const changeStatus = async (business: Business, status: 'active' | 'suspended') => {
+    if (status === 'suspended') {
+      setPendingSuspend(business);
+      return;
+    }
+    await executeStatusChange(business, status);
   };
 
   const decide = async (business: Business, decision: 'approve' | 'reject') => {
@@ -522,6 +529,17 @@ export const BusinessesManagementPage: React.FC<BusinessesManagementPageProps> =
           </div>
         </div>
       )}
+    <ConfirmModal
+      open={pendingSuspend !== null}
+      onClose={() => setPendingSuspend(null)}
+      title="Suspender empresa"
+      message={pendingSuspend ? `Suspender "${pendingSuspend.name}"? A empresa deixa de aparecer publicamente sem perder a configuração de destaque.` : ''}
+      confirmLabel="Suspender"
+      destructive
+      onConfirm={async () => {
+        if (pendingSuspend) await executeStatusChange(pendingSuspend, 'suspended');
+      }}
+    />
     </ManagementPage>
   );
 };

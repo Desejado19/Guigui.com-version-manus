@@ -35,6 +35,14 @@ export {
   type PanelHeaderProps,
 } from './panel';
 
+/* Sistema global de modais. */
+export { Modal, type ModalProps, type ModalSize, type ModalStatus } from './Modal';
+export { ModalProvider, useModal, type ModalEntry } from './ModalContext';
+export { ConfirmModal, type ConfirmModalProps } from './ConfirmModal';
+export { FormModal, type FormModalProps } from './FormModal';
+export { DetailModal, type DetailModalProps } from './DetailModal';
+export { OperationModal, type OperationModalProps } from './OperationModal';
+
 /* Componentes herdados partilhados entre painéis. */
 export { Badge, type BadgeVariant } from '../components/ui/Badge';
 export { EmptyState } from '../components/ui/EmptyState';
